@@ -266,7 +266,22 @@ function Apply() {
 
 const CONFETTI = ["#b11b3d", "#2a4bdb", "#168a45", "#f2c14e", "#7a3ff2", "#ff8fb8"];
 
+function mixConfetti(count = 28) {
+  return Array.from({ length: count }, () => ({
+    color: CONFETTI[Math.floor(Math.random() * CONFETTI.length)],
+    left: Math.random() * 100,
+    width: 6 + Math.random() * 10,
+    height: 6 + Math.random() * 12,
+    duration: 1.15 + Math.random() * 1.7,
+    delay: Math.random() * 0.4,
+    sway: Math.random() * 40 - 20,
+    spin: 70 + Math.random() * 320,
+    drift: Math.random() * 50 - 25,
+  }));
+}
+
 function ThanksScreen({ onDone }: { onDone: () => void }) {
+  const [bits] = useState(mixConfetti);
   useEffect(() => {
     const timer = window.setTimeout(onDone, 2800);
     return () => window.clearTimeout(timer);
@@ -274,20 +289,20 @@ function ThanksScreen({ onDone }: { onDone: () => void }) {
   return (
     <div className="thanks-screen" role="dialog" aria-label="大感謝！！！！">
       <div className="thanks-burst" aria-hidden="true">
-        {CONFETTI.concat(CONFETTI, CONFETTI, CONFETTI).map((color, index) => (
+        {bits.map((bit, index) => (
           <span
             key={index}
             className="thanks-bit"
             style={{
-              left: `${(index * 17) % 100}%`,
-              width: index % 3 === 0 ? 8 : 12,
-              height: index % 2 === 0 ? 14 : 8,
-              background: color,
-              animationDuration: `${1.5 + (index % 5) * 0.22}s`,
-              animationDelay: `${(index % 6) * 0.05}s`,
-              ["--sway" as string]: `${index % 2 === 0 ? 18 : -16}px`,
-              ["--spin" as string]: `${140 + index * 18}deg`,
-              ["--drift" as string]: `${index % 2 === 0 ? 24 : -20}px`,
+              left: `${bit.left}%`,
+              width: bit.width,
+              height: bit.height,
+              background: bit.color,
+              animationDuration: `${bit.duration}s`,
+              animationDelay: `${bit.delay}s`,
+              ["--sway" as string]: `${bit.sway}px`,
+              ["--spin" as string]: `${bit.spin}deg`,
+              ["--drift" as string]: `${bit.drift}px`,
             }}
           />
         ))}
