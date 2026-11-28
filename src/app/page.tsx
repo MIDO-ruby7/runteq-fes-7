@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { FestMarquee, HeroLanterns } from "@/components/decor";
+import { FestMarquee, Garland, HeroScene, SectionLantern } from "@/components/decor";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
 import { pastApps } from "@/data/past-apps";
@@ -11,13 +11,14 @@ export default function HomePage(props: {
   return (
     <div>
       <section className="fv">
-        <HeroLanterns />
+        <Garland />
         <div className="fv-copy">
-          <p className="fv-date">2027.1.9 SAT　15:00–16:00</p>
-          <h1>
-            第7回
-            <br />
-            RUNTEQ祭
+          <h1 className="display">
+            <span>第7回</span>
+            <span className="display-main">
+              RUNTEQ
+              <span className="seal">祭</span>
+            </span>
           </h1>
           <p className="fv-yomi">ランテックサイ</p>
           <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
@@ -30,6 +31,16 @@ export default function HomePage(props: {
             </PaperLink>
           </div>
         </div>
+        <div className="fv-foot">
+          <p className="fv-meta">
+            2027.1.9 SAT
+            <br />
+            15:00–16:00
+            <br />
+            RUNTEQコミュニティ
+          </p>
+          <HeroScene />
+        </div>
       </section>
 
       <FestMarquee />
@@ -41,7 +52,10 @@ export default function HomePage(props: {
       <section id="about" className="band">
         <div className="band-inner">
           <p className="eyebrow">ABOUT</p>
-          <h2>なにをする日？</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sai.png" />
+            なにをする日？
+          </h2>
           <p className="lede">
             文化祭です。つくったアプリを持ち寄って、触って、応援します。バトランと違うのは、卒業した人も参加できること。在校生だけの試合ではなく、戻ってこれるお祭りです。
           </p>
@@ -51,7 +65,10 @@ export default function HomePage(props: {
       <section id="why" className="band band-white">
         <div className="band-inner">
           <p className="eyebrow">WHY</p>
-          <h2>なんでやるの？</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sho-a.png" />
+            なんでやるの？
+          </h2>
           <p className="lede">
             卒業生も入れるRUNTEQ祭を、もう一度やりたいから。同窓会みたいに、わいわいしたくて。立派な理由より、やりたいからやる。それです。
           </p>
@@ -61,7 +78,10 @@ export default function HomePage(props: {
       <section id="how" className="band">
         <div className="band-inner">
           <p className="eyebrow">JOIN</p>
-          <h2>参加のしかた</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sho-b.png" />
+            参加のしかた
+          </h2>
           <div className="split">
             <article>
               <p className="eyebrow">01</p>
@@ -86,7 +106,10 @@ export default function HomePage(props: {
       <section id="rules" className="band band-white">
         <div className="band-inner">
           <p className="eyebrow">ENTRY</p>
-          <h2>出せるアプリ</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sho-c.png" />
+            出せるアプリ
+          </h2>
           <ul className="rule-list">
             <li>デプロイして、ブラウザで開けること。</li>
             <li>Railsでも、それ以外の言語やフレームワークでも大丈夫。</li>
@@ -100,7 +123,10 @@ export default function HomePage(props: {
       <section id="schedule" className="band">
         <div className="band-inner">
           <p className="eyebrow">SCHEDULE</p>
-          <h2>日程</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sai.png" />
+            日程
+          </h2>
           <p className="muted">すべて日本時間です。</p>
           <ol className="schedule">
             {scheduleRows.map((row, index) => (
@@ -118,7 +144,10 @@ export default function HomePage(props: {
       <section className="band band-white" aria-labelledby="cta-heading">
         <div className="band-inner cta-block">
           <p className="eyebrow">START</p>
-          <h2 id="cta-heading">じゃあ、やろう。</h2>
+          <h2 id="cta-heading" className="with-accent">
+            <SectionLantern />
+            じゃあ、やろう。
+          </h2>
           <p className="lede">アプリを出す人も、触って投票する人も、ログインからはじまります。</p>
           <div className="fv-actions">
             <PaperLink href="/apply" tone="red">
@@ -134,7 +163,10 @@ export default function HomePage(props: {
       <section id="past" className="band">
         <div className="band-inner">
           <p className="eyebrow">ARCHIVE</p>
-          <h2>これまでの祭</h2>
+          <h2 className="with-accent">
+            <SectionLantern src="/lanterns/lantern-sho-b.png" />
+            これまでの祭
+          </h2>
           <p className="lede">
             前回の公開リポジトリには、作品の名前や作者の一覧が残っていませんでした。下は差し替え用の見本です。実在の作品ではありません。
             <code>src/data/past-apps.ts</code>

@@ -2,17 +2,19 @@
 
 ## フォント
 
-[Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New)  
-SIL Open Font License 1.1  
-配布: [fontsource](https://fontsource.org/fonts/zen-kaku-gothic-new)
+本文: [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New)  
+見出し（ヒーロー）: [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)  
+どちらも SIL Open Font License 1.1  
+配布: [fontsource](https://fontsource.org/)
 
-見出しと本文の両方に使っています。手書きの展示フォントは使っていません。
+## イラスト
 
-## 提灯
+`public/lanterns/lantern-sho-a.png`  
+`public/lanterns/lantern-sho-b.png`  
+`public/lanterns/lantern-sho-c.png`  
+`public/lanterns/lantern-sai.png`  
+`public/lanterns/hero-scene.png`
 
-`public/lanterns/lantern-red.png`  
-`public/lanterns/lantern-gold.png`
+いらすとや、ICOOON MONO、Pixabay、Openverse では、参考サイトのような手描きで平たい提灯の連なりに合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。
 
-いらすとや、ICOOON MONO、Pixabay、Openverse で、参考サイトの平たい提灯に近い商用利用可能なイラストは見つかりませんでした。ドット絵の CC0 素材はありましたが、ページの雰囲気に合わなかったため使っていません。
-
-この2点は、このアプリのために生成したフラットなイラストです。立体感や影は入れていません。作者の権利表示は不要です。再配布して素材集として配る用途には向けていません。
+上の5点は、このアプリのために生成したフラットな手描き風イラストです。影や立体感は入れていません。提灯はピンクと赤、笠は紺で、文字は「祥」と「祭」です。下部の絵は、ノートPC、屋台、看板、学生です。作者の権利表示は不要です。素材集として再配布する用途には向けていません。
