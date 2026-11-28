@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, like, or } from "drizzle-orm";
-import { canEditEntry, isVotingOpen } from "../phase";
+import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
@@ -29,10 +29,33 @@ type EntryRow = {
   teamGithubLogins: string;
   category: string;
   hidden: number;
+  verified: number;
+  displayName: string;
+  cohort: string;
+  xUrl: string | null;
+  timesUrl: string | null;
+  showTimes: string;
+  teamName: string;
+  memberLine: string;
+  repName: string;
+  memberTimes: string;
+  repoPublic: number;
+  repoNone: number;
+  highlights: string;
+  organizerNote: string;
+  clipPath: string | null;
+  clipMime: string | null;
   createdAt: number;
   ownerName: string;
   ownerLogin: string;
 };
+
+function publicTimes(row: EntryRow): string | null {
+  if (row.showTimes === "no" || row.showTimes === "none") return null;
+  if (row.showTimes === "rep" || row.showTimes === "yes") return row.timesUrl;
+  const lines = [row.timesUrl, row.memberTimes].filter(Boolean);
+  return lines.length ? lines.join("\n") : null;
+}
 
 function splitLogins(value: string): string[] {
   return value
@@ -47,7 +70,6 @@ function toPublic(row: EntryRow): PublicEntry {
     name: row.name,
     description: row.description,
     appUrl: row.appUrl,
-    repoUrl: row.repoUrl,
     imageUrl: row.imageUrl,
     techStack: row.techStack,
     entryType: row.entryType === "team" ? "team" : "individual",
@@ -56,6 +78,16 @@ function toPublic(row: EntryRow): PublicEntry {
     ownerName: row.ownerName,
     ownerLogin: row.ownerLogin,
     createdAt: row.createdAt,
+    displayName: row.displayName,
+    xUrl: row.xUrl,
+    publicTimes: publicTimes(row),
+    highlights: row.highlights,
+    teamName: row.teamName,
+    memberLine: row.memberLine,
+    repName: row.repName,
+    clipPath: row.clipPath,
+    clipMime: row.clipMime,
+    repoUrl: row.repoNone === 1 || row.repoPublic !== 1 ? null : row.repoUrl,
   };
 }
 
@@ -63,8 +95,16 @@ function toDetail(row: EntryRow): EntryDetail {
   return {
     ...toPublic(row),
     hidden: row.hidden === 1,
+    verified: row.verified !== 0,
     ownerId: row.ownerId,
     teamGithubLogins: splitLogins(row.teamGithubLogins),
+    cohort: row.cohort,
+    timesUrl: row.timesUrl,
+    showTimes: row.showTimes,
+    memberTimes: row.memberTimes,
+    repoPublic: row.repoPublic === 1,
+    repoNone: row.repoNone === 1,
+    organizerNote: row.organizerNote,
   };
 }
 
@@ -82,6 +122,22 @@ const entryColumns = {
   teamGithubLogins: entries.teamGithubLogins,
   category: entries.category,
   hidden: entries.hidden,
+  verified: entries.verified,
+  displayName: entries.displayName,
+  cohort: entries.cohort,
+  xUrl: entries.xUrl,
+  timesUrl: entries.timesUrl,
+  showTimes: entries.showTimes,
+  teamName: entries.teamName,
+  memberLine: entries.memberLine,
+  repName: entries.repName,
+  memberTimes: entries.memberTimes,
+  repoPublic: entries.repoPublic,
+  repoNone: entries.repoNone,
+  highlights: entries.highlights,
+  organizerNote: entries.organizerNote,
+  clipPath: entries.clipPath,
+  clipMime: entries.clipMime,
   createdAt: entries.createdAt,
   ownerName: users.name,
   ownerLogin: users.githubLogin,
@@ -191,7 +247,10 @@ export type EntryFilters = {
 
 async function selectEntries(database: FestivalDb, filters: EntryFilters): Promise<EntryRow[]> {
   const conditions = [];
-  if (!filters.includeHidden) conditions.push(eq(entries.hidden, 0));
+  if (!filters.includeHidden) {
+    conditions.push(eq(entries.hidden, 0));
+    conditions.push(eq(entries.verified, 1));
+  }
   if (filters.entryType === "individual" || filters.entryType === "team") {
     conditions.push(eq(entries.entryType, filters.entryType));
   }
@@ -283,6 +342,19 @@ export function toDraft(entry: EntryDetail): EntryDraft {
     teamMemberNames: entry.teamMemberNames,
     teamGithubLogins: entry.teamGithubLogins.join(", "),
     category: entry.category,
+    displayName: entry.displayName,
+    cohort: entry.cohort,
+    xUrl: entry.xUrl ?? "",
+    timesUrl: entry.timesUrl ?? "",
+    showTimes: entry.showTimes,
+    teamName: entry.teamName,
+    memberLine: entry.memberLine,
+    repName: entry.repName,
+    memberTimes: entry.memberTimes,
+    repoPublic: entry.repoPublic,
+    repoNone: entry.repoNone,
+    highlights: entry.highlights,
+    organizerNote: entry.organizerNote,
   };
 }
 
@@ -298,9 +370,9 @@ export async function findOwnedEntry(database: FestivalDb, ownerId: string): Pro
 
 export async function saveEntry(
   database: FestivalDb,
-  input: { owner: DbUser; now: Date; raw: Record<string, string> },
+  input: { owner: DbUser; now: Date; raw: Record<string, string>; calendar?: FestivalCalendar },
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  if (!canEditEntry(input.now)) {
+  if (!canEditEntry(input.now, input.calendar)) {
     return { ok: false, error: "応募期間のあいだだけ、出品と編集ができます。" };
   }
   const parsed = parseEntryForm(input.raw);
@@ -329,6 +401,19 @@ export async function saveEntry(
     teamMemberNames: parsed.value.teamMemberNames,
     teamGithubLogins: parsed.value.teamGithubLogins.join(","),
     category: parsed.value.category,
+    displayName: parsed.value.displayName,
+    cohort: parsed.value.cohort,
+    xUrl: parsed.value.xUrl,
+    timesUrl: parsed.value.timesUrl,
+    showTimes: parsed.value.showTimes,
+    teamName: parsed.value.teamName,
+    memberLine: parsed.value.memberLine,
+    repName: parsed.value.repName,
+    memberTimes: parsed.value.memberTimes,
+    repoPublic: parsed.value.repoPublic ? 1 : 0,
+    repoNone: parsed.value.repoNone ? 1 : 0,
+    highlights: parsed.value.highlights,
+    organizerNote: parsed.value.organizerNote,
     acknowledged: 1,
     updatedAt: now,
   };
@@ -343,6 +428,7 @@ export async function saveEntry(
     id,
     ownerId: input.owner.id,
     hidden: 0,
+    verified: 0,
     createdAt: now,
     ...stored,
   });
@@ -355,6 +441,7 @@ async function loadVoteContext(database: FestivalDb, voterId: string, entryId: s
       id: entries.id,
       ownerId: entries.ownerId,
       hidden: entries.hidden,
+      verified: entries.verified,
       teamGithubLogins: entries.teamGithubLogins,
       ownerLogin: users.githubLogin,
     })
@@ -386,7 +473,7 @@ export async function castVote(
               ownerId: entry.ownerId,
               ownerGithubLogin: entry.ownerLogin,
               teamGithubLogins: splitLogins(entry.teamGithubLogins),
-              hidden: entry.hidden === 1,
+              hidden: entry.hidden === 1 || entry.verified === 0,
             }
           : null,
       });

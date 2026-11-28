@@ -1,27 +1,33 @@
 import { z } from "zod";
 import { normalizeHttpUrl, normalizeRepoUrl, parseGithubLogins } from "./urls";
 
+export const ENTRY_CATEGORIES = ["ポートフォリオ", "ミニアプリ", "現役エンジニア", "卒業生"] as const;
+
 export const entryFields = z.object({
   name: z.string().trim().min(1, "アプリ名を書いてください。").max(32, "アプリ名は32字までです。"),
-  description: z
-    .string()
-    .trim()
-    .min(1, "短い説明を書いてください。")
-    .max(140, "説明は140字までです。"),
+  description: z.string().trim().min(1, "一行の説明を書いてください。").max(80, "一行の説明は80字までです。"),
   appUrl: z.string().trim().min(1, "デプロイしたアプリのURLは必須です。").max(400),
   repoUrl: z.string().trim().max(300).default(""),
+  repoNone: z.string().default(""),
+  repoPublic: z.string().default(""),
   imageUrl: z.string().trim().max(2000).default(""),
   imageData: z.string().max(1_200_000).default(""),
-  techStack: z
-    .string()
-    .trim()
-    .min(1, "技術スタックを書いてください。")
-    .max(60, "技術スタックは60字までです。"),
-  entryType: z.enum(["individual", "team"], "個人かチームかを選んでください。"),
-  teamMemberNames: z.string().trim().max(120).default(""),
+  entryType: z.enum(["individual", "team"], "個人開発かチーム開発かを選んでください。"),
+  category: z.enum(ENTRY_CATEGORIES, "カテゴリを選んでください。"),
+  displayName: z.string().trim().max(40).default(""),
+  cohort: z.string().trim().max(20).default(""),
+  xUrl: z.string().trim().max(300).default(""),
+  timesUrl: z.string().trim().max(300).default(""),
+  showTimes: z.string().default(""),
+  teamName: z.string().trim().max(40).default(""),
+  memberLine: z.string().trim().max(200).default(""),
+  repName: z.string().trim().max(40).default(""),
+  memberTimes: z.string().trim().max(500).default(""),
   teamGithubLogins: z.string().trim().max(300).default(""),
-  category: z.string().trim().max(24, "カテゴリは24字までです。").default(""),
+  highlights: z.string().trim().min(1, "手を入れた点を書いてください。").max(2000),
+  organizerNote: z.string().trim().max(1000).default(""),
   acknowledged: z.string().default(""),
+  clipId: z.string().trim().max(80).default(""),
 });
 
 export type ParsedEntry = {
@@ -29,6 +35,8 @@ export type ParsedEntry = {
   description: string;
   appUrl: string;
   repoUrl: string | null;
+  repoNone: boolean;
+  repoPublic: boolean;
   imageUrl: string | null;
   imageProvided: boolean;
   techStack: string;
@@ -36,7 +44,26 @@ export type ParsedEntry = {
   teamMemberNames: string;
   teamGithubLogins: string[];
   category: string;
+  displayName: string;
+  cohort: string;
+  xUrl: string | null;
+  timesUrl: string | null;
+  showTimes: string;
+  teamName: string;
+  memberLine: string;
+  repName: string;
+  memberTimes: string;
+  highlights: string;
+  organizerNote: string;
+  clipId: string;
 };
+
+function optionalHttp(value: string, label: string): { ok: true; url: string | null } | { ok: false; error: string } {
+  if (!value) return { ok: true, url: null };
+  const url = normalizeHttpUrl(value);
+  if (!url) return { ok: false, error: `${label}は http か https で書いてください。` };
+  return { ok: true, url };
+}
 
 export function parseEntryForm(
   raw: Record<string, string>,
@@ -46,19 +73,25 @@ export function parseEntryForm(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "入力を確認してください。" };
   }
   const data = parsed.data;
-  if (!data.acknowledged) {
-    return { ok: false, error: "確認のチェックを入れてください。" };
-  }
+  if (!data.acknowledged) return { ok: false, error: "確認のチェックを入れてください。" };
 
   const appUrl = normalizeHttpUrl(data.appUrl);
-  if (!appUrl) {
-    return { ok: false, error: "アプリのURLは http か https で書いてください。" };
+  if (!appUrl) return { ok: false, error: "アプリのURLは http か https で書いてください。" };
+
+  const repoNone = data.repoNone === "1" || data.repoNone === "on";
+  let repoUrl: string | null = null;
+  if (!repoNone) {
+    if (!data.repoUrl) return { ok: false, error: "GitHubのURLを書くか、不要を選んでください。" };
+    const repo = normalizeRepoUrl(data.repoUrl);
+    if (!repo) return { ok: false, error: "リポジトリは github.com のURLにしてください。" };
+    repoUrl = repo;
   }
 
-  const repo = normalizeRepoUrl(data.repoUrl);
-  if (repo === null) {
-    return { ok: false, error: "リポジトリは github.com のURLにしてください。空欄でも大丈夫です。" };
-  }
+  const x = optionalHttp(data.xUrl, "XのURL");
+  if (!x.ok) return x;
+  const times = optionalHttp(data.timesUrl, "TimesのURL");
+  if (!times.ok) return times;
+  if (!times.url) return { ok: false, error: "TimesのURLを書いてください。連絡はMattermostのDMです。" };
 
   let imageUrl: string | null = null;
   let imageProvided = false;
@@ -78,47 +111,65 @@ export function parseEntryForm(
   }
 
   const description = data.description.replace(/\s+/g, " ").trim();
-  if (!description) return { ok: false, error: "短い説明を書いてください。" };
+  const shared = {
+    name: data.name,
+    description,
+    appUrl,
+    repoUrl,
+    repoNone,
+    repoPublic: !repoNone && (data.repoPublic === "1" || data.repoPublic === "on"),
+    imageUrl,
+    imageProvided,
+    techStack: data.category,
+    category: data.category,
+    xUrl: x.url,
+    timesUrl: times.url,
+    highlights: data.highlights,
+    organizerNote: data.organizerNote,
+    clipId: data.clipId,
+    teamGithubLogins: [] as string[],
+  };
 
   if (data.entryType === "individual") {
+    if (!data.displayName) return { ok: false, error: "名前かニックネームを書いてください。" };
+    if (!data.cohort) return { ok: false, error: "入学期を書いてください。" };
     return {
       ok: true,
       value: {
-        name: data.name,
-        description,
-        appUrl,
-        repoUrl: repo || null,
-        imageUrl,
-        imageProvided,
-        techStack: data.techStack,
+        ...shared,
         entryType: "individual",
-        teamMemberNames: "",
-        teamGithubLogins: [],
-        category: data.category,
+        displayName: data.displayName,
+        cohort: data.cohort,
+        showTimes: data.showTimes === "1" || data.showTimes === "on" || data.showTimes === "yes" ? "yes" : "no",
+        teamName: "",
+        memberLine: "",
+        repName: "",
+        memberTimes: "",
+        teamMemberNames: data.displayName,
       },
     };
   }
 
-  if (!data.teamMemberNames) {
-    return { ok: false, error: "チームのときは、メンバーの名前を書いてください。" };
-  }
+  if (!data.teamName) return { ok: false, error: "チーム名を書いてください。" };
+  if (!data.memberLine) return { ok: false, error: "メンバーの入学期と名前を書いてください。" };
+  if (!data.repName) return { ok: false, error: "代表者の名前を書いてください。" };
+  const show = data.showTimes === "all" || data.showTimes === "none" ? data.showTimes : "rep";
   const logins = parseGithubLogins(data.teamGithubLogins);
   if (!logins.ok) return logins;
-
   return {
     ok: true,
     value: {
-      name: data.name,
-      description,
-      appUrl,
-      repoUrl: repo || null,
-      imageUrl,
-      imageProvided,
-      techStack: data.techStack,
+      ...shared,
       entryType: "team",
-      teamMemberNames: data.teamMemberNames.replace(/\s+/g, " ").trim(),
+      displayName: data.repName,
+      cohort: "",
+      showTimes: show,
+      teamName: data.teamName,
+      memberLine: data.memberLine,
+      repName: data.repName,
+      memberTimes: data.memberTimes,
+      teamMemberNames: data.memberLine,
       teamGithubLogins: logins.logins,
-      category: data.category,
     },
   };
 }

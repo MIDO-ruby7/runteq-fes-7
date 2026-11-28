@@ -1,5 +1,9 @@
 import { Suspense } from "react";
+import { db } from "@/lib/db/client";
+import { recentActivity } from "@/lib/db/community";
+import { countSince, LIVE_WINDOW_MS } from "@/lib/media-rules";
 import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
+import { LiveFeed } from "@/components/live-feed";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
 import { pastApps } from "@/data/past-apps";
@@ -39,6 +43,9 @@ export default function HomePage(props: {
       </section>
 
       <FestMarquee />
+      <Suspense fallback={null}>
+        <LiveSection />
+      </Suspense>
 
       <Suspense fallback={<ChalkSkeleton />}>
         <HomePhase searchParams={props.searchParams} />
@@ -194,6 +201,35 @@ export default function HomePage(props: {
           </ul>
         </div>
       </section>
+    </div>
+  );
+}
+
+async function LiveSection() {
+  const now = Date.now();
+  const activity = await recentActivity(await db(), now - LIVE_WINDOW_MS);
+  const voters = new Set(activity.recentVotes.map((vote) => vote.userId));
+  return (
+    <div className="band band-tight">
+      <div className="band-inner">
+        <LiveFeed
+          initial={{
+            votingNow: voters.size,
+            votesRecent: countSince(activity.recentVotes.map((vote) => vote.createdAt), now),
+            comments: activity.recentComments.map((comment) => ({
+              id: comment.id,
+              author: comment.author,
+              appName: comment.appName,
+              body: comment.body.slice(0, 80),
+            })),
+            stamps: activity.recentStamps.map((stamp) => ({
+              stamp: stamp.stamp,
+              appName: stamp.appName,
+              createdAt: stamp.createdAt,
+            })),
+          }}
+        />
+      </div>
     </div>
   );
 }

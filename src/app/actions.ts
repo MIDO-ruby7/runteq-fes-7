@@ -14,6 +14,7 @@ import { voteDenialMessage } from "@/lib/vote-rules";
 export type ActionState = {
   error?: string;
   message?: string;
+  celebrate?: boolean;
 };
 
 function readFields(formData: FormData): Record<string, string> {
@@ -30,8 +31,16 @@ export async function saveEntryAction(_prev: ActionState, formData: FormData): P
   const raw = readFields(formData);
   const clock = await getAppNow(raw.preview);
   const database = await db();
-  const result = await saveEntry(database, { owner: user, now: clock.now, raw });
+  const result = await saveEntry(database, { owner: user, now: clock.now, calendar: clock.calendar, raw });
   if (!result.ok) return { error: result.error };
+  if (raw.clipId) {
+    const { attachClip } = await import("@/lib/video/clips");
+    await attachClip(database, result.id, raw.clipId);
+  }
+  const { enqueueIntro } = await import("@/lib/db/community");
+  const { kickVideoQueue } = await import("@/lib/video/queue");
+  await enqueueIntro(database, result.id);
+  kickVideoQueue();
   revalidatePath("/");
   revalidatePath("/apps");
   revalidatePath("/apply");
@@ -52,7 +61,7 @@ export async function castVoteAction(_prev: ActionState, formData: FormData): Pr
   revalidatePath("/vote");
   revalidatePath(`/apps/${entryId}`);
   revalidatePath("/admin");
-  return { message: "投票しました。" };
+  return { message: "投票しました。", celebrate: true };
 }
 
 export async function withdrawVoteAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

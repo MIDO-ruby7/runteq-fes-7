@@ -501,8 +501,34 @@
   0%, 100% { transform: translateX(-50%) rotate(-4deg); }
   50% { transform: translateX(-50%) rotate(4deg); }
 }
+.stamp-counts { display: flex; gap: 0.4rem; margin-top: 0.6rem; list-style: none; }
+.stamp-counts li { display: flex; align-items: center; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; }
+.stamp-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.stamp-form { position: relative; }
+.stamp-button { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: #fff; padding: 0.15rem 0.35rem; }
+.stamp-button.on { background: #ffe3ea; }
+.stamp-who { display: none; position: absolute; left: 0; top: 100%; z-index: 5; background: #222; color: #fff; padding: 0.25rem 0.4rem; font-size: 0.75rem; white-space: nowrap; }
+.stamp-button:hover .stamp-who, .stamp-button:focus-visible .stamp-who { display: block; }
+.card-media { position: relative; aspect-ratio: 16/10; overflow: hidden; background: #f4f4f4; }
+.card-media img, .card-media video { width: 100%; height: 100%; object-fit: cover; }
+.card-media .clip { position: absolute; inset: 0; opacity: 0; }
+.card-media:hover .clip { opacity: 1; }
+.detail-video { width: 100%; max-height: 420px; background: #111; }
+.live-feed { background: #fff; }
+.live-count { font-weight: 700; }
+.live-stamps { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.live-stamp { animation: spot-bob 2.4s ease-in-out infinite; font-weight: 700; color: #b11b3d; }
+.thanks-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(255,255,255,0.92); }
+.thanks-burst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.thanks-bit { position: absolute; top: -12px; width: 14px; height: 18px; animation: thanks-fall 1.4s linear infinite; }
+.thanks-word { position: relative; font-family: "Dela Gothic One", sans-serif; font-size: clamp(2.4rem, 8vw, 6rem); animation: thanks-pop 0.6s ease-out both; }
+.thanks-close { position: relative; margin-top: 1rem; border: 0; background: #222; color: #fff; padding: 0.7rem 1.2rem; }
+@keyframes thanks-fall { to { transform: translateY(100vh) rotate(var(--spin)); } }
+@keyframes thanks-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+.highlights p { margin-top: 0.6rem; line-height: 1.8; }
+.highlights ul { margin-top: 0.6rem; padding-left: 1.2rem; }
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track, .garland-item, .confetti-bit, .spot-art { animation: none; }
-  .confetti { display: none; }
+  .ticker-track, .garland-item, .confetti-bit, .spot-art, .thanks-bit, .thanks-word, .live-stamp { animation: none; }
+  .confetti, .thanks-burst { display: none; }
   .garland-item[data-mobile="true"] { transform: translateX(-50%); }
 }

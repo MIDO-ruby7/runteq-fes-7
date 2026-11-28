@@ -15,6 +15,18 @@
 
 素材の出どころは [CREDITS.md](CREDITS.md) です。本文は Zen Kaku Gothic New、ヒーローの題字は Dela Gothic One、各ページの見出しは RocknRoll One（いずれも OFL）。提灯と挿絵は、条件に合う無料イラストが見つからなかったため生成したフラットな画像です。
 
+## 紹介動画と作者クリップ
+
+応募が保存されると、紹介動画のジョブが `video_jobs` に積まれ、同じプロセスが ffmpeg で短い MP4 を作ります。レンダラは `INTRO_RENDERER=ffmpeg`（既定）か `storyboard` です。差し替え口は `src/lib/video/render.ts` の `IntroRenderer` で、Remotion などに渡せます。
+
+作者クリップは MP4 / WebM / GIF、20MB、30秒までです。ファイルは `data/media` に置きます。
+
+本番では次が要ります。
+
+- 動画の置き場。ローカルディスクの代わりに Vercel Blob か S3。`src/lib/video/storage.ts` をその実装に差し替えます。
+- ジョブを回すワーカー。サーバレスではリクエストの途中で ffmpeg を走らせず、キュー（データベースの `queued`）を別プロセスが拾います。
+- ffmpeg と、日本語の入ったフォント。スクリーンショットの自動取得は、ヘッドレスブラウザがある環境だけで足せます。このリポジトリの既定レンダラは、応募文とサムネイル情報からカードを作ります。
+
 ## 技術
 
 - Next.js（App Router） / React / TypeScript

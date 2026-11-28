@@ -1,0 +1,304 @@
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { FestivalDb } from "./client";
+import { answers, comments, entries, reactions, users, videoJobs, voteQuestions, votes } from "./schema";
+import { isQuestionKind, type QuestionKind } from "../vote-config";
+import { isStamp, toggleStamp } from "../stamps";
+
+export async function listQuestions(database: FestivalDb) {
+  return database.select().from(voteQuestions).orderBy(asc(voteQuestions.sortOrder), asc(voteQuestions.createdAt));
+}
+
+export async function saveQuestion(
+  database: FestivalDb,
+  input: {
+    id?: string;
+    title: string;
+    kind: string;
+    required: boolean;
+    maxPicks: number;
+    opensAt: number | null;
+    closesAt: number | null;
+  },
+) {
+  if (!isQuestionKind(input.kind)) return { ok: false as const, error: "質問の種類がわかりません。" };
+  const title = input.title.trim();
+  if (!title) return { ok: false as const, error: "質問の文を書いてください。" };
+  const now = Date.now();
+  if (input.id) {
+    await database
+      .update(voteQuestions)
+      .set({
+        title,
+        kind: input.kind,
+        required: input.required ? 1 : 0,
+        maxPicks: input.kind === "pick" ? Math.max(1, input.maxPicks) : 1,
+        opensAt: input.opensAt,
+        closesAt: input.closesAt,
+      })
+      .where(eq(voteQuestions.id, input.id));
+    return { ok: true as const, id: input.id };
+  }
+  const id = crypto.randomUUID();
+  const existing = await listQuestions(database);
+  await database.insert(voteQuestions).values({
+    id,
+    title,
+    kind: input.kind as QuestionKind,
+    required: input.required ? 1 : 0,
+    maxPicks: input.kind === "pick" ? Math.max(1, input.maxPicks) : 1,
+    sortOrder: existing.length,
+    opensAt: input.opensAt,
+    closesAt: input.closesAt,
+    createdAt: now,
+  });
+  return { ok: true as const, id };
+}
+
+export async function deleteQuestion(database: FestivalDb, id: string) {
+  if (id === "q_default") return false;
+  await database.delete(answers).where(eq(answers.questionId, id));
+  await database.delete(voteQuestions).where(eq(voteQuestions.id, id));
+  return true;
+}
+
+export async function moveQuestion(database: FestivalDb, id: string, direction: -1 | 1) {
+  const rows = await listQuestions(database);
+  const index = rows.findIndex((row) => row.id === id);
+  const next = index + direction;
+  if (index < 0 || next < 0 || next >= rows.length) return;
+  const current = rows[index];
+  const other = rows[next];
+  if (!current || !other) return;
+  await database.update(voteQuestions).set({ sortOrder: other.sortOrder }).where(eq(voteQuestions.id, current.id));
+  await database.update(voteQuestions).set({ sortOrder: current.sortOrder }).where(eq(voteQuestions.id, other.id));
+}
+
+export async function listAnswers(database: FestivalDb, userId: string, questionId: string) {
+  return database
+    .select()
+    .from(answers)
+    .where(and(eq(answers.userId, userId), eq(answers.questionId, questionId)));
+}
+
+export async function replaceAnswers(
+  database: FestivalDb,
+  input: {
+    questionId: string;
+    userId: string;
+    mode: "insert" | "replace";
+    entryId: string | null;
+    star: number | null;
+    text: string | null;
+  },
+) {
+  if (input.mode === "replace") {
+    await database.delete(answers).where(and(eq(answers.questionId, input.questionId), eq(answers.userId, input.userId)));
+  }
+  await database.insert(answers).values({
+    id: crypto.randomUUID(),
+    questionId: input.questionId,
+    userId: input.userId,
+    entryId: input.entryId,
+    starValue: input.star,
+    textValue: input.text,
+    createdAt: Date.now(),
+  });
+}
+
+export async function listComments(database: FestivalDb, entryId: string, includeHidden: boolean) {
+  const rows = await database
+    .select({
+      id: comments.id,
+      body: comments.body,
+      hidden: comments.hidden,
+      createdAt: comments.createdAt,
+      userId: users.id,
+      author: users.name,
+      login: users.githubLogin,
+    })
+    .from(comments)
+    .innerJoin(users, eq(comments.userId, users.id))
+    .where(eq(comments.entryId, entryId))
+    .orderBy(asc(comments.createdAt));
+  return includeHidden ? rows : rows.filter((row) => row.hidden === 0);
+}
+
+export async function addComment(database: FestivalDb, input: { entryId: string; userId: string; body: string }) {
+  const body = input.body.trim();
+  if (!body || body.length > 500) return { ok: false as const, error: "コメントは1字から500字までです。" };
+  const id = crypto.randomUUID();
+  await database.insert(comments).values({
+    id,
+    entryId: input.entryId,
+    userId: input.userId,
+    body,
+    hidden: 0,
+    createdAt: Date.now(),
+  });
+  return { ok: true as const, id };
+}
+
+export async function moderateComment(database: FestivalDb, id: string, action: "hide" | "show" | "delete") {
+  if (action === "delete") {
+    await database.delete(reactions).where(and(eq(reactions.targetType, "comment"), eq(reactions.targetId, id)));
+    await database.delete(comments).where(eq(comments.id, id));
+    return;
+  }
+  await database.update(comments).set({ hidden: action === "hide" ? 1 : 0 }).where(eq(comments.id, id));
+}
+
+export async function toggleReaction(
+  database: FestivalDb,
+  input: { userId: string; targetType: "entry" | "comment"; targetId: string; stamp: string },
+) {
+  const mine = await database
+    .select({ stamp: reactions.stamp })
+    .from(reactions)
+    .where(
+      and(
+        eq(reactions.userId, input.userId),
+        eq(reactions.targetType, input.targetType),
+        eq(reactions.targetId, input.targetId),
+      ),
+    );
+  const decision = toggleStamp(
+    mine.map((row) => row.stamp),
+    input.stamp,
+  );
+  if (!decision.ok) return decision;
+  if (decision.added) {
+    await database.insert(reactions).values({
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      stamp: input.stamp,
+      createdAt: Date.now(),
+    });
+  } else {
+    await database
+      .delete(reactions)
+      .where(
+        and(
+          eq(reactions.userId, input.userId),
+          eq(reactions.targetType, input.targetType),
+          eq(reactions.targetId, input.targetId),
+          eq(reactions.stamp, input.stamp),
+        ),
+      );
+  }
+  return { ok: true as const, added: decision.added };
+}
+
+export async function reactionGroups(database: FestivalDb, targetType: "entry" | "comment", targetIds: string[]) {
+  if (targetIds.length === 0) return [];
+  return database
+    .select({
+      targetId: reactions.targetId,
+      stamp: reactions.stamp,
+      userId: users.id,
+      name: users.name,
+    })
+    .from(reactions)
+    .innerJoin(users, eq(reactions.userId, users.id))
+    .where(and(eq(reactions.targetType, targetType), inArray(reactions.targetId, targetIds)));
+}
+
+export async function dashboardCounts(database: FestivalDb) {
+  const [submissionRows, voteRows, answerRows, voterVote, voterAnswer, commentRows] = await Promise.all([
+    database.select({ total: sql<number>`count(*)` }).from(entries),
+    database.select({ total: sql<number>`count(*)` }).from(votes),
+    database.select({ total: sql<number>`count(*)` }).from(answers),
+    database.select({ id: votes.userId }).from(votes).groupBy(votes.userId),
+    database.select({ id: answers.userId }).from(answers).groupBy(answers.userId),
+    database.select({ total: sql<number>`count(*)` }).from(comments),
+  ]);
+  const voters = new Set([...voterVote.map((row) => row.id), ...voterAnswer.map((row) => row.id)]);
+  return {
+    submissions: Number(submissionRows[0]?.total ?? 0),
+    voters: voters.size,
+    votes: Number(voteRows[0]?.total ?? 0) + Number(answerRows[0]?.total ?? 0),
+    comments: Number(commentRows[0]?.total ?? 0),
+  };
+}
+
+export async function recentActivity(database: FestivalDb, since: number) {
+  const recentVotes = await database
+    .select({ createdAt: votes.createdAt, userId: votes.userId })
+    .from(votes)
+    .where(sql`${votes.createdAt} >= ${since} AND ${votes.createdAt} <= ${Date.now()}`);
+  const recentComments = await database
+    .select({
+      id: comments.id,
+      body: comments.body,
+      createdAt: comments.createdAt,
+      author: users.name,
+      appName: entries.name,
+      entryId: entries.id,
+    })
+    .from(comments)
+    .innerJoin(users, eq(comments.userId, users.id))
+    .innerJoin(entries, eq(comments.entryId, entries.id))
+    .where(eq(comments.hidden, 0))
+    .orderBy(desc(comments.createdAt))
+    .limit(6);
+  const recentStamps = await database
+    .select({
+      stamp: reactions.stamp,
+      createdAt: reactions.createdAt,
+      appName: entries.name,
+    })
+    .from(reactions)
+    .innerJoin(entries, eq(reactions.targetId, entries.id))
+    .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1)))
+    .orderBy(desc(reactions.createdAt))
+    .limit(8);
+  return { recentVotes, recentComments, recentStamps };
+}
+
+export async function enqueueIntro(database: FestivalDb, entryId: string) {
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await database.insert(videoJobs).values({
+    id,
+    entryId,
+    status: "queued",
+    approved: 0,
+    outputPath: null,
+    error: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return id;
+}
+
+export async function listVideoJobs(database: FestivalDb) {
+  return database
+    .select({
+      id: videoJobs.id,
+      entryId: videoJobs.entryId,
+      status: videoJobs.status,
+      approved: videoJobs.approved,
+      outputPath: videoJobs.outputPath,
+      error: videoJobs.error,
+      updatedAt: videoJobs.updatedAt,
+      name: entries.name,
+    })
+    .from(videoJobs)
+    .innerJoin(entries, eq(videoJobs.entryId, entries.id))
+    .orderBy(desc(videoJobs.createdAt));
+}
+
+export async function latestPlayableIntro(database: FestivalDb, entryId: string) {
+  const rows = await database
+    .select()
+    .from(videoJobs)
+    .where(and(eq(videoJobs.entryId, entryId), eq(videoJobs.status, "ready"), eq(videoJobs.approved, 1)))
+    .orderBy(desc(videoJobs.updatedAt))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export function stampAllowed(stamp: string) {
+  return isStamp(stamp);
+}

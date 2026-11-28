@@ -23,6 +23,7 @@ export type VoteSubject = {
   ownerGithubLogin: string;
   teamGithubLogins: string[];
   hidden: boolean;
+  verified?: boolean;
 };
 
 function normalizeLogin(value: string): string {

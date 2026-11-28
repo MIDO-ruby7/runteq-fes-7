@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppCard, CardsSkeleton } from "@/components/app-card";
+import { LiveFeed } from "@/components/live-feed";
 import { SpotArt } from "@/components/decor";
 import { PaperButton, PaperLink } from "@/components/paper-button";
 import { Input } from "@/components/ui/input";
+import { reactionGroups } from "@/lib/db/community";
 import { db } from "@/lib/db/client";
+import { videoJobs } from "@/lib/db/schema";
 import { listCategories, listPublicEntries } from "@/lib/db/queries";
+import { topStamps } from "@/lib/media-rules";
+import { and, eq } from "drizzle-orm";
 
 export const metadata: Metadata = { title: "作品一覧" };
 
@@ -43,6 +48,27 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
     listPublicEntries(database, { q, category, entryType, sort }),
     listCategories(database),
   ]);
+  const ids = entries.map((entry) => entry.id);
+  const grouped = await reactionGroups(database, "entry", ids);
+  const stampMap = new Map<string, { stamp: string; count: number }[]>();
+  for (const id of ids) {
+    const counts = new Map<string, number>();
+    for (const row of grouped.filter((item) => item.targetId === id)) {
+      counts.set(row.stamp, (counts.get(row.stamp) ?? 0) + 1);
+    }
+    stampMap.set(
+      id,
+      topStamps([...counts.entries()].map(([stamp, count]) => ({ stamp, count }))),
+    );
+  }
+  const jobs = await database
+    .select()
+    .from(videoJobs)
+    .where(and(eq(videoJobs.status, "ready"), eq(videoJobs.approved, 1)));
+  const introMap = new Map<string, string>();
+  for (const job of jobs) {
+    if (job.outputPath && !introMap.has(job.entryId)) introMap.set(job.entryId, `/api/media/${job.outputPath}`);
+  }
 
   return (
     <>
@@ -74,13 +100,21 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
           </PaperLink>
         </div>
       </form>
-      <p className="mt-4 text-sm font-bold">{entries.length}件</p>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <p className="text-sm font-bold">{entries.length}件</p>
+        <PaperLink href="/apps/random" tone="red">
+          ランダムに見る
+        </PaperLink>
+      </div>
+      <div className="mt-6">
+        <LiveFeed />
+      </div>
       {entries.length === 0 ? (
         <p className="empty-state mt-4">その条件の作品はまだありません。</p>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {entries.map((entry) => (
-            <AppCard key={entry.id} entry={entry} />
+            <AppCard key={entry.id} entry={entry} stamps={stampMap.get(entry.id) ?? []} introSrc={introMap.get(entry.id) ?? null} />
           ))}
         </div>
       )}

@@ -1,5 +1,7 @@
 export type EntryType = "individual" | "team";
 
+export type StampCount = { stamp: string; count: number };
+
 export type PublicEntry = {
   id: string;
   name: string;
@@ -14,6 +16,15 @@ export type PublicEntry = {
   ownerName: string;
   ownerLogin: string;
   createdAt: number;
+  displayName: string;
+  xUrl: string | null;
+  publicTimes: string | null;
+  highlights: string;
+  teamName: string;
+  memberLine: string;
+  repName: string;
+  clipPath: string | null;
+  clipMime: string | null;
 };
 
 export type VotingEntry = PublicEntry & {
@@ -23,8 +34,16 @@ export type VotingEntry = PublicEntry & {
 
 export type EntryDetail = PublicEntry & {
   hidden: boolean;
+  verified: boolean;
   ownerId: string;
   teamGithubLogins: string[];
+  cohort: string;
+  timesUrl: string | null;
+  showTimes: string;
+  memberTimes: string;
+  repoPublic: boolean;
+  repoNone: boolean;
+  organizerNote: string;
 };
 
 export type AdminEntry = EntryDetail & {
@@ -42,4 +61,17 @@ export type EntryDraft = {
   teamMemberNames: string;
   teamGithubLogins: string;
   category: string;
+  displayName: string;
+  cohort: string;
+  xUrl: string;
+  timesUrl: string;
+  showTimes: string;
+  teamName: string;
+  memberLine: string;
+  repName: string;
+  memberTimes: string;
+  repoPublic: boolean;
+  repoNone: boolean;
+  highlights: string;
+  organizerNote: string;
 };

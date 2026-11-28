@@ -24,6 +24,19 @@ const emptyDraft: EntryDraft = {
   teamMemberNames: "",
   teamGithubLogins: "",
   category: "",
+  displayName: "",
+  cohort: "",
+  xUrl: "",
+  timesUrl: "",
+  showTimes: "no",
+  teamName: "",
+  memberLine: "",
+  repName: "",
+  memberTimes: "",
+  repoPublic: false,
+  repoNone: false,
+  highlights: "",
+  organizerNote: "",
 };
 
 export default function ApplyPage(props: {
@@ -70,7 +83,9 @@ async function ApplyContent({
       ) : (
         <SignedInForm
           userId={user.id}
-          open={canEditEntry(clock.now)}
+          open={canEditEntry(clock.now, clock.calendar)}
+          mattermostUrl={clock.links.mattermostUrl}
+          contactUrl={clock.links.contactUrl}
           phase={getPhase(clock.now)}
           preview={clock.preview ?? ""}
         />
@@ -84,11 +99,15 @@ async function SignedInForm({
   open,
   phase,
   preview,
+  mattermostUrl,
+  contactUrl,
 }: {
   userId: string;
   open: boolean;
   phase: string;
   preview: string;
+  mattermostUrl: string;
+  contactUrl: string;
 }) {
   const database = await db();
   const owned = await findOwnedEntry(database, userId);
@@ -112,6 +131,8 @@ async function SignedInForm({
           canEdit={open}
           closedMessage={closedMessage}
           preview={preview}
+          mattermostUrl={mattermostUrl}
+          contactUrl={contactUrl}
         />
       </div>
     </div>

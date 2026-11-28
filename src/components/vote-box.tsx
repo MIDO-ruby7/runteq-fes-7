@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { castVoteAction, withdrawVoteAction, type ActionState } from "@/app/actions";
 import { PaperButton, PaperLink } from "@/components/paper-button";
+import { ThanksBurst } from "@/components/thanks-burst";
 
 const initial: ActionState = {};
 
@@ -29,6 +30,12 @@ export function VoteBox({
 }) {
   const [voteState, voteAction, votePending] = useActionState(castVoteAction, initial);
   const [removeState, removeAction, removePending] = useActionState(withdrawVoteAction, initial);
+  const [burst, setBurst] = useState(false);
+  const [seen, setSeen] = useState(false);
+  if (voteState.celebrate && !seen && !burst) {
+    setSeen(true);
+    setBurst(true);
+  }
   const message = voteState.message || voteState.error || removeState.message || removeState.error;
 
   if (!signedIn) {
@@ -60,6 +67,7 @@ export function VoteBox({
 
   return (
     <div className="notice p-4">
+      {burst ? <ThanksBurst onClose={() => setBurst(false)} /> : null}
       <p className="text-sm font-bold">
         残り {remaining} / {maxVotes} 票。票数は公開していません。
       </p>

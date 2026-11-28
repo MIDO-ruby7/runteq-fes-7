@@ -1,4 +1,4 @@
-import { entries, users, votes } from "./schema";
+import { answers, comments, entries, reactions, users, videoJobs, votes } from "./schema";
 import type { FestivalDb } from "./client";
 import { seedEntries, seedUsers, seedVotes } from "./seed-data";
 
@@ -17,6 +17,10 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
 }
 
 export async function resetDatabase(database: FestivalDb): Promise<void> {
+  await database.delete(reactions);
+  await database.delete(comments);
+  await database.delete(answers);
+  await database.delete(videoJobs);
   await database.delete(votes);
   await database.delete(entries);
   await database.delete(users);
