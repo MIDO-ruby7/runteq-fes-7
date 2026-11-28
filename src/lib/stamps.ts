@@ -17,6 +17,13 @@ export const FESTIVAL_STAMPS = [
   { id: "take-ownership", label: "Take Ownership", src: "/stamps/take-ownership.png" },
   { id: "lgtm", label: "LGTM", src: "/stamps/lgtm.png" },
   { id: "move-fast", label: "Move Fast", src: "/stamps/move-fast.png" },
+  { id: "gorilla", label: "ゴリラ", src: "/stamps/gorilla.gif" },
+  { id: "sense-oni", label: "センス鬼", src: "/stamps/sense-oni.png" },
+  { id: "odoroki-neko", label: "びっくり猫", src: "/stamps/odoroki-neko.gif" },
+  { id: "paisen", label: "パイセン", src: "/stamps/paisen.png" },
+  { id: "kami", label: "神", src: "/stamps/kami.gif" },
+  { id: "party-parrot", label: "パーティーパロット", src: "/stamps/party-parrot.gif" },
+  { id: "sake", label: "酒", src: "/stamps/sake.png" },
 ] as const;
 
 export type FestivalStamp = (typeof FESTIVAL_STAMPS)[number];

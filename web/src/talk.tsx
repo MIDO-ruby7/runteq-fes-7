@@ -42,8 +42,37 @@ export function useSession() {
 
 export function StampArt({ id, size }: { id: string; size: number }) {
   const stamp = stampById(id);
+  const [still, setStill] = useState<string | null>(null);
+  const animated = Boolean(stamp?.src.endsWith(".gif"));
+  useEffect(() => {
+    if (!stamp || !animated) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let cancelled = false;
+    const apply = () => {
+      if (!media.matches) {
+        setStill(null);
+        return;
+      }
+      const image = new Image();
+      image.onload = () => {
+        if (cancelled) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth || size;
+        canvas.height = image.naturalHeight || size;
+        canvas.getContext("2d")?.drawImage(image, 0, 0);
+        setStill(canvas.toDataURL("image/png"));
+      };
+      image.src = stamp.src;
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => {
+      cancelled = true;
+      media.removeEventListener("change", apply);
+    };
+  }, [animated, stamp, size]);
   if (!stamp) return <span title={id}>{id}</span>;
-  return <img src={stamp.src} alt={stamp.label} title={stamp.label} width={size} height={size} />;
+  return <img src={still ?? stamp.src} alt={stamp.label} title={stamp.label} width={size} height={size} />;
 }
 
 function shortTime(ts: number) {

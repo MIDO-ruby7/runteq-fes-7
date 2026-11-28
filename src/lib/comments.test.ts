@@ -46,5 +46,8 @@ describe("festival stamps", () => {
     expect(stampLabel("be-open")).toBe("Be Open");
     expect(isStamp("tensai")).toBe(false);
     expect(stampLabel("tensai-arawaru")).toBe("天才現る");
+    expect(isStamp("gorilla")).toBe(true);
+    expect(stampLabel("party-parrot")).toBe("パーティーパロット");
+    expect(stampLabel("sake")).toBe("酒");
   });
 });

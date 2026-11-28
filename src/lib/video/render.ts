@@ -10,15 +10,50 @@ export type IntroStory = {
   highlights: string[];
   credits: string;
   imageFile?: string | null;
+  images?: string[];
   audioWav?: Uint8Array | null;
 };
+
+export type IntroScene = {
+  text: string;
+  sub: string;
+  seconds: number;
+  color: string;
+  image: string | null;
+};
+
+const SCENE_COLORS = ["0xB11B3D", "0x2A4BDB", "0x168A45", "0x7A3FF2", "0xE07A2F"];
+
+export function planIntroScenes(story: Pick<IntroStory, "title" | "description" | "highlights" | "credits" | "images">): IntroScene[] {
+  const images = (story.images ?? []).filter(Boolean).slice(0, 8);
+  const captions = [story.description, ...story.highlights].map((line) => line.trim()).filter(Boolean);
+  if (images.length === 0) {
+    return [
+      { text: story.title, sub: "文化祭", seconds: 5, color: "0xB11B3D", image: null },
+      { text: story.description || story.title, sub: "ひとことで", seconds: 6, color: "0x2A4BDB", image: null },
+      { text: story.highlights[0] || "手を入れたところ", sub: story.highlights[1] || "", seconds: 6, color: "0x168A45", image: null },
+      { text: story.credits, sub: "", seconds: 5, color: "0x7A3FF2", image: null },
+    ];
+  }
+  return [
+    { text: story.title, sub: "文化祭", seconds: 4, color: "0xB11B3D", image: null },
+    ...images.map((image, index) => ({
+      text: captions[index % Math.max(captions.length, 1)] || story.title,
+      sub: "画面",
+      seconds: 4,
+      color: SCENE_COLORS[index % SCENE_COLORS.length],
+      image,
+    })),
+    { text: story.credits, sub: "", seconds: 4, color: "0x7A3FF2", image: null },
+  ];
+}
 
 export interface IntroRenderer {
   id: string;
   render(story: IntroStory): Promise<{ relativePath: string; mime: string }>;
 }
 
-const FONT = "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf";
+const FONT = ["/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"].find((file) => fs.existsSync(file)) ?? "";
 
 function run(command: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -46,6 +81,42 @@ async function colorCard(file: string, color: string, text: string, sub: string,
     `color=c=${color}:s=1280x720:d=${seconds}`,
     "-vf",
     filter,
+    "-r",
+    "25",
+    "-c:v",
+    "libx264",
+    "-pix_fmt",
+    "yuv420p",
+    "-an",
+    file,
+  ]);
+}
+
+async function framedShot(file: string, color: string, text: string, sub: string, seconds: number, image: string) {
+  const still = file.replace(/\.mp4$/, ".png");
+  await run("ffmpeg", ["-y", "-i", image, "-vf", "scale=1200:-1", "-frames:v", "1", still]);
+  const frames = Math.max(25, Math.round(seconds * 25));
+  const font = fs.existsSync(FONT) ? `:fontfile=${FONT}` : "";
+  const caption = [
+    `drawtext=${font ? font.slice(1) + ":" : ""}text='${escapeDrawtext(text)}':fontsize=36:fontcolor=white:x=(w-text_w)/2:y=h-92`,
+    `drawtext=${font ? font.slice(1) + ":" : ""}text='${escapeDrawtext(sub)}':fontsize=24:fontcolor=white:x=(w-text_w)/2:y=h-48`,
+  ].join(",");
+  await run("ffmpeg", [
+    "-y",
+    "-loop",
+    "1",
+    "-i",
+    still,
+    "-f",
+    "lavfi",
+    "-t",
+    String(seconds),
+    "-i",
+    `color=c=${color}:s=1280x720:r=25`,
+    "-filter_complex",
+    `[0:v]scale=1400:780:force_original_aspect_ratio=decrease,pad=1400:780:(ow-iw)/2:(oh-ih)/2:color=white,zoompan=z='min(1+0.0012*on,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1000x520:fps=25[fg];[1:v][fg]overlay=(W-w)/2:28:shortest=1,${caption}`,
+    "-r",
+    "25",
     "-c:v",
     "libx264",
     "-pix_fmt",
@@ -59,19 +130,16 @@ export const ffmpegRenderer: IntroRenderer = {
   id: "ffmpeg",
   async render(story) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fes-intro-"));
-    const parts = [
-      { file: path.join(dir, "1.mp4"), color: "0xB11B3D", text: story.title, sub: "文化祭", seconds: 5 },
-      { file: path.join(dir, "2.mp4"), color: "0x2A4BDB", text: story.description || story.title, sub: "ひとことで", seconds: 6 },
-      {
-        file: path.join(dir, "3.mp4"),
-        color: "0x168A45",
-        text: story.highlights[0] || "手を入れたところ",
-        sub: story.highlights[1] || "",
-        seconds: 6,
-      },
-      { file: path.join(dir, "4.mp4"), color: "0x7A3FF2", text: story.credits || "出してくれてありがとう", sub: "大感謝", seconds: 5 },
-    ];
+    const parts = planIntroScenes(story).map((scene, index) => ({ ...scene, file: path.join(dir, `${index + 1}.mp4`) }));
     for (const part of parts) {
+      if (part.image && fs.existsSync(part.image)) {
+        try {
+          await framedShot(part.file, part.color, part.text, part.sub, part.seconds, part.image);
+          continue;
+        } catch {
+          // a missing decoder falls back to the caption card
+        }
+      }
       await colorCard(part.file, part.color, part.text, part.sub, part.seconds);
     }
     const list = path.join(dir, "list.txt");

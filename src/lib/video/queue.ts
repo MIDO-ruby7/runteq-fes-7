@@ -1,9 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client";
 import { entries, videoJobs } from "../db/schema";
+import { listShots } from "../shot-store";
 import { resolveIntroRenderer } from "./render";
 import { buildIntroScript, ZUNDA_CREDIT } from "./script";
 import { synthesizeZunda } from "./voice";
+
+function resolveShotFile(shotPath: string): string | null {
+  const candidates = [
+    path.join(process.cwd(), "public", shotPath.replace(/^\/+/, "")),
+    path.join(process.cwd(), "data", "media", shotPath),
+  ];
+  return candidates.find((file) => fs.existsSync(file)) ?? null;
+}
 
 let pumping = false;
 
@@ -38,12 +49,18 @@ async function pump() {
     });
     await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, job.id));
     const audioWav = await synthesizeZunda(script.narration);
+    const shots = await listShots(database, entry.id);
+    const images = shots
+      .map((shot) => resolveShotFile(shot.path))
+      .filter((file): file is string => Boolean(file))
+      .slice(0, 8);
     const rendered = await resolveIntroRenderer().render({
       title: entry.name,
       description: entry.description,
       highlights,
       credits: ZUNDA_CREDIT,
       imageFile: entry.imageUrl,
+      images,
       audioWav,
     });
     await database
