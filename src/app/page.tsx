@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
+import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
-import { festivalTheme } from "@/content/theme";
 import { pastApps } from "@/data/past-apps";
 import { scheduleRows } from "@/lib/phase";
 
@@ -12,12 +11,11 @@ export default function HomePage(props: {
   return (
     <div>
       <section className="fv">
+        <Confetti />
         <Garland />
         <div className="fv-copy">
           <h1 className="display">第7回 RUNTEQ祭</h1>
           <p className="fv-yomi">ランテックサイ</p>
-          <p className="theme-kicker">{festivalTheme.kicker}</p>
-          <p className="theme-line">{festivalTheme.line}</p>
           <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
           <div className="fv-actions">
             <PaperLink href="/apply" tone="red">
