@@ -11,9 +11,9 @@ const links = [
   { href: "/vote", label: "投票する" },
 ];
 
-export function NavLinks({ showAdmin }: { showAdmin: boolean }) {
+export function NavLinks() {
   const pathname = usePathname();
-  const items = showAdmin ? [...links, { href: "/admin", label: "運営" }] : links;
+  const items = links;
   return (
     <nav className="flex flex-wrap gap-1" aria-label="主要">
       {items.map((item) => {

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { makeConfetti } from "@/lib/confetti";
 
 const ticker = ["第7回 RUNTEQ祭", "2027.1.9 SAT 15:00–16:00", "在校生も卒業生も", "アプリを出して、触って、投票する"];
 
@@ -27,20 +28,7 @@ const garland = [
   { src: "/lanterns/lantern-sai.png", left: "90%", top: "12px", delay: "-0.6s", mx: "88%", my: "0px" },
 ];
 
-const confetti = [
-  { left: "6%", color: "#ff4d6d", delay: "0s", duration: "8.4s", w: 8, h: 12, drift: 16 },
-  { left: "14%", color: "#3d6bff", delay: "-2.1s", duration: "9.2s", w: 9, h: 9, drift: -18, round: true },
-  { left: "22%", color: "#ffd23f", delay: "-4.4s", duration: "7.6s", w: 7, h: 11, drift: 12 },
-  { left: "31%", color: "#3ecf8e", delay: "-1.2s", duration: "10s", w: 8, h: 8, drift: -10, round: true },
-  { left: "39%", color: "#a855f7", delay: "-5.5s", duration: "8.8s", w: 7, h: 13, drift: 20 },
-  { left: "48%", color: "#ff7a59", delay: "-3.3s", duration: "9.6s", w: 10, h: 7, drift: -16 },
-  { left: "57%", color: "#3d6bff", delay: "-6.2s", duration: "8s", w: 8, h: 8, drift: 14, round: true },
-  { left: "66%", color: "#ff4d6d", delay: "-0.6s", duration: "11s", w: 6, h: 12, drift: -12 },
-  { left: "74%", color: "#ffd23f", delay: "-4.8s", duration: "7.8s", w: 9, h: 9, drift: 18, round: true },
-  { left: "83%", color: "#3ecf8e", delay: "-2.7s", duration: "9.4s", w: 7, h: 11, drift: -20 },
-  { left: "91%", color: "#a855f7", delay: "-7s", duration: "8.6s", w: 8, h: 8, drift: 10, round: true },
-  { left: "18%", color: "#ff7a59", delay: "-8.1s", duration: "10.4s", w: 6, h: 10, drift: 8 },
-];
+const confetti = makeConfetti(36, 20261128);
 
 export function Confetti() {
   return (
@@ -50,14 +38,16 @@ export function Confetti() {
           key={index}
           className="confetti-bit"
           style={{
-            left: bit.left,
+            left: `${bit.left}%`,
             background: bit.color,
-            width: bit.w,
-            height: bit.h,
+            width: bit.width,
+            height: bit.height,
             borderRadius: bit.round ? "99px" : "1px",
-            animationDelay: bit.delay,
-            animationDuration: bit.duration,
+            animationDelay: `-${bit.delay}s`,
+            animationDuration: `${bit.duration}s`,
             ["--drift" as string]: `${bit.drift}px`,
+            ["--sway" as string]: `${bit.sway}px`,
+            ["--spin" as string]: `${bit.spin}deg`,
           }}
         />
       ))}

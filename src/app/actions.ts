@@ -60,7 +60,7 @@ export async function castVoteAction(_prev: ActionState, formData: FormData): Pr
   if (!result.ok) return { error: voteDenialMessage(result.reason, maxVotes) };
   revalidatePath("/vote");
   revalidatePath(`/apps/${entryId}`);
-  revalidatePath("/admin");
+  revalidatePath("/ops");
   return { message: "投票しました。", celebrate: true };
 }
 
@@ -78,7 +78,7 @@ export async function withdrawVoteAction(_prev: ActionState, formData: FormData)
   }
   revalidatePath("/vote");
   revalidatePath(`/apps/${entryId}`);
-  revalidatePath("/admin");
+  revalidatePath("/ops");
   return { message: "投票を取り消しました。" };
 }
 
@@ -94,7 +94,7 @@ export async function setEntryHiddenAction(formData: FormData): Promise<void> {
   revalidatePath("/");
   revalidatePath("/apps");
   revalidatePath("/vote");
-  revalidatePath("/admin");
+  revalidatePath("/ops");
   revalidatePath(`/apps/${id}`);
 }
 

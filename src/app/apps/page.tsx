@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppCard, CardsSkeleton } from "@/components/app-card";
-import { LiveFeed } from "@/components/live-feed";
 import { SpotArt } from "@/components/decor";
 import { PaperButton, PaperLink } from "@/components/paper-button";
 import { Input } from "@/components/ui/input";
@@ -105,9 +104,6 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
         <PaperLink href="/apps/random" tone="red">
           ランダムに見る
         </PaperLink>
-      </div>
-      <div className="mt-6">
-        <LiveFeed />
       </div>
       {entries.length === 0 ? (
         <p className="empty-state mt-4">その条件の作品はまだありません。</p>

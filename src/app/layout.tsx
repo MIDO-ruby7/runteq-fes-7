@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { SiteFrame } from "@/components/site-frame";
 import "@fontsource/dela-gothic-one/japanese-400.css";
 import "@fontsource/dela-gothic-one/latin-400.css";
 import "@fontsource/rocknroll-one/japanese-400.css";
@@ -21,22 +23,26 @@ export const metadata: Metadata = {
   description: "在校生も卒業生も集まる、第7回RUNTEQ祭。アプリを出して、触って、投票する文化祭です。",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full">
       <body className="festival-bg flex min-h-full flex-col">
-        <a href="#main" className="skip-link">
-          本文へ
-        </a>
-        <Suspense fallback={<HeaderFallback />}>
-          <SiteHeader />
-        </Suspense>
-        <main id="main" className="flex-1">
+        <SiteFrame
+          adminHost={process.env.ADMIN_HOST ?? ""}
+          host={(await headers()).get("host") ?? ""}
+          header={
+            <Suspense fallback={<HeaderFallback />}>
+              <SiteHeader />
+            </Suspense>
+          }
+          footer={
+            <Suspense fallback={null}>
+              <SiteFooter />
+            </Suspense>
+          }
+        >
           {children}
-        </main>
-        <Suspense fallback={null}>
-          <SiteFooter />
-        </Suspense>
+        </SiteFrame>
       </body>
     </html>
   );

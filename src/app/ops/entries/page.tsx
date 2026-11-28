@@ -28,7 +28,7 @@ async function List() {
       {rows.map((entry) => (
         <article key={entry.id} className="border-t border-[#e6e6e6] py-4">
           <h2 className="font-display text-2xl">
-            <Link href={`/admin/entries/${entry.id}`}>{entry.name}</Link>
+            <Link href={`/ops/entries/${entry.id}`}>{entry.name}</Link>
           </h2>
           <p className="text-sm">
             {entry.ownerName} ／ 票 {entry.voteCount}

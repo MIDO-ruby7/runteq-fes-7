@@ -24,7 +24,7 @@ async function Dashboard() {
   const user = await getCurrentUser();
   if (!user) {
     return (
-      <PaperLink href="/login?next=/admin" tone="red" className="mt-6">
+      <PaperLink href="/login?next=/ops" tone="red" className="mt-6">
         ログイン
       </PaperLink>
     );

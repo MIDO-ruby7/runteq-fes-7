@@ -1,7 +1,7 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { db } from "@/lib/db/client";
-import { recentActivity } from "@/lib/db/community";
-import { countSince, LIVE_WINDOW_MS } from "@/lib/media-rules";
+import { listLiveFeed } from "@/lib/db/community";
 import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
 import { LiveFeed } from "@/components/live-feed";
 import { PaperLink } from "@/components/paper-button";
@@ -206,29 +206,12 @@ export default function HomePage(props: {
 }
 
 async function LiveSection() {
-  const now = Date.now();
-  const activity = await recentActivity(await db(), now - LIVE_WINDOW_MS);
-  const voters = new Set(activity.recentVotes.map((vote) => vote.userId));
+  await connection();
+  const feed = await listLiveFeed(await db());
   return (
     <div className="band band-tight">
-      <div className="band-inner">
-        <LiveFeed
-          initial={{
-            votingNow: voters.size,
-            votesRecent: countSince(activity.recentVotes.map((vote) => vote.createdAt), now),
-            comments: activity.recentComments.map((comment) => ({
-              id: comment.id,
-              author: comment.author,
-              appName: comment.appName,
-              body: comment.body.slice(0, 80),
-            })),
-            stamps: activity.recentStamps.map((stamp) => ({
-              stamp: stamp.stamp,
-              appName: stamp.appName,
-              createdAt: stamp.createdAt,
-            })),
-          }}
-        />
+      <div className="band-inner max-w-xl">
+        <LiveFeed initial={feed} />
       </div>
     </div>
   );

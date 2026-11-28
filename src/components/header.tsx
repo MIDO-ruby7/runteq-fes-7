@@ -27,7 +27,7 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <Brand />
-      <NavLinks showAdmin={Boolean(user?.isAdmin)} />
+      <NavLinks />
       {user ? (
         <div className="flex items-center gap-3">
           <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#f4f4f4] text-xs font-medium">

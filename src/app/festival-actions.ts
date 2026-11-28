@@ -42,21 +42,21 @@ export async function saveQuestionAction(formData: FormData) {
     opensAt: opens ? parseTokyoInput(opens)?.getTime() ?? null : null,
     closesAt: closes ? parseTokyoInput(closes)?.getTime() ?? null : null,
   });
-  revalidatePath("/admin/questions");
+  revalidatePath("/ops/questions");
   revalidatePath("/vote");
 }
 
 export async function deleteQuestionAction(formData: FormData) {
   if (!(await requireAdmin())) return;
   await deleteQuestion(await db(), String(formData.get("id") ?? ""));
-  revalidatePath("/admin/questions");
+  revalidatePath("/ops/questions");
 }
 
 export async function moveQuestionAction(formData: FormData) {
   if (!(await requireAdmin())) return;
   const direction = String(formData.get("direction")) === "up" ? -1 : 1;
   await moveQuestion(await db(), String(formData.get("id") ?? ""), direction);
-  revalidatePath("/admin/questions");
+  revalidatePath("/ops/questions");
 }
 
 export async function savePeriodsAction(formData: FormData) {
@@ -85,7 +85,7 @@ export async function savePeriodsAction(formData: FormData) {
   }
   await saveSettings(database, values);
   revalidatePath("/");
-  revalidatePath("/admin/periods");
+  revalidatePath("/ops/periods");
 }
 
 export async function setVerifiedAction(formData: FormData) {
@@ -94,7 +94,7 @@ export async function setVerifiedAction(formData: FormData) {
   const verified = String(formData.get("verified") ?? "") === "1" ? 1 : 0;
   await (await db()).update(entries).set({ verified, updatedAt: Date.now() }).where(eq(entries.id, id));
   revalidatePath("/apps");
-  revalidatePath("/admin");
+  revalidatePath("/ops");
   revalidatePath(`/apps/${id}`);
 }
 
@@ -103,7 +103,7 @@ export async function moderateCommentAction(formData: FormData) {
   const action = String(formData.get("action") ?? "");
   if (action !== "hide" && action !== "show" && action !== "delete") return;
   await moderateComment(await db(), String(formData.get("id") ?? ""), action);
-  revalidatePath("/admin/comments");
+  revalidatePath("/ops/comments");
 }
 
 export async function commentAction(formData: FormData): Promise<void> {
@@ -226,7 +226,7 @@ export async function videoJobAction(formData: FormData) {
     await enqueueIntro(database, String(formData.get("entryId") ?? ""));
     kickVideoQueue();
   }
-  revalidatePath("/admin/videos");
+  revalidatePath("/ops/videos");
 }
 
 export async function adminUpdateEntryAction(formData: FormData) {
@@ -246,5 +246,5 @@ export async function adminUpdateEntryAction(formData: FormData) {
     })
     .where(eq(entries.id, id));
   revalidatePath(`/apps/${id}`);
-  revalidatePath("/admin/entries");
+  revalidatePath("/ops/entries");
 }

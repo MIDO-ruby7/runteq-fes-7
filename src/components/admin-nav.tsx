@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 const links = [
-  ["/admin", "概況"],
-  ["/admin/entries", "応募"],
-  ["/admin/periods", "期間"],
-  ["/admin/questions", "投票項目"],
-  ["/admin/comments", "コメント"],
-  ["/admin/videos", "紹介動画"],
+  ["/ops", "概況"],
+  ["/ops/entries", "応募"],
+  ["/ops/periods", "期間"],
+  ["/ops/questions", "投票項目"],
+  ["/ops/comments", "コメント"],
+  ["/ops/videos", "紹介動画"],
 ];
 
 export function AdminNav() {

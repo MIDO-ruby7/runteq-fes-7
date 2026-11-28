@@ -1,4 +1,5 @@
 import { setPhasePreview } from "@/app/actions";
+import { getCurrentUser } from "@/lib/auth";
 import { isPhasePreviewEnabled } from "@/lib/config";
 import { phaseLabel, previewIds } from "@/lib/phase";
 import { getAppNow } from "@/lib/time";
@@ -6,6 +7,9 @@ import { getAppNow } from "@/lib/time";
 export async function SiteFooter() {
   const previewEnabled = isPhasePreviewEnabled();
   const clock = previewEnabled ? await getAppNow() : null;
+  const user = await getCurrentUser();
+  const adminHost = process.env.ADMIN_HOST?.trim();
+  const adminHref = adminHost ? `https://${adminHost}/` : "/ops";
   return (
     <footer className="site-footer">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-16">
@@ -13,6 +17,11 @@ export async function SiteFooter() {
         <p className="max-w-xl text-sm leading-7 text-[#6b6560]">
           在校生も卒業生も集まる文化祭です。アプリを出しても、触って投票するだけでも参加できます。期間は日本時間です。
         </p>
+        {user?.isAdmin ? (
+          <p className="text-xs">
+            <a href={adminHref}>運営画面</a>
+          </p>
+        ) : null}
         {previewEnabled && clock ? (
           <div className="text-sm">
             <p className="font-medium">開発用: 期間のプレビュー</p>

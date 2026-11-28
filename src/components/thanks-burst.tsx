@@ -1,13 +1,10 @@
 "use client";
 
-const bits = Array.from({ length: 48 }, (_, index) => ({
-  left: `${(index * 17) % 100}%`,
-  delay: `${(index % 8) * 0.08}s`,
-  color: ["#ff4d6d", "#3d6bff", "#ffd23f", "#3ecf8e", "#a855f7", "#ff7a59"][index % 6],
-  rotate: `${index * 24}deg`,
-}));
+import { useState } from "react";
+import { makeConfetti } from "@/lib/confetti";
 
 export function ThanksBurst({ onClose }: { onClose: () => void }) {
+  const [bits] = useState(() => makeConfetti(96, Math.floor(Math.random() * 100000) + 1));
   return (
     <div className="thanks-screen" role="dialog" aria-label="投票へのお礼">
       <div className="thanks-burst" aria-hidden="true">
@@ -15,7 +12,18 @@ export function ThanksBurst({ onClose }: { onClose: () => void }) {
           <span
             key={index}
             className="thanks-bit"
-            style={{ left: bit.left, background: bit.color, animationDelay: bit.delay, ["--spin" as string]: bit.rotate }}
+            style={{
+              left: `${bit.left}%`,
+              background: bit.color,
+              width: bit.width,
+              height: bit.height,
+              borderRadius: bit.round ? "99px" : "1px",
+              animationDuration: `${1.4 + (bit.duration % 2)}s`,
+              animationDelay: `${(bit.delay % 0.4)}s`,
+              ["--drift" as string]: `${bit.drift}px`,
+              ["--sway" as string]: `${bit.sway}px`,
+              ["--spin" as string]: `${bit.spin}deg`,
+            }}
           />
         ))}
       </div>

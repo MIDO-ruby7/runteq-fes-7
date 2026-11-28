@@ -32,7 +32,8 @@
 `public/stamps/thanks.png`  
 `public/stamps/sugoi.png`  
 `public/stamps/use.png`  
-`public/stamps/tensai.png`
+`public/stamps/tensai.png`  
+`public/stamps/kusa.png`
 
 いらすとや、ICOOON MONO、Pixabay、Openverse では、手描きで平たい提灯や、文化祭の密集したコマ絵に合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。
 

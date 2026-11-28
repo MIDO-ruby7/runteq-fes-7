@@ -1,8 +1,21 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { FestivalDb } from "./client";
 import { answers, comments, entries, reactions, users, videoJobs, voteQuestions, votes } from "./schema";
 import { isQuestionKind, type QuestionKind } from "../vote-config";
-import { isStamp, toggleStamp } from "../stamps";
+import { countSince, LIVE_WINDOW_MS } from "../media-rules";
+import { isStamp, stampActionText, toggleStamp } from "../stamps";
+
+export type LivePost = {
+  id: string;
+  createdAt: number;
+  name: string;
+  login: string;
+  avatarUrl: string | null;
+  text: string;
+  appId: string;
+  appName: string;
+  appImage: string | null;
+};
 
 export async function listQuestions(database: FestivalDb) {
   return database.select().from(voteQuestions).orderBy(asc(voteQuestions.sortOrder), asc(voteQuestions.createdAt));
@@ -222,38 +235,109 @@ export async function dashboardCounts(database: FestivalDb) {
   };
 }
 
-export async function recentActivity(database: FestivalDb, since: number) {
-  const recentVotes = await database
-    .select({ createdAt: votes.createdAt, userId: votes.userId })
+export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit = 40) {
+  const since = now - LIVE_WINDOW_MS;
+  const visible = and(eq(entries.hidden, 0), eq(entries.verified, 1), lte(votes.createdAt, now));
+  const voteRows = await database
+    .select({
+      id: votes.id,
+      createdAt: votes.createdAt,
+      name: users.name,
+      login: users.githubLogin,
+      avatarUrl: users.avatarUrl,
+      appId: entries.id,
+      appName: entries.name,
+      appImage: entries.imageUrl,
+      userId: votes.userId,
+    })
     .from(votes)
-    .where(sql`${votes.createdAt} >= ${since} AND ${votes.createdAt} <= ${Date.now()}`);
-  const recentComments = await database
+    .innerJoin(users, eq(votes.userId, users.id))
+    .innerJoin(entries, eq(votes.entryId, entries.id))
+    .where(visible)
+    .orderBy(desc(votes.createdAt))
+    .limit(limit);
+  const commentRows = await database
     .select({
       id: comments.id,
       body: comments.body,
       createdAt: comments.createdAt,
-      author: users.name,
+      name: users.name,
+      login: users.githubLogin,
+      avatarUrl: users.avatarUrl,
+      appId: entries.id,
       appName: entries.name,
-      entryId: entries.id,
+      appImage: entries.imageUrl,
     })
     .from(comments)
     .innerJoin(users, eq(comments.userId, users.id))
     .innerJoin(entries, eq(comments.entryId, entries.id))
-    .where(eq(comments.hidden, 0))
+    .where(and(eq(comments.hidden, 0), eq(entries.hidden, 0), eq(entries.verified, 1), lte(comments.createdAt, now)))
     .orderBy(desc(comments.createdAt))
-    .limit(6);
-  const recentStamps = await database
+    .limit(limit);
+  const stampRows = await database
     .select({
+      id: reactions.id,
       stamp: reactions.stamp,
       createdAt: reactions.createdAt,
+      name: users.name,
+      login: users.githubLogin,
+      avatarUrl: users.avatarUrl,
+      appId: entries.id,
       appName: entries.name,
+      appImage: entries.imageUrl,
     })
     .from(reactions)
+    .innerJoin(users, eq(reactions.userId, users.id))
     .innerJoin(entries, eq(reactions.targetId, entries.id))
-    .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1)))
+    .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1), lte(reactions.createdAt, now)))
     .orderBy(desc(reactions.createdAt))
-    .limit(8);
-  return { recentVotes, recentComments, recentStamps };
+    .limit(limit);
+  const posts: LivePost[] = [
+    ...voteRows.map((row) => ({
+      id: `vote-${row.id}`,
+      createdAt: row.createdAt,
+      name: row.name,
+      login: row.login,
+      avatarUrl: row.avatarUrl,
+      text: `${row.appName}に投票しました`,
+      appId: row.appId,
+      appName: row.appName,
+      appImage: row.appImage,
+    })),
+    ...commentRows.map((row) => ({
+      id: `comment-${row.id}`,
+      createdAt: row.createdAt,
+      name: row.name,
+      login: row.login,
+      avatarUrl: row.avatarUrl,
+      text: `コメント: ${row.body}`,
+      appId: row.appId,
+      appName: row.appName,
+      appImage: row.appImage,
+    })),
+    ...stampRows.map((row) => ({
+      id: `stamp-${row.id}`,
+      createdAt: row.createdAt,
+      name: row.name,
+      login: row.login,
+      avatarUrl: row.avatarUrl,
+      text: stampActionText(row.stamp),
+      appId: row.appId,
+      appName: row.appName,
+      appImage: row.appImage,
+    })),
+  ]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, limit);
+  const recentVoters = new Set(voteRows.filter((row) => row.createdAt >= since).map((row) => row.userId));
+  return {
+    posts,
+    votesRecent: countSince(
+      voteRows.map((row) => row.createdAt),
+      now,
+    ),
+    votingNow: recentVoters.size,
+  };
 }
 
 export async function enqueueIntro(database: FestivalDb, entryId: string) {

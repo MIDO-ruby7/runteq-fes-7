@@ -15,6 +15,12 @@
 
 素材の出どころは [CREDITS.md](CREDITS.md) です。本文は Zen Kaku Gothic New、ヒーローの題字は Dela Gothic One、各ページの見出しは RocknRoll One（いずれも OFL）。提灯と挿絵は、条件に合う無料イラストが見つからなかったため生成したフラットな画像です。
 
+## 運営画面
+
+公開サイトのヘッダーには運営リンクを出しません。ログインした運営だけ、フッターの「運営画面」から入れます。画面のパスは `/ops` です。middleware が `/ops` と `/api/admin` を見て、運営のセッションがなければログインへ戻すか 403 にします。
+
+別ドメインにするときは、同じデプロイに `ADMIN_HOST=admin.example.com` を置きます。そのホストへの `/` は `/ops` に書き換えられます。セッションクッキーを親ドメインで共有する必要があるので、本番では `Cookie` の `Domain=.example.com` をセッション設定に足してください。DNS は公開サイトと同じオリジンに向けます。管理画面だけ別プロジェクトにする場合は、このアプリを `ADMIN_HOST` 付きでもう一つデプロイし、データベースの `DATABASE_URL` を共有します。
+
 ## 紹介動画と作者クリップ
 
 応募が保存されると、紹介動画のジョブが `video_jobs` に積まれ、同じプロセスが ffmpeg で短い MP4 を作ります。レンダラは `INTRO_RENDERER=ffmpeg`（既定）か `storyboard` です。差し替え口は `src/lib/video/render.ts` の `IntroRenderer` で、Remotion などに渡せます。
