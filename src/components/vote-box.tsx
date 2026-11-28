@@ -32,6 +32,7 @@ export function VoteBox({
   const [removeState, removeAction, removePending] = useActionState(withdrawVoteAction, initial);
   const [burst, setBurst] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   if (voteState.celebrate && !seen && !burst) {
     setSeen(true);
     setBurst(true);
@@ -68,8 +69,13 @@ export function VoteBox({
   return (
     <div className="notice p-4">
       {burst ? <ThanksBurst onClose={() => setBurst(false)} /> : null}
+      <ol className="vote-steps">
+        <li className="done">1. ログイン済み</li>
+        <li className={voted || confirming ? "done" : "now"}>2. この作品を選ぶ</li>
+        <li className={voted ? "done" : confirming ? "now" : ""}>3. 投票を確定する</li>
+      </ol>
       <p className="text-sm font-bold">
-        残り {remaining} / {maxVotes} 票。票数は公開していません。
+        あと {remaining} 票（1人 {maxVotes} 票まで）。作品ごとの票数は公開していません。
       </p>
       {voted ? (
         <form action={removeAction} className="mt-3">
@@ -82,13 +88,25 @@ export function VoteBox({
       ) : remaining <= 0 ? (
         <p className="mt-3 font-bold">投票は1人{maxVotes}票までです。取り消すと、別の作品に入れられます。</p>
       ) : (
-        <form action={voteAction} className="mt-3">
-          <input type="hidden" name="entryId" value={entryId} />
-          <input type="hidden" name="preview" value={preview} />
-          <PaperButton type="submit" tone="red" disabled={votePending}>
-            {votePending ? "投票しています…" : "この作品に投票する"}
-          </PaperButton>
-        </form>
+        confirming ? (
+          <form action={voteAction} className="mt-3">
+            <p className="font-bold">この作品に1票入れます。よろしいですか？</p>
+            <input type="hidden" name="entryId" value={entryId} />
+            <input type="hidden" name="preview" value={preview} />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <PaperButton type="submit" tone="red" disabled={votePending}>
+                {votePending ? "投票しています…" : "投票を確定する"}
+              </PaperButton>
+              <button type="button" className="h-12 px-4 text-sm underline" onClick={() => setConfirming(false)}>
+                戻る
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button type="button" className="mt-3 h-12 bg-[#b11b3d] px-6 text-sm text-white" onClick={() => setConfirming(true)}>
+            この作品に投票する
+          </button>
+        )
       )}
       {message ? <p className="mt-3 text-sm font-bold">{message}</p> : null}
     </div>

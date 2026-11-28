@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BottomNav } from "@/components/nav-links";
 
 export function SiteFrame({
   header,
@@ -23,10 +24,11 @@ export function SiteFrame({
   return (
     <>
       {header}
-      <main id="main" className="flex-1">
+      <main id="main" className="flex-1 site-main">
         {children}
       </main>
       {footer}
+      <BottomNav />
     </>
   );
 }

@@ -4,9 +4,11 @@ import { AppCard, CardsSkeleton } from "@/components/app-card";
 import { SpotArt } from "@/components/decor";
 import { PaperButton, PaperLink } from "@/components/paper-button";
 import { Input } from "@/components/ui/input";
+import { getCurrentUser } from "@/lib/auth";
+import { getMaxVotesPerUser } from "@/lib/config";
 import { reactionGroups } from "@/lib/db/community";
 import { db } from "@/lib/db/client";
-import { videoJobs } from "@/lib/db/schema";
+import { videoJobs, votes } from "@/lib/db/schema";
 import { listCategories, listPublicEntries } from "@/lib/db/queries";
 import { topStamps } from "@/lib/media-rules";
 import { and, eq } from "drizzle-orm";
@@ -43,6 +45,12 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
   const entryType = one(params.type);
   const sort = one(params.sort) === "name" ? "name" : "new";
   const database = await db();
+  const user = await getCurrentUser();
+  const mine = user
+    ? await database.select({ id: votes.entryId }).from(votes).where(eq(votes.userId, user.id))
+    : [];
+  const votedIds = new Set(mine.map((row) => row.id));
+  const remaining = user ? Math.max(getMaxVotesPerUser() - votedIds.size, 0) : null;
   const [entries, categories] = await Promise.all([
     listPublicEntries(database, { q, category, entryType, sort }),
     listCategories(database),
@@ -106,11 +114,22 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
         </PaperLink>
       </div>
       {entries.length === 0 ? (
-        <p className="empty-state mt-4">その条件の作品はまだありません。</p>
+        <p className="empty-state mt-4">
+          その条件の作品はまだありません。検索をクリアするか、
+          <a href="/apply"> アプリを応募する</a>
+          と、確認のあとここに出ます。
+        </p>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {entries.map((entry) => (
-            <AppCard key={entry.id} entry={entry} stamps={stampMap.get(entry.id) ?? []} introSrc={introMap.get(entry.id) ?? null} />
+            <AppCard
+              key={entry.id}
+              entry={entry}
+              stamps={stampMap.get(entry.id) ?? []}
+              introSrc={introMap.get(entry.id) ?? null}
+              voted={votedIds.has(entry.id)}
+              remaining={remaining}
+            />
           ))}
         </div>
       )}

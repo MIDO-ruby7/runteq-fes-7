@@ -83,6 +83,11 @@ export function EntryForm({
   return (
     <form action={submit} className="space-y-5">
       <input type="hidden" name="preview" value={preview} />
+      <ol className="step-row" aria-label="入力の順番">
+        <li><span>1</span>あなた</li>
+        <li><span>2</span>アプリ</li>
+        <li><span>3</span>確認して送る</li>
+      </ol>
       <p className="text-lg font-medium">バトランが甲子園、RUNTEQ祭は文化祭！</p>
       <p className="text-sm leading-7">
         出したあとは、運営が動作を確認してから公開されます。AIを使ったアプリも出せます。
@@ -117,6 +122,7 @@ export function EntryForm({
       {entryType === "individual" ? (
         <div className="grid gap-3">
           <Label htmlFor="displayName">名前 / ニックネーム</Label>
+          <p className="text-xs text-[#5c5c5c]">作品ページに出る名前です。例: とぴ</p>
           <Input id="displayName" name="displayName" defaultValue={initial.displayName} className={fieldClass} placeholder="とぴ" />
           <Label htmlFor="cohort">入学期</Label>
           <Input id="cohort" name="cohort" defaultValue={initial.cohort} className={fieldClass} placeholder="52 や pro1" />
@@ -185,7 +191,8 @@ export function EntryForm({
         <Input id="imageUrl" name="imageUrl" defaultValue={initial.imageUrl} className={fieldClass} />
         <Label htmlFor="description">一行の説明</Label>
         <Input id="description" name="description" defaultValue={initial.description} className={fieldClass} />
-        <Label htmlFor="highlights">手を入れた点（**太字** と - リストが使えます）</Label>
+        <Label htmlFor="highlights">手を入れた点</Label>
+        <p className="text-xs text-[#5c5c5c]">**太字** と、行頭の - で箇条書きになります。</p>
         <Textarea id="highlights" name="highlights" defaultValue={initial.highlights} className="min-h-28 rounded-sm border border-[#e6e6e6] bg-white shadow-none" />
         <Label htmlFor="organizerNote">運営への一言（公開されません）</Label>
         <Textarea id="organizerNote" name="organizerNote" defaultValue={initial.organizerNote} className="min-h-20 rounded-sm border border-[#e6e6e6] bg-white shadow-none" />

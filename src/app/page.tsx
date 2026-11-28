@@ -23,10 +23,10 @@ export default function HomePage(props: {
           <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
           <div className="fv-actions">
             <PaperLink href="/apply" tone="red">
-              アプリを出す
+              アプリを応募する
             </PaperLink>
-            <PaperLink href="/login" tone="green">
-              ログイン
+            <PaperLink href="/vote" tone="green">
+              アプリを見て投票する
             </PaperLink>
           </div>
         </div>
@@ -43,6 +43,35 @@ export default function HomePage(props: {
       </section>
 
       <FestMarquee />
+      <section className="band band-tight" id="howto">
+        <div className="band-inner">
+          <p className="eyebrow">HOW</p>
+          <h2>参加の仕方</h2>
+          <ol className="steps">
+            <li>
+              <span>1</span>
+              <div>
+                <h3>ログインする</h3>
+                <p>GitHubアカウントが、あなた1人分です。</p>
+              </div>
+            </li>
+            <li>
+              <span>2</span>
+              <div>
+                <h3>出すか、見る</h3>
+                <p>アプリを応募するか、一覧から作品を開きます。</p>
+              </div>
+            </li>
+            <li>
+              <span>3</span>
+              <div>
+                <h3>投票する</h3>
+                <p>投票期間に、好きな作品へ票を入れます。自分の作品には入れられません。</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
       <Suspense fallback={null}>
         <LiveSection />
       </Suspense>

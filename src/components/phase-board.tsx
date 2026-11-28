@@ -6,8 +6,8 @@ import { getAppNow } from "@/lib/time";
 
 export async function PhaseBoard({ previewParam }: { previewParam?: string | string[] | null }) {
   const clock = await getAppNow(previewParam);
-  const phase = getPhase(clock.now);
-  const countdown = countdownTarget(phase);
+  const phase = getPhase(clock.now, clock.calendar);
+  const countdown = countdownTarget(phase, clock.calendar);
   const votes = getMaxVotesPerUser();
   return (
     <section className="phase-plain" aria-labelledby="phase-heading">

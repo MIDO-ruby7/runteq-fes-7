@@ -7,15 +7,21 @@ export function HeaderFallback() {
   return (
     <header className="site-header">
       <Brand />
-      <nav className="flex flex-wrap gap-1" aria-label="主要">
+      <nav className="site-nav" aria-label="主要">
         <Link href="/apps" className="nav-link">
-          作品一覧
-        </Link>
-        <Link href="/apply" className="nav-link">
-          応募する
+          一覧
         </Link>
         <Link href="/vote" className="nav-link">
-          投票する
+          投票
+        </Link>
+        <Link href="/live" className="nav-link">
+          LIVE
+        </Link>
+        <Link href="/apply" className="nav-link">
+          応募
+        </Link>
+        <Link href="/me" className="nav-link">
+          マイページ
         </Link>
       </nav>
     </header>

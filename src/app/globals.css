@@ -526,17 +526,52 @@
 .thanks-word { position: relative; font-family: "Dela Gothic One", sans-serif; font-size: clamp(2.4rem, 8vw, 6rem); animation: thanks-pop 0.6s ease-out both; }
 .thanks-close { position: relative; margin-top: 1rem; border: 0; background: #222; color: #fff; padding: 0.7rem 1.2rem; }
 @keyframes thanks-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
-.timeline { display: grid; gap: 0.8rem; }
-.timeline-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem 1rem; }
-.timeline ol { display: grid; gap: 0; }
-.timeline-post { display: grid; grid-template-columns: 42px 1fr; gap: 0.7rem; padding: 0.9rem 0; border-top: 1px solid #eee; animation: timeline-in 0.35s ease-out; }
-.timeline-avatar { width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center; background: #ffe3ea; font-weight: 700; }
-.timeline-name { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; font-size: 0.92rem; }
-.timeline-name span, .timeline-name time { color: #666; }
-.timeline-card { margin-top: 0.55rem; display: grid; grid-template-columns: 72px 1fr; gap: 0.6rem; align-items: center; border: 1px solid #eee; border-radius: 0.6rem; overflow: hidden; text-decoration: none; color: inherit; }
-.timeline-card img, .timeline-fallback { width: 72px; height: 54px; object-fit: cover; background: #f4f4f4; display: grid; place-items: center; }
-.timeline-pill { position: sticky; top: 4.5rem; justify-self: center; border: 0; background: #b11b3d; color: #fff; border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.85rem; }
-@keyframes timeline-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.timeline, .timeline-page { width: min(600px, 100%); margin-inline: auto; background: #fff; }
+.timeline-sticky { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,0.96); border-bottom: 1px solid #eee; }
+.timeline-title-row { display: flex; justify-content: space-between; align-items: baseline; padding: 0.7rem 0.2rem 0; }
+.timeline-title-row h2 { font-size: 1.25rem; font-weight: 700; }
+.timeline-tabs { display: flex; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.timeline-tab { flex: 1; min-height: 44px; padding: 0 0.4rem; border: 0; background: transparent; color: #666; font-weight: 700; }
+.timeline-tab.on { color: #222; box-shadow: inset 0 -3px 0 #b11b3d; }
+.timeline-tab:hover, .timeline-action:hover { background: #f6f6f6; }
+.timeline ol { display: grid; }
+.timeline-post { display: grid; grid-template-columns: 44px 1fr; gap: 0.75rem; padding: 0.85rem 0.2rem; border-bottom: 1px solid #eee; animation: timeline-in 0.35s ease-out; }
+.timeline-empty { padding: 1.5rem 0.2rem; color: #666; }
+.timeline-avatar { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: #ffe3ea; font-weight: 700; }
+.timeline-name { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: baseline; }
+.timeline-name span, .timeline-name time { color: #667; font-size: 0.92rem; }
+.timeline-body { margin-top: 0.15rem; line-height: 1.6; }
+.timeline-card { margin-top: 0.7rem; display: grid; grid-template-columns: 92px 1fr; gap: 0.7rem; align-items: center; border: 1px solid #eee; border-radius: 0.85rem; overflow: hidden; text-decoration: none; color: inherit; }
+.timeline-card img, .timeline-fallback { width: 92px; height: 72px; object-fit: cover; background: #f4f4f4; display: grid; place-items: center; }
+.timeline-card em { display: block; color: #667; font-style: normal; font-size: 0.8rem; }
+.timeline-actions { display: flex; gap: 0.3rem; margin-top: 0.35rem; color: #555; }
+.timeline-action, .timeline-reacts { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.45rem; border: 0; background: transparent; color: inherit; border-radius: 999px; text-decoration: none; font-size: 0.85rem; }
+.timeline-action svg, .timeline-reacts svg { width: 18px; height: 18px; }
+.timeline-react { display: inline-flex; gap: 0.15rem; }
+.timeline-pill { display: block; margin: 0.4rem auto; border: 0; background: #b11b3d; color: #fff; border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+.steps { display: grid; gap: 1rem; margin-top: 1.2rem; }
+.steps li { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.7rem; align-items: start; }
+.steps li > span, .steps-inline li > span { width: 2.2rem; height: 2.2rem; border-radius: 999px; display: grid; place-items: center; background: #b11b3d; color: #fff; font-weight: 700; }
+.step-row { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; margin-top: 1rem; }
+.step-row li { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+.step-row span { width: 1.8rem; height: 1.8rem; border-radius: 999px; display: grid; place-items: center; background: #b11b3d; color: #fff; }
+.vote-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 0.7rem; background: #b11b3d; color: #fff; text-decoration: none; }
+.vote-chip.on { background: #222; }
+.vote-steps { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.6rem; font-size: 0.85rem; }
+.vote-steps .now { font-weight: 700; color: #b11b3d; }
+.vote-steps .done { color: #168a45; }
+.stamp-label { font-size: 0.72rem; }
+.stamp-button { min-height: 44px; min-width: 44px; }
+.bottom-nav { display: none; }
+@media (max-width: 799px) {
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid #eee; }
+  .bottom-nav a { min-height: 52px; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; text-decoration: none; color: #444; }
+  .bottom-nav a.on { color: #b11b3d; }
+  .site-main { padding-bottom: 4.2rem; }
+  .site-nav, .desktop-nav { display: none !important; }
+}
+@keyframes timeline-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .highlights p { margin-top: 0.6rem; line-height: 1.8; }
 .highlights ul { margin-top: 0.6rem; padding-left: 1.2rem; }
 @media (prefers-reduced-motion: reduce) {

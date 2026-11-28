@@ -107,7 +107,7 @@ async function EntryContent({
           次の作品へ
         </PaperLink>
       </div>
-      <div className="mt-6">
+      <div className="mt-6" id="vote">
         <VoteBox
           entryId={entry.id}
           voted={voted}
@@ -190,7 +190,7 @@ async function EntrySocial({
         <StampPicker targetType="entry" targetId={entryId} groups={group(entryReactions, entryId)} mine={userId ? entryReactions.filter((row) => row.userId === userId && row.targetId === entryId).map((row) => row.stamp) : []} signedIn={signedIn} />
       </div>
       <div>
-        <h2 className="font-display text-2xl">コメント</h2>
+        <h2 id="comments" className="font-display text-2xl">コメント</h2>
         <ul className="mt-3 space-y-4">
           {thread.map((comment) => (
             <li key={comment.id} className="border-t border-[#e6e6e6] pt-3">

@@ -46,8 +46,9 @@ export function StampPicker({
             <input type="hidden" name="targetType" value={targetType} />
             <input type="hidden" name="targetId" value={targetId} />
             <input type="hidden" name="stamp" value={stamp} />
-            <button type="submit" className={mine.includes(stamp) ? "stamp-button on" : "stamp-button"} disabled={!signedIn} title={group?.names.join("、") || label}>
-              {custom ? <Image src={custom.src} alt={custom.label} width={32} height={32} /> : <span>{stamp}</span>}
+            <button type="submit" className={mine.includes(stamp) ? "stamp-button on" : "stamp-button"} disabled={!signedIn} aria-label={signedIn ? `${label} を付ける` : `ログインすると ${label} を付けられます`} title={group?.names.join("、") || `${label}。押すと付いたり外れたりします`}>
+              {custom ? <Image src={custom.src} alt="" width={28} height={28} /> : <span aria-hidden="true">{stamp}</span>}
+              <span className="stamp-label">{label}</span>
               {count > 0 ? <span className="stamp-n">{count}</span> : null}
               {group && group.names.length > 0 ? <span className="stamp-who">{group.names.join("、")}</span> : null}
             </button>

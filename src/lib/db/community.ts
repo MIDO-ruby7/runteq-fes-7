@@ -5,8 +5,11 @@ import { isQuestionKind, type QuestionKind } from "../vote-config";
 import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
+export type LiveKind = "vote" | "comment" | "stamp";
+
 export type LivePost = {
   id: string;
+  kind: LiveKind;
   createdAt: number;
   name: string;
   login: string;
@@ -15,7 +18,14 @@ export type LivePost = {
   appId: string;
   appName: string;
   appImage: string | null;
+  commentCount: number;
+  reactions: { stamp: string; count: number }[];
 };
+
+export function filterLivePosts<T extends { kind: LiveKind }>(posts: T[], tab: "all" | LiveKind): T[] {
+  if (tab === "all") return posts;
+  return posts.filter((post) => post.kind === tab);
+}
 
 export async function listQuestions(database: FestivalDb) {
   return database.select().from(voteQuestions).orderBy(asc(voteQuestions.sortOrder), asc(voteQuestions.createdAt));
@@ -292,9 +302,10 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1), lte(reactions.createdAt, now)))
     .orderBy(desc(reactions.createdAt))
     .limit(limit);
-  const posts: LivePost[] = [
+  const bare = [
     ...voteRows.map((row) => ({
       id: `vote-${row.id}`,
+      kind: "vote" as const,
       createdAt: row.createdAt,
       name: row.name,
       login: row.login,
@@ -306,6 +317,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     })),
     ...commentRows.map((row) => ({
       id: `comment-${row.id}`,
+      kind: "comment" as const,
       createdAt: row.createdAt,
       name: row.name,
       login: row.login,
@@ -317,6 +329,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     })),
     ...stampRows.map((row) => ({
       id: `stamp-${row.id}`,
+      kind: "stamp" as const,
       createdAt: row.createdAt,
       name: row.name,
       login: row.login,
@@ -329,6 +342,32 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
   ]
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, limit);
+  const appIds = [...new Set(bare.map((post) => post.appId))];
+  const commentTotals = new Map<string, number>();
+  const reactionTotals = new Map<string, { stamp: string; count: number }[]>();
+  if (appIds.length > 0) {
+    const commentRowsAll = await database
+      .select({ entryId: comments.entryId, total: sql<number>`count(*)` })
+      .from(comments)
+      .where(and(eq(comments.hidden, 0), inArray(comments.entryId, appIds)))
+      .groupBy(comments.entryId);
+    for (const row of commentRowsAll) commentTotals.set(row.entryId, Number(row.total));
+    const reactionRowsAll = await database
+      .select({ targetId: reactions.targetId, stamp: reactions.stamp, total: sql<number>`count(*)` })
+      .from(reactions)
+      .where(and(eq(reactions.targetType, "entry"), inArray(reactions.targetId, appIds)))
+      .groupBy(reactions.targetId, reactions.stamp);
+    for (const row of reactionRowsAll) {
+      const list = reactionTotals.get(row.targetId) ?? [];
+      list.push({ stamp: row.stamp, count: Number(row.total) });
+      reactionTotals.set(row.targetId, list);
+    }
+  }
+  const posts: LivePost[] = bare.map((post) => ({
+    ...post,
+    commentCount: commentTotals.get(post.appId) ?? 0,
+    reactions: (reactionTotals.get(post.appId) ?? []).sort((a, b) => b.count - a.count).slice(0, 3),
+  }));
   const recentVoters = new Set(voteRows.filter((row) => row.createdAt >= since).map((row) => row.userId));
   return {
     posts,

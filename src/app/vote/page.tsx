@@ -23,7 +23,12 @@ export default function VotePage(props: {
       <div className="page-intro">
         <div>
           <h1 className="paper-sign">投票する</h1>
-          <p className="mt-4">好きな作品に投票します。1作品につき1票で、自分の作品とチームの作品は選べません。票の数は公開しません。</p>
+          <p className="mt-4">3ステップです。ログインして、作品を選んで、確認してから票を入れます。自分の作品とチームの作品は選べません。</p>
+          <ol className="step-row">
+            <li><span>1</span>ログイン</li>
+            <li><span>2</span>作品を選ぶ</li>
+            <li><span>3</span>投票を確定</li>
+          </ol>
         </div>
         <SpotArt src="/illust/spot-vote.png" />
       </div>
@@ -59,7 +64,18 @@ async function VoteContent({
           {user.name} さんの残り票は {Math.max(maxVotes - used, 0)} 票です。
         </p>
       ) : null}
-      {entries.length === 0 ? <p className="empty-state">投票できる作品がまだありません。</p> : null}
+      {!user ? (
+        <div className="notice p-4">
+          <p className="font-bold">投票するにはログインしてください。</p>
+          <p className="mt-1 text-sm">ログインすると、残り票がここに出ます。</p>
+          <PaperLink href="/login?next=/vote" tone="red" className="mt-3">
+            ログインしてはじめる
+          </PaperLink>
+        </div>
+      ) : null}
+      {entries.length === 0 ? (
+        <p className="empty-state">投票できる作品はまだありません。応募が確認されると、ここに並びます。</p>
+      ) : null}
       <ul className="space-y-5">
         {entries.map((entry) => {
           return (

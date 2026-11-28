@@ -8,10 +8,14 @@ export function AppCard({
   entry,
   stamps = [],
   introSrc = null,
+  voted = false,
+  remaining = null,
 }: {
   entry: PublicEntry;
   stamps?: StampCount[];
   introSrc?: string | null;
+  voted?: boolean;
+  remaining?: number | null;
 }) {
   const clipSrc = entry.clipPath ? `/api/media/${entry.clipPath}` : null;
   return (
@@ -34,7 +38,17 @@ export function AppCard({
         {entry.category ? ` ／ ${entry.category}` : ""}
       </p>
       <p className="text-xs">{entry.techStack}</p>
-      <div className="mt-3 flex flex-wrap gap-2 text-sm font-bold">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
+        <Link href={`/apps/${entry.id}#vote`} className={voted ? "vote-chip on" : "vote-chip"}>
+          {voted ? "投票済み" : "投票する"}
+        </Link>
+        {remaining === null ? (
+          <Link href={`/login?next=/apps/${entry.id}`} className="text-xs">
+            ログインして投票
+          </Link>
+        ) : (
+          <span className="text-xs">あと{remaining}票</span>
+        )}
         <a href={entry.appUrl} className="underline decoration-2 underline-offset-4" target="_blank" rel="noreferrer">
           アプリを開く
         </a>
