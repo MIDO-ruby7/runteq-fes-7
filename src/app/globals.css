@@ -50,7 +50,7 @@
 }
 
 :root {
-  --background: #f5f2ed;
+  --background: #ffffff;
   --foreground: #222222;
   --card: #ffffff;
   --card-foreground: #222222;
@@ -60,13 +60,13 @@
   --primary-foreground: #ffffff;
   --secondary: #222222;
   --secondary-foreground: #ffffff;
-  --muted: #f5f2ed;
-  --muted-foreground: #6b6560;
-  --accent: #ece7e1;
+  --muted: #f7f7f7;
+  --muted-foreground: #5c5c5c;
+  --accent: #f4f4f4;
   --accent-foreground: #222222;
   --destructive: #b11b3d;
-  --border: #e4dfd8;
-  --input: #e4dfd8;
+  --border: #e6e6e6;
+  --input: #e6e6e6;
   --ring: #b11b3d;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -135,7 +135,7 @@
 
 
 .festival-bg {
-  background: #f5f2ed;
+  background: #ffffff;
   color: #222222;
 }
 
@@ -158,7 +158,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  background: rgba(245, 242, 237, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   padding: 1rem 1.25rem;
 }
@@ -183,8 +183,8 @@
 .fv {
   position: relative;
   overflow: hidden;
-  min-height: 100vh;
-  background: #f3efe8;
+  min-height: 0;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
 }
@@ -222,26 +222,39 @@
 .fv-copy {
   position: relative;
   z-index: 1;
-  flex: 1;
   display: grid;
   place-items: center;
-  padding: 0.5rem 1.25rem 7.5rem;
+  padding: 0.4rem 1.25rem 1.25rem;
   text-align: center;
 }
 .display {
   font-family: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
   font-weight: 400;
-  font-size: clamp(2.8rem, 7vw, 5.6rem);
-  line-height: 1.08;
+  font-size: clamp(1.7rem, 4.7vw, 4.15rem);
+  line-height: 1.15;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
-.display span { display: block; }
-.display-main { white-space: nowrap; }
 .fv-yomi {
-  margin-top: 0.7rem;
+  margin-top: 0.55rem;
   letter-spacing: 0.42em;
-  color: #6b6560;
+  color: #5c5c5c;
   font-size: 0.85rem;
+}
+.theme-kicker {
+  margin-top: 1.35rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: #e23b4a;
+}
+.theme-line {
+  margin-top: 0.15rem;
+  font-family: "RocknRoll One", "Zen Kaku Gothic New", sans-serif;
+  font-size: clamp(1.85rem, 5.2vw, 3.8rem);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
 }
 .fv-lead {
   margin: 1.6rem auto 0;
@@ -259,26 +272,21 @@
 .fv-foot {
   position: relative;
   z-index: 1;
-  margin-top: auto;
 }
 .fv-scene {
   width: 100%;
-  height: 210px;
-  object-fit: cover;
-  object-position: center bottom;
+  height: auto;
   display: block;
 }
 .fv-meta {
-  position: absolute;
-  left: 1.6rem;
-  bottom: 222px;
-  z-index: 4;
+  position: static;
+  margin: 1.6rem auto 0.2rem;
   font-size: 0.82rem;
   line-height: 1.45;
   letter-spacing: 0.06em;
   font-weight: 500;
-  background: #f3efe8;
-  padding: 0.35rem 0.6rem 0.35rem 0;
+  text-align: center;
+  background: transparent;
 }
 .with-accent {
   display: flex;
@@ -293,7 +301,7 @@
 .ticker {
   overflow: hidden;
   background: #222;
-  color: #f5f2ed;
+  color: #ffffff;
 }
 .ticker-track {
   display: flex;
@@ -310,8 +318,26 @@
   to { transform: translateX(-50%); }
 }
 
-.band { padding: 6.5rem 1.25rem; background: #f5f2ed; }
-.band-white { background: #fff; }
+.band { padding: 5.5rem 1.25rem; background: #ffffff; }
+.band-white { background: #ffffff; }
+.band-with-art {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  align-items: center;
+}
+.spot-art {
+  width: min(100%, 280px) !important;
+  max-width: 100%;
+  height: auto !important;
+  margin-inline: auto;
+}
+.page-intro {
+  display: grid;
+  gap: 1rem 1.5rem;
+  align-items: center;
+}
+.page-intro > * { min-width: 0; }
+.page-intro .spot-art { width: min(100%, 180px) !important; }
 .band-tight { padding-top: 3.5rem; padding-bottom: 1rem; }
 .band-inner { margin: 0 auto; max-width: 64rem; }
 .eyebrow {
@@ -335,10 +361,10 @@
 }
 .lede code {
   font-size: 0.85em;
-  background: #ece7e1;
+  background: #f4f4f4;
   padding: 0.05rem 0.35rem;
 }
-.muted { margin-top: 0.8rem; color: #6b6560; font-size: 0.92rem; }
+.muted { margin-top: 0.8rem; color: #5c5c5c; font-size: 0.92rem; }
 .split {
   margin-top: 3rem;
   display: grid;
@@ -353,7 +379,7 @@
 .split p, .schedule p, .archive p { margin-top: 0.7rem; line-height: 1.9; color: #3a3632; }
 .rule-list { margin-top: 2rem; display: grid; gap: 0; }
 .rule-list li {
-  border-top: 1px solid #e4dfd8;
+  border-top: 1px solid #e6e6e6;
   padding: 1rem 0;
   font-size: 1.05rem;
   line-height: 1.8;
@@ -366,16 +392,22 @@
 .schedule .when, .archive .when { font-weight: 500; color: #222; }
 .cta-block .fv-actions { justify-content: flex-start; }
 .archive { margin-top: 2.5rem; }
-.archive li { border-top: 1px solid #e4dfd8; padding: 1.4rem 0; }
+.archive li { border-top: 1px solid #e6e6e6; padding: 1.4rem 0; }
 .archive a { display: inline-block; margin-top: 0.6rem; color: #b11b3d; }
 
 .phase-plain { color: #222; }
 .paper-sign {
-  display: block;
+  display: inline-block;
+  font-family: "RocknRoll One", "Zen Kaku Gothic New", sans-serif;
   font-size: clamp(2rem, 4vw, 2.8rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  background-image: linear-gradient(#ff4d6d, #ff4d6d);
+  background-repeat: no-repeat;
+  background-size: 100% 7px;
+  background-position: left bottom;
+  padding-bottom: 0.12rem;
 }
 .polaroid {
   display: flex;
@@ -387,14 +419,14 @@
   aspect-ratio: 16 / 10;
   width: 100%;
   object-fit: cover;
-  background: #ece7e1;
+  background: #f4f4f4;
 }
 .shot-empty {
   display: grid;
   place-items: center;
   font-size: 2rem;
   color: #b11b3d;
-  background: #ece7e1;
+  background: #f4f4f4;
 }
 .notice {
   background: #fff;
@@ -408,15 +440,16 @@
   padding: 0.9rem 1rem;
   text-align: left;
 }
-.name-tag:hover { background: #f5f2ed; }
+.name-tag:hover { background: #f6f6f6; }
 .empty-state {
   padding: 2.5rem 1rem;
   text-align: center;
-  color: #6b6560;
+  color: #5c5c5c;
 }
 .site-footer {
-  background: #ece7e1;
+  background: #ffffff;
   color: #222;
+  border-top: 1px solid #eeeeee;
 }
 .preview-chip {
   border: 0;
@@ -431,16 +464,17 @@
   .site-header { padding: 1.1rem 2.5rem; }
   .split, .schedule { grid-template-columns: 1fr 1fr; }
   .schedule { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+  .band-with-art { grid-template-columns: minmax(0, 1.35fr) minmax(180px, 0.65fr); }
+  .page-intro { grid-template-columns: minmax(0, 1fr) 180px; }
 }
 @media (max-width: 799px) {
   .fv { min-height: 0; }
   .garland { height: 132px; overflow: hidden; }
   .garland-item:nth-child(n + 8) { display: none; }
   .garland-img { height: 78px !important; }
-  .display { font-size: clamp(1.7rem, 9.2vw, 2.15rem); }
-  .fv-copy { padding: 0.25rem 1.1rem 1rem; }
-  .fv-meta { position: static; padding: 0.2rem 1.1rem 0.2rem; }
-  .fv-scene { height: 150px; }
+  .display { font-size: clamp(1.55rem, 8.4vw, 2.15rem); white-space: normal; }
+  .fv-copy { padding: 0.25rem 1.1rem 0.8rem; }
+  .theme-line { font-size: clamp(1.7rem, 8vw, 2.3rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker-track, .garland-item { animation: none; }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppCard, CardsSkeleton } from "@/components/app-card";
+import { SpotArt } from "@/components/decor";
 import { PaperButton, PaperLink } from "@/components/paper-button";
 import { Input } from "@/components/ui/input";
 import { db } from "@/lib/db/client";
@@ -17,8 +18,13 @@ function one(value: string | string[] | undefined): string {
 export default function AppsPage(props: { searchParams: Promise<Search> }) {
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-16">
-      <h1 className="paper-sign">作品一覧</h1>
-      <p className="mt-4 max-w-2xl">応募されたアプリです。ログインしていなくても見られます。</p>
+      <div className="page-intro">
+        <div>
+          <h1 className="paper-sign">作品一覧</h1>
+          <p className="mt-4 max-w-2xl">応募されたアプリです。ログインしていなくても見られます。</p>
+        </div>
+        <SpotArt src="/illust/spot-laptops.png" />
+      </div>
       <Suspense fallback={<CardsSkeleton />}>
         <AppsContent searchParams={props.searchParams} />
       </Suspense>
@@ -41,8 +47,8 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
   return (
     <>
       <form action="/apps" className="mt-8 grid gap-3 md:grid-cols-[1fr_10rem_8rem_auto]">
-        <Input name="q" defaultValue={q} placeholder="名前、説明、技術、人" className="h-11 rounded-sm border border-[#e4dfd8] bg-white shadow-none" aria-label="検索" />
-        <select name="category" defaultValue={category} aria-label="カテゴリ" className="h-11 rounded-sm border border-[#e4dfd8] bg-white px-2">
+        <Input name="q" defaultValue={q} placeholder="名前、説明、技術、人" className="h-11 rounded-sm border border-[#e6e6e6] bg-white shadow-none" aria-label="検索" />
+        <select name="category" defaultValue={category} aria-label="カテゴリ" className="h-11 rounded-sm border border-[#e6e6e6] bg-white px-2">
           <option value="">すべてのカテゴリ</option>
           {categories.map((item) => (
             <option key={item} value={item}>
@@ -50,7 +56,7 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
             </option>
           ))}
         </select>
-        <select name="type" defaultValue={entryType} aria-label="個人またはチーム" className="h-11 rounded-sm border border-[#e4dfd8] bg-white px-2">
+        <select name="type" defaultValue={entryType} aria-label="個人またはチーム" className="h-11 rounded-sm border border-[#e6e6e6] bg-white px-2">
           <option value="">すべて</option>
           <option value="individual">個人</option>
           <option value="team">チーム</option>

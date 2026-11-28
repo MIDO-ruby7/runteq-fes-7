@@ -59,7 +59,7 @@ async function AdminContent() {
       </div>
       <div className="space-y-3">
         {rows.map((entry) => (
-          <article key={entry.id} className="border-t border-[#e4dfd8] py-5">
+          <article key={entry.id} className="border-t border-[#e6e6e6] py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-2xl">

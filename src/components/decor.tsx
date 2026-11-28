@@ -55,14 +55,18 @@ export function Garland() {
 export function HeroScene() {
   return (
     <Image
-      src="/lanterns/hero-scene.png"
-      alt=""
-      width={1280}
-      height={720}
+      src="/illust/hero-festival.png"
+      alt="ノートPCを囲む屋台とステージ、投票箱、猫とロボットの文化祭"
+      width={1256}
+      height={702}
       className="fv-scene"
       priority
     />
   );
+}
+
+export function SpotArt({ src }: { src: string }) {
+  return <Image src={src} alt="" width={640} height={640} className="spot-art" />;
 }
 
 export function SectionLantern({ src = "/lanterns/lantern-stripe-a.png" }: { src?: string }) {

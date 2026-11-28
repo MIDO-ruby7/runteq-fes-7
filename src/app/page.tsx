@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { FestMarquee, Garland, HeroScene, SectionLantern } from "@/components/decor";
+import { FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
+import { festivalTheme } from "@/content/theme";
 import { pastApps } from "@/data/past-apps";
 import { scheduleRows } from "@/lib/phase";
 
@@ -13,11 +14,10 @@ export default function HomePage(props: {
       <section className="fv">
         <Garland />
         <div className="fv-copy">
-          <h1 className="display">
-            <span>第7回</span>
-            <span className="display-main">RUNTEQ祭</span>
-          </h1>
+          <h1 className="display">第7回 RUNTEQ祭</h1>
           <p className="fv-yomi">ランテックサイ</p>
+          <p className="theme-kicker">{festivalTheme.kicker}</p>
+          <p className="theme-line">{festivalTheme.line}</p>
           <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
           <div className="fv-actions">
             <PaperLink href="/apply" tone="red">
@@ -47,28 +47,34 @@ export default function HomePage(props: {
       </Suspense>
 
       <section id="about" className="band">
-        <div className="band-inner">
-          <p className="eyebrow">ABOUT</p>
-          <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sai.png" />
-            なにをする日？
-          </h2>
-          <p className="lede">
-            文化祭です。つくったアプリを持ち寄って、触って、応援します。バトランと違うのは、卒業した人も参加できること。在校生だけの試合ではなく、戻ってこれるお祭りです。
-          </p>
+        <div className="band-inner band-with-art">
+          <div>
+            <p className="eyebrow">ABOUT</p>
+            <h2 className="with-accent">
+              <SectionLantern src="/lanterns/lantern-sai.png" />
+              なにをする日？
+            </h2>
+            <p className="lede">
+              文化祭です。つくったアプリを持ち寄って、触って、応援します。バトランと違うのは、卒業した人も参加できること。在校生だけの試合ではなく、戻ってこれるお祭りです。
+            </p>
+          </div>
+          <SpotArt src="/illust/spot-laptops.png" />
         </div>
       </section>
 
       <section id="why" className="band band-white">
-        <div className="band-inner">
-          <p className="eyebrow">WHY</p>
-          <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-stripe-a.png" />
-            なんでやるの？
-          </h2>
-          <p className="lede">
-            卒業生も入れるRUNTEQ祭を、もう一度やりたいから。同窓会みたいに、わいわいしたくて。立派な理由より、やりたいからやる。それです。
-          </p>
+        <div className="band-inner band-with-art">
+          <div>
+            <p className="eyebrow">WHY</p>
+            <h2 className="with-accent">
+              <SectionLantern src="/lanterns/lantern-stripe-a.png" />
+              なんでやるの？
+            </h2>
+            <p className="lede">
+              卒業生も入れるRUNTEQ祭を、もう一度やりたいから。同窓会みたいに、わいわいしたくて。立派な理由より、やりたいからやる。それです。
+            </p>
+          </div>
+          <SpotArt src="/illust/spot-mascot.png" />
         </div>
       </section>
 
@@ -119,12 +125,17 @@ export default function HomePage(props: {
 
       <section id="schedule" className="band">
         <div className="band-inner">
-          <p className="eyebrow">SCHEDULE</p>
-          <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sai-b.png" />
-            日程
-          </h2>
-          <p className="muted">すべて日本時間です。</p>
+          <div className="band-with-art">
+            <div>
+              <p className="eyebrow">SCHEDULE</p>
+              <h2 className="with-accent">
+                <SectionLantern src="/lanterns/lantern-sai-b.png" />
+                日程
+              </h2>
+              <p className="muted">すべて日本時間です。</p>
+            </div>
+            <SpotArt src="/illust/spot-yatai.png" />
+          </div>
           <ol className="schedule">
             {scheduleRows.map((row, index) => (
               <li key={row.title}>
@@ -139,21 +150,24 @@ export default function HomePage(props: {
       </section>
 
       <section className="band band-white" aria-labelledby="cta-heading">
-        <div className="band-inner cta-block">
-          <p className="eyebrow">START</p>
-          <h2 id="cta-heading" className="with-accent">
-            <SectionLantern />
-            じゃあ、やろう。
-          </h2>
-          <p className="lede">アプリを出す人も、触って投票する人も、ログインからはじまります。</p>
-          <div className="fv-actions">
-            <PaperLink href="/apply" tone="red">
-              アプリを出す
-            </PaperLink>
-            <PaperLink href="/login" tone="green">
-              ログイン
-            </PaperLink>
+        <div className="band-inner band-with-art cta-block">
+          <div>
+            <p className="eyebrow">START</p>
+            <h2 id="cta-heading" className="with-accent">
+              <SectionLantern />
+              じゃあ、やろう。
+            </h2>
+            <p className="lede">アプリを出す人も、触って投票する人も、ログインからはじまります。</p>
+            <div className="fv-actions">
+              <PaperLink href="/apply" tone="red">
+                アプリを出す
+              </PaperLink>
+              <PaperLink href="/login" tone="green">
+                ログイン
+              </PaperLink>
+            </div>
           </div>
+          <SpotArt src="/illust/spot-vote.png" />
         </div>
       </section>
 

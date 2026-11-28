@@ -80,11 +80,11 @@ async function LoginContent({
             <input type="hidden" name="next" value={next} />
             <div className="space-y-2">
               <Label htmlFor="login">別のGitHubユーザー名で試す</Label>
-              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 rounded-sm border border-[#e4dfd8] bg-white shadow-none" placeholder="your-name" />
+              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 rounded-sm border border-[#e6e6e6] bg-white shadow-none" placeholder="your-name" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">表示名（任意）</Label>
-              <Input id="name" name="name" className="h-11 rounded-sm border border-[#e4dfd8] bg-white shadow-none" placeholder="あなたの名前" />
+              <Input id="name" name="name" className="h-11 rounded-sm border border-[#e6e6e6] bg-white shadow-none" placeholder="あなたの名前" />
             </div>
             <PaperButton type="submit" tone="yellow">
               この名前で入る

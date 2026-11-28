@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   red: "bg-[#b11b3d] text-white hover:bg-[#961832]",
-  green: "bg-[#222222] text-white hover:bg-[#111111]",
-  cream: "bg-white text-[#222222] hover:bg-[#f5f2ed]",
-  yellow: "bg-[#222222] text-white hover:bg-[#111111]",
-  sky: "bg-transparent text-[#222222] hover:bg-[#ece7e1]",
+  green: "bg-[#168a45] text-white hover:bg-[#12753b]",
+  cream: "bg-white text-[#222222] hover:bg-[#f6f6f6]",
+  yellow: "bg-[#ffd23f] text-[#222222] hover:bg-[#f0c22a]",
+  sky: "bg-transparent text-[#222222] hover:bg-[#f6f6f6]",
 } as const;
 
 export type PaperTone = keyof typeof tones;

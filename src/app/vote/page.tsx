@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SpotArt } from "@/components/decor";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
 import { VoteBox } from "@/components/vote-box";
@@ -18,9 +19,14 @@ export default function VotePage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-6 py-16">
-      <h1 className="paper-sign">投票する</h1>
-      <p className="mt-4">好きな作品に投票します。1作品につき1票で、自分の作品とチームの作品は選べません。票の数は公開しません。</p>
+    <div className="mx-auto w-full max-w-4xl px-6 py-16">
+      <div className="page-intro">
+        <div>
+          <h1 className="paper-sign">投票する</h1>
+          <p className="mt-4">好きな作品に投票します。1作品につき1票で、自分の作品とチームの作品は選べません。票の数は公開しません。</p>
+        </div>
+        <SpotArt src="/illust/spot-vote.png" />
+      </div>
       <div className="mt-6">
         <Suspense fallback={<ChalkSkeleton />}>
           <VoteContent searchParams={props.searchParams} />
@@ -57,7 +63,7 @@ async function VoteContent({
       <ul className="space-y-5">
         {entries.map((entry) => {
           return (
-            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 border-t border-[#e4dfd8] bg-transparent py-8">
+            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 border-t border-[#e6e6e6] bg-transparent py-8">
               <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
                 <Shot src={entry.imageUrl} alt="" />
                 <div>

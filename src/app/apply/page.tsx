@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SpotArt } from "@/components/decor";
 import { EntryForm } from "@/components/entry-form";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
@@ -29,11 +30,16 @@ export default function ApplyPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-16">
-      <h1 className="paper-sign">応募する</h1>
-      <p className="mt-4">
-        1つのアカウントにつき1作品です。応募期間中は、同じフォームから直せます。
-      </p>
+    <div className="mx-auto w-full max-w-3xl px-6 py-16">
+      <div className="page-intro">
+        <div>
+          <h1 className="paper-sign">応募する</h1>
+          <p className="mt-4">
+            1つのアカウントにつき1作品です。応募期間中は、同じフォームから直せます。
+          </p>
+        </div>
+        <SpotArt src="/illust/spot-yatai.png" />
+      </div>
       <div className="mt-6">
         <Suspense fallback={<ChalkSkeleton />}>
           <ApplyContent searchParams={props.searchParams} />
