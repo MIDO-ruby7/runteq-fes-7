@@ -1,0 +1,477 @@
+import { and, asc, count, desc, eq, like, or } from "drizzle-orm";
+import { canEditEntry, isVotingOpen } from "../phase";
+import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
+import { parseEntryForm } from "../validators";
+import { isGithubLogin } from "../urls";
+import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
+import type { FestivalDb } from "./client";
+import { entries, users, votes } from "./schema";
+
+export type DbUser = {
+  id: string;
+  githubId: string;
+  login: string;
+  name: string;
+  avatarUrl: string | null;
+};
+
+type EntryRow = {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string;
+  appUrl: string;
+  repoUrl: string | null;
+  imageUrl: string | null;
+  techStack: string;
+  entryType: string;
+  teamMemberNames: string;
+  teamGithubLogins: string;
+  category: string;
+  hidden: number;
+  createdAt: number;
+  ownerName: string;
+  ownerLogin: string;
+};
+
+function splitLogins(value: string): string[] {
+  return value
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function toPublic(row: EntryRow): PublicEntry {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    appUrl: row.appUrl,
+    repoUrl: row.repoUrl,
+    imageUrl: row.imageUrl,
+    techStack: row.techStack,
+    entryType: row.entryType === "team" ? "team" : "individual",
+    teamMemberNames: row.teamMemberNames,
+    category: row.category,
+    ownerName: row.ownerName,
+    ownerLogin: row.ownerLogin,
+    createdAt: row.createdAt,
+  };
+}
+
+function toDetail(row: EntryRow): EntryDetail {
+  return {
+    ...toPublic(row),
+    hidden: row.hidden === 1,
+    ownerId: row.ownerId,
+    teamGithubLogins: splitLogins(row.teamGithubLogins),
+  };
+}
+
+const entryColumns = {
+  id: entries.id,
+  ownerId: entries.ownerId,
+  name: entries.name,
+  description: entries.description,
+  appUrl: entries.appUrl,
+  repoUrl: entries.repoUrl,
+  imageUrl: entries.imageUrl,
+  techStack: entries.techStack,
+  entryType: entries.entryType,
+  teamMemberNames: entries.teamMemberNames,
+  teamGithubLogins: entries.teamGithubLogins,
+  category: entries.category,
+  hidden: entries.hidden,
+  createdAt: entries.createdAt,
+  ownerName: users.name,
+  ownerLogin: users.githubLogin,
+};
+
+export async function findUserById(database: FestivalDb, id: string): Promise<DbUser | null> {
+  const rows = await database.select().from(users).where(eq(users.id, id)).limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    githubId: row.githubId,
+    login: row.githubLogin,
+    name: row.name,
+    avatarUrl: row.avatarUrl,
+  };
+}
+
+export async function upsertDevUser(
+  database: FestivalDb,
+  loginRaw: string,
+  nameRaw?: string,
+): Promise<{ ok: true; user: DbUser } | { ok: false; error: string }> {
+  const login = loginRaw.trim().toLowerCase();
+  if (!isGithubLogin(login)) {
+    return { ok: false, error: "GitHubのユーザー名の形ではありません。" };
+  }
+  const found = await database.select().from(users).where(eq(users.githubLogin, login)).limit(1);
+  if (found[0]) {
+    return {
+      ok: true,
+      user: {
+        id: found[0].id,
+        githubId: found[0].githubId,
+        login: found[0].githubLogin,
+        name: found[0].name,
+        avatarUrl: found[0].avatarUrl,
+      },
+    };
+  }
+  const name = (nameRaw ?? "").trim().slice(0, 40) || login;
+  const id = crypto.randomUUID();
+  const user: DbUser = { id, githubId: `dev:${login}`, login, name, avatarUrl: null };
+  await database.insert(users).values({
+    id,
+    githubId: user.githubId,
+    githubLogin: login,
+    name,
+    avatarUrl: null,
+    createdAt: Date.now(),
+  });
+  return { ok: true, user };
+}
+
+export async function upsertGithubUser(
+  database: FestivalDb,
+  profile: { githubId: string; login: string; name: string; avatarUrl: string | null },
+): Promise<DbUser> {
+  const login = profile.login.trim().toLowerCase();
+  const name = profile.name.trim().slice(0, 40) || login;
+  const byGithub = await database.select().from(users).where(eq(users.githubId, profile.githubId)).limit(1);
+  if (byGithub[0]) {
+    await database
+      .update(users)
+      .set({ githubLogin: login, name, avatarUrl: profile.avatarUrl })
+      .where(eq(users.id, byGithub[0].id));
+    return { id: byGithub[0].id, githubId: profile.githubId, login, name, avatarUrl: profile.avatarUrl };
+  }
+
+  const byLogin = await database.select().from(users).where(eq(users.githubLogin, login)).limit(1);
+  if (byLogin[0]) {
+    if (!byLogin[0].githubId.startsWith("dev:")) {
+      throw new Error("このGitHubユーザー名は別のアカウントで使われています。");
+    }
+    await database
+      .update(users)
+      .set({ githubId: profile.githubId, name: name || byLogin[0].name, avatarUrl: profile.avatarUrl })
+      .where(eq(users.id, byLogin[0].id));
+    return {
+      id: byLogin[0].id,
+      githubId: profile.githubId,
+      login,
+      name: name || byLogin[0].name,
+      avatarUrl: profile.avatarUrl,
+    };
+  }
+
+  const id = crypto.randomUUID();
+  await database.insert(users).values({
+    id,
+    githubId: profile.githubId,
+    githubLogin: login,
+    name,
+    avatarUrl: profile.avatarUrl,
+    createdAt: Date.now(),
+  });
+  return { id, githubId: profile.githubId, login, name, avatarUrl: profile.avatarUrl };
+}
+
+export type EntryFilters = {
+  q?: string;
+  category?: string;
+  entryType?: string;
+  sort?: string;
+  includeHidden?: boolean;
+};
+
+async function selectEntries(database: FestivalDb, filters: EntryFilters): Promise<EntryRow[]> {
+  const conditions = [];
+  if (!filters.includeHidden) conditions.push(eq(entries.hidden, 0));
+  if (filters.entryType === "individual" || filters.entryType === "team") {
+    conditions.push(eq(entries.entryType, filters.entryType));
+  }
+  if (filters.category) conditions.push(eq(entries.category, filters.category));
+  const query = filters.q?.trim().replace(/[%_\\]/g, "") ?? "";
+  if (query) {
+    const term = `%${query}%`;
+    conditions.push(
+      or(
+        like(entries.name, term),
+        like(entries.description, term),
+        like(entries.techStack, term),
+        like(entries.category, term),
+        like(users.name, term),
+      ),
+    );
+  }
+  const order = filters.sort === "name" ? asc(entries.name) : desc(entries.createdAt);
+  return database
+    .select(entryColumns)
+    .from(entries)
+    .innerJoin(users, eq(entries.ownerId, users.id))
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(order);
+}
+
+export async function listPublicEntries(database: FestivalDb, filters: EntryFilters): Promise<PublicEntry[]> {
+  const rows = await selectEntries(database, { ...filters, includeHidden: false });
+  return rows.map(toPublic);
+}
+
+export async function listCategories(database: FestivalDb): Promise<string[]> {
+  const rows = await database
+    .select({ category: entries.category })
+    .from(entries)
+    .where(eq(entries.hidden, 0));
+  return [...new Set(rows.map((row) => row.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+}
+
+export async function listForVoting(
+  database: FestivalDb,
+  viewer: { id: string; login: string } | null,
+): Promise<{ entries: VotingEntry[]; used: number }> {
+  const rows = await selectEntries(database, {});
+  let voted = new Set<string>();
+  if (viewer) {
+    const mine = await database.select({ entryId: votes.entryId }).from(votes).where(eq(votes.userId, viewer.id));
+    voted = new Set(mine.map((row) => row.entryId));
+  }
+  return {
+    used: voted.size,
+    entries: rows.map((row) => ({
+      ...toPublic(row),
+      votedByMe: voted.has(row.id),
+      block: viewer
+        ? ownershipBlock(
+            { id: viewer.id, githubLogin: viewer.login },
+            {
+              ownerId: row.ownerId,
+              ownerGithubLogin: row.ownerLogin,
+              teamGithubLogins: splitLogins(row.teamGithubLogins),
+            },
+          )
+        : null,
+    })),
+  };
+}
+
+export async function getEntryDetail(database: FestivalDb, id: string): Promise<EntryDetail | null> {
+  const rows = await database
+    .select(entryColumns)
+    .from(entries)
+    .innerJoin(users, eq(entries.ownerId, users.id))
+    .where(eq(entries.id, id))
+    .limit(1);
+  const row = rows[0];
+  return row ? toDetail(row) : null;
+}
+
+export function toDraft(entry: EntryDetail): EntryDraft {
+  return {
+    name: entry.name,
+    description: entry.description,
+    appUrl: entry.appUrl,
+    repoUrl: entry.repoUrl ?? "",
+    imageUrl: entry.imageUrl?.startsWith("https://") ? entry.imageUrl : "",
+    techStack: entry.techStack,
+    entryType: entry.entryType,
+    teamMemberNames: entry.teamMemberNames,
+    teamGithubLogins: entry.teamGithubLogins.join(", "),
+    category: entry.category,
+  };
+}
+
+export async function findOwnedEntry(database: FestivalDb, ownerId: string): Promise<EntryDetail | null> {
+  const rows = await database
+    .select(entryColumns)
+    .from(entries)
+    .innerJoin(users, eq(entries.ownerId, users.id))
+    .where(eq(entries.ownerId, ownerId))
+    .limit(1);
+  return rows[0] ? toDetail(rows[0]) : null;
+}
+
+export async function saveEntry(
+  database: FestivalDb,
+  input: { owner: DbUser; now: Date; raw: Record<string, string> },
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  if (!canEditEntry(input.now)) {
+    return { ok: false, error: "応募期間のあいだだけ、出品と編集ができます。" };
+  }
+  const parsed = parseEntryForm(input.raw);
+  if (!parsed.ok) return parsed;
+
+  const owned = await findOwnedEntry(database, input.owner.id);
+  const duplicate = await database
+    .select({ id: entries.id })
+    .from(entries)
+    .where(eq(entries.appUrl, parsed.value.appUrl))
+    .limit(1);
+  if (duplicate[0] && duplicate[0].id !== owned?.id) {
+    return { ok: false, error: "このURLのアプリは、すでに応募されています。" };
+  }
+
+  const now = Date.now();
+  const imageUrl = parsed.value.imageProvided ? parsed.value.imageUrl : (owned?.imageUrl ?? null);
+  const stored = {
+    name: parsed.value.name,
+    description: parsed.value.description,
+    appUrl: parsed.value.appUrl,
+    repoUrl: parsed.value.repoUrl,
+    imageUrl,
+    techStack: parsed.value.techStack,
+    entryType: parsed.value.entryType,
+    teamMemberNames: parsed.value.teamMemberNames,
+    teamGithubLogins: parsed.value.teamGithubLogins.join(","),
+    category: parsed.value.category,
+    acknowledged: 1,
+    updatedAt: now,
+  };
+
+  if (owned) {
+    await database.update(entries).set(stored).where(eq(entries.id, owned.id));
+    return { ok: true, id: owned.id };
+  }
+
+  const id = crypto.randomUUID();
+  await database.insert(entries).values({
+    id,
+    ownerId: input.owner.id,
+    hidden: 0,
+    createdAt: now,
+    ...stored,
+  });
+  return { ok: true, id };
+}
+
+async function loadVoteContext(database: FestivalDb, voterId: string, entryId: string) {
+  const entryRows = await database
+    .select({
+      id: entries.id,
+      ownerId: entries.ownerId,
+      hidden: entries.hidden,
+      teamGithubLogins: entries.teamGithubLogins,
+      ownerLogin: users.githubLogin,
+    })
+    .from(entries)
+    .innerJoin(users, eq(entries.ownerId, users.id))
+    .where(eq(entries.id, entryId))
+    .limit(1);
+  const voterRows = await database.select().from(users).where(eq(users.id, voterId)).limit(1);
+  const existing = await database.select({ entryId: votes.entryId }).from(votes).where(eq(votes.userId, voterId));
+  return { entry: entryRows[0] ?? null, voter: voterRows[0] ?? null, existing };
+}
+
+export async function castVote(
+  database: FestivalDb,
+  input: { now: Date; voterId: string; entryId: string; maxVotes: number },
+): Promise<VoteDecision> {
+  try {
+    return await database.transaction(async (tx) => {
+      const { entry, voter, existing } = await loadVoteContext(tx as unknown as FestivalDb, input.voterId, input.entryId);
+      if (!voter) return { ok: false, reason: "missing" };
+      const decision = evaluateVote({
+        now: input.now,
+        maxVotes: input.maxVotes,
+        voter: { id: voter.id, githubLogin: voter.githubLogin },
+        existingEntryIds: existing.map((row) => row.entryId),
+        entry: entry
+          ? {
+              id: entry.id,
+              ownerId: entry.ownerId,
+              ownerGithubLogin: entry.ownerLogin,
+              teamGithubLogins: splitLogins(entry.teamGithubLogins),
+              hidden: entry.hidden === 1,
+            }
+          : null,
+      });
+      if (!decision.ok) return decision;
+      await tx.insert(votes).values({
+        id: crypto.randomUUID(),
+        userId: input.voterId,
+        entryId: input.entryId,
+        createdAt: Date.now(),
+      });
+      return { ok: true };
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("UNIQUE") || message.includes("unique")) {
+      return { ok: false, reason: "duplicate" };
+    }
+    throw error;
+  }
+}
+
+export async function withdrawVote(
+  database: FestivalDb,
+  input: { now: Date; voterId: string; entryId: string },
+): Promise<{ ok: true } | { ok: false; reason: "outside_period" | "missing" }> {
+  if (!isVotingOpen(input.now)) return { ok: false, reason: "outside_period" };
+  const existing = await database
+    .select({ id: votes.id })
+    .from(votes)
+    .where(and(eq(votes.userId, input.voterId), eq(votes.entryId, input.entryId)))
+    .limit(1);
+  if (!existing[0]) return { ok: false, reason: "missing" };
+  await database.delete(votes).where(eq(votes.id, existing[0].id));
+  return { ok: true };
+}
+
+export async function voteCountForUser(database: FestivalDb, userId: string): Promise<number> {
+  const rows = await database.select({ total: count() }).from(votes).where(eq(votes.userId, userId));
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function userVotedFor(database: FestivalDb, userId: string, entryId: string): Promise<boolean> {
+  const rows = await database
+    .select({ id: votes.id })
+    .from(votes)
+    .where(and(eq(votes.userId, userId), eq(votes.entryId, entryId)))
+    .limit(1);
+  return Boolean(rows[0]);
+}
+
+export async function listAdminEntries(database: FestivalDb): Promise<AdminEntry[]> {
+  const rows = await selectEntries(database, { includeHidden: true, sort: "new" });
+  const totals = await database
+    .select({ entryId: votes.entryId, total: count() })
+    .from(votes)
+    .groupBy(votes.entryId);
+  const byEntry = new Map(totals.map((row) => [row.entryId, Number(row.total)]));
+  return rows.map((row) => ({ ...toDetail(row), voteCount: byEntry.get(row.id) ?? 0 }));
+}
+
+export async function setEntryHidden(database: FestivalDb, id: string, hidden: boolean): Promise<boolean> {
+  const existing = await database.select({ id: entries.id }).from(entries).where(eq(entries.id, id)).limit(1);
+  if (!existing[0]) return false;
+  await database.update(entries).set({ hidden: hidden ? 1 : 0, updatedAt: Date.now() }).where(eq(entries.id, id));
+  return true;
+}
+
+export async function entriesCsvRows(database: FestivalDb) {
+  const rows = await listAdminEntries(database);
+  return rows;
+}
+
+export async function votesCsvRows(database: FestivalDb) {
+  const voter = users;
+  return database
+    .select({
+      id: votes.id,
+      createdAt: votes.createdAt,
+      voterLogin: voter.githubLogin,
+      entryId: entries.id,
+      entryName: entries.name,
+      appUrl: entries.appUrl,
+    })
+    .from(votes)
+    .innerJoin(voter, eq(votes.userId, voter.id))
+    .innerJoin(entries, eq(votes.entryId, entries.id))
+    .orderBy(asc(votes.createdAt));
+}
