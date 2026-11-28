@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { db } from "@/lib/db/client";
 import { listHeroBubbles, listLiveFeed } from "@/lib/db/community";
 import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
-import { HeroBubbles } from "@/components/hero-bubbles";
 import { LiveFeed } from "@/components/live-feed";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
@@ -43,7 +42,9 @@ export default async function HomePage(props: {
           </p>
           <div className="fv-scene-wrap">
             <HeroScene />
-            <HeroBubbles initial={bubbles} />
+            <div id="hero-bubbles" className="hero-bubbles" aria-hidden="true" />
+            <script id="hero-bubble-data" type="application/json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ bubbles }).replaceAll("<", "\\u003c") }} />
+            <script src="/hero-stream.js?v=2" defer />
           </div>
         </div>
       </section>

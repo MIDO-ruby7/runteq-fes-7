@@ -409,8 +409,7 @@ export async function listHeroBubbles(database: FestivalDb, now = Date.now(), li
     ...stampRows.map((row) => ({ kind: "stamp" as const, id: row.id, stamp: row.stamp, createdAt: row.createdAt })),
   ]
     .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, limit)
-    .map(({ createdAt: _createdAt, ...source }) => source);
+    .slice(0, limit);
   return toHeroBubbles(sources);
 }
 

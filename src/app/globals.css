@@ -293,21 +293,29 @@
 .hero-bubbles { position: absolute; inset: 0; pointer-events: none; }
 .hero-bubble {
   position: absolute;
-  max-width: 24%;
+  z-index: 2;
+  max-width: 30%;
   margin: 0;
   padding: 0.4rem 0.7rem;
   border: 2px solid #222;
   border-radius: 1rem;
-  background: #fff;
+  background: #fff8ea;
   color: #222;
   font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.45;
   animation-name: bubble-life;
-  animation-duration: 7.6s;
+  animation-duration: 4.2s;
   animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
+  animation-iteration-count: 1;
   animation-fill-mode: both;
+}
+.hero-bubble time {
+  display: block;
+  margin-top: 0.12rem;
+  color: #667;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 .hero-bubble::after {
   content: "";
@@ -326,18 +334,17 @@
   z-index: 1;
   border-width: 6px 5px 0;
   border-style: solid;
-  border-color: #fff transparent transparent;
+  border-color: #fff8ea transparent transparent;
 }
 @keyframes bubble-life {
-  0% { opacity: 0; transform: translateY(8px) scale(0.88); }
-  8% { opacity: 1; transform: none; }
-  62% { opacity: 1; transform: none; }
-  76% { opacity: 0; transform: translateY(-8px) scale(0.96); }
-  100% { opacity: 0; transform: translateY(8px) scale(0.88); }
+  0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+  10% { opacity: 1; transform: none; }
+  72% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.96); }
 }
 @media (max-width: 799px) {
-  .hero-bubble { max-width: 54%; padding: 0.22rem 0.4rem; font-size: 0.66rem; border-radius: 0.75rem; }
-  .hero-bubble:nth-child(n + 2) { display: none; }
+  .hero-bubble { max-width: 62%; padding: 0.28rem 0.45rem; font-size: 0.68rem; border-radius: 0.8rem; }
+  .hero-bubble time { font-size: 0.62rem; }
 }
 .fv-meta {
   position: static;

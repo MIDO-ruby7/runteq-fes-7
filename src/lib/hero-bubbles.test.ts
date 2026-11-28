@@ -8,6 +8,7 @@ describe("hero bubbles", () => {
         kind: "vote",
         id: "v1",
         appName: "植物のカルテ",
+        createdAt: 1_700_000_000_000,
         name: "山本はる",
         login: "yamamoto-haru",
         avatarUrl: "https://avatars.example/yamamoto.png",
@@ -25,6 +26,7 @@ describe("hero bubbles", () => {
         kind: "stamp",
         id: "s1",
         stamp: "👍",
+        createdAt: 1_700_000_180_000,
         name: "高橋けん",
         login: "takahashi-ken",
         avatarUrl: "https://avatars.example/ken.png",
@@ -33,6 +35,7 @@ describe("hero bubbles", () => {
         kind: "stamp",
         id: "s2",
         stamp: "kusa",
+        createdAt: 1_700_000_240_000,
         name: "田中ゆい",
         login: "tanaka-yui",
       },
@@ -56,13 +59,13 @@ describe("hero bubbles", () => {
     }
     expect(payload).toEqual({
       bubbles: [
-        { id: "vote-v1", text: "植物のカルテに投票しました" },
-        { id: "stamp-s1", text: "👍を押しました" },
-        { id: "stamp-s2", text: "草wを押しました" },
+        { id: "vote-v1", text: "植物のカルテに投票しました", createdAt: 1_700_000_000_000 },
+        { id: "stamp-s1", text: "👍を押しました", createdAt: 1_700_000_180_000 },
+        { id: "stamp-s2", text: "草wを押しました", createdAt: 1_700_000_240_000 },
       ],
     });
     for (const bubble of payload.bubbles) {
-      expect(Object.keys(bubble).sort()).toEqual(["id", "text"]);
+      expect(Object.keys(bubble).sort()).toEqual(["createdAt", "id", "text"]);
     }
   });
 });
