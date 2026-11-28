@@ -44,5 +44,7 @@ describe("festival stamps", () => {
     expect(isStamp("lgtm")).toBe(true);
     expect(isStamp("wakari")).toBe(true);
     expect(stampLabel("be-open")).toBe("Be Open");
+    expect(isStamp("tensai")).toBe(false);
+    expect(stampLabel("tensai-arawaru")).toBe("天才現る");
   });
 });

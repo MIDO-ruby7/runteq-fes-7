@@ -24,7 +24,7 @@ describe("list stamps and random apps", () => {
         { stamp: "sai", count: 2 },
         { stamp: "👍", count: 5 },
         { stamp: "use", count: 5 },
-        { stamp: "tensai", count: 1 },
+        { stamp: "lgtm", count: 1 },
       ]),
     ).toEqual([
       { stamp: "👍", count: 5 },

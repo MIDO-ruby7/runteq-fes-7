@@ -178,8 +178,8 @@ export function createApp() {
   app.post("/api/votes", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
-    const body = (await c.req.json()) as { entryId?: string };
-    const { now } = await clock(null);
+    const body = (await c.req.json()) as { entryId?: string; preview?: string };
+    const { now } = await clock(typeof body.preview === "string" ? body.preview : null);
     const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3 });
     if (!result.ok) return c.json({ error: "投票できません。" }, 400);
     return c.json({ ok: true });

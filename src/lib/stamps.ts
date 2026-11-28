@@ -4,10 +4,9 @@ export const HEART_STAMP = "❤️";
 
 export const FESTIVAL_STAMPS = [
   { id: "sai", label: "祭", src: "/stamps/sai.png" },
-  { id: "thanks", label: "大感謝", src: "/stamps/thanks.png" },
+  { id: "thanks", label: "大感謝", src: "/stamps/thanks.svg" },
   { id: "sugoi", label: "すごい", src: "/stamps/sugoi.png" },
   { id: "use", label: "使いたい", src: "/stamps/use.png" },
-  { id: "tensai", label: "天才", src: "/stamps/tensai.png" },
   { id: "wakari", label: "わかりみが深い", src: "/stamps/wakari.png" },
   { id: "kusa", label: "草", src: "/stamps/kusa.png" },
   { id: "tensai-arawaru", label: "天才現る", src: "/stamps/tensai-arawaru.png" },

@@ -186,6 +186,19 @@ export async function migrate(client: Client): Promise<void> {
   await addColumn(client, "video_jobs", "script TEXT");
   await addColumn(client, "comments", "parent_id TEXT");
   await client.execute(`UPDATE reactions SET stamp = 'kusa' WHERE stamp = '草w'`);
+  await client.execute(`
+    DELETE FROM reactions
+    WHERE stamp = 'tensai'
+      AND EXISTS (
+        SELECT 1 FROM reactions AS kept
+        WHERE kept.user_id = reactions.user_id
+          AND kept.target_type = reactions.target_type
+          AND kept.target_id = reactions.target_id
+          AND kept.stamp = 'tensai-arawaru'
+          AND kept.id != reactions.id
+      )
+  `);
+  await client.execute(`UPDATE reactions SET stamp = 'tensai-arawaru' WHERE stamp = 'tensai'`);
   const maxPicks = getMaxVotesPerUser();
   await client.execute({
     sql: `INSERT INTO vote_questions (id, title, kind, required, max_picks, sort_order, opens_at, closes_at, created_at)

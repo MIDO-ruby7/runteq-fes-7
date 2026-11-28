@@ -264,22 +264,69 @@ function Apply() {
   );
 }
 
+const CONFETTI = ["#b11b3d", "#2a4bdb", "#168a45", "#f2c14e", "#7a3ff2", "#ff8fb8"];
+
+function ThanksScreen({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, 2800);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+  return (
+    <div className="thanks-screen" role="dialog" aria-label="大感謝！！！！">
+      <div className="thanks-burst" aria-hidden="true">
+        {CONFETTI.concat(CONFETTI, CONFETTI, CONFETTI).map((color, index) => (
+          <span
+            key={index}
+            className="thanks-bit"
+            style={{
+              left: `${(index * 17) % 100}%`,
+              width: index % 3 === 0 ? 8 : 12,
+              height: index % 2 === 0 ? 14 : 8,
+              background: color,
+              animationDuration: `${1.5 + (index % 5) * 0.22}s`,
+              animationDelay: `${(index % 6) * 0.05}s`,
+              ["--sway" as string]: `${index % 2 === 0 ? 18 : -16}px`,
+              ["--spin" as string]: `${140 + index * 18}deg`,
+              ["--drift" as string]: `${index % 2 === 0 ? 24 : -20}px`,
+            }}
+          />
+        ))}
+      </div>
+      <p className="thanks-word">大感謝！！！！</p>
+    </div>
+  );
+}
+
 function Vote() {
   const [entries, setEntries] = useState<{ id: string; name: string; description: string }[]>([]);
+  const [thanks, setThanks] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     api<{ entries: typeof entries }>("/api/vote").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
   }, []);
+  async function vote(entryId: string) {
+    setError("");
+    const preview = new URLSearchParams(location.search).get("preview");
+    try {
+      await api("/api/votes", { method: "POST", body: JSON.stringify({ entryId, preview }) });
+      setThanks(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "投票できません。");
+    }
+  }
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="paper-sign">投票する</h1>
       <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
+      {error ? <p className="mt-4 text-sm text-[#b11b3d]">{error}</p> : null}
       {entries.map((entry) => (
         <article key={entry.id} className="border-t border-[#e6e6e6] py-4">
           <h2 className="text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
           <p className="text-sm">{entry.description}</p>
-          <button className={`${tones.red} mt-2`} type="button" onClick={() => api("/api/votes", { method: "POST", body: JSON.stringify({ entryId: entry.id }) })}>この作品に投票する</button>
+          <button className={`${tones.red} mt-2`} type="button" onClick={() => vote(entry.id)}>この作品に投票する</button>
         </article>
       ))}
+      {thanks ? <ThanksScreen onDone={() => setThanks(false)} /> : null}
     </div>
   );
 }

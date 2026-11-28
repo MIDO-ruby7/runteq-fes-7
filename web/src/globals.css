@@ -580,7 +580,7 @@
 .live-stamp { animation: spot-bob 2.4s ease-in-out infinite; font-weight: 700; color: #b11b3d; }
 .thanks-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #fff; }
 .thanks-burst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.thanks-word { position: relative; font-family: "Dela Gothic One", sans-serif; font-size: clamp(2.4rem, 8vw, 6rem); animation: thanks-pop 0.6s ease-out both; }
+.thanks-word { position: relative; z-index: 1; margin: 0; color: #222; font-family: "Dela Gothic One", sans-serif; font-size: clamp(2.4rem, 8vw, 6rem); line-height: 1.2; text-align: center; animation: thanks-pop 0.6s ease-out both; }
 .thanks-close { position: relative; margin-top: 1rem; border: 0; background: #222; color: #fff; padding: 0.7rem 1.2rem; }
 @keyframes thanks-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
 .timeline, .timeline-page { width: min(600px, 100%); margin-inline: auto; background: #fff; }
