@@ -54,6 +54,7 @@ export function isPhasePreviewEnabled(): boolean {
   return !isProduction();
 }
 
+/** Sample apps and votes for local screenshots. Never on in production unless SEED_ON_EMPTY=true. */
 export function shouldSeedOnEmpty(): boolean {
   if (process.env.SEED_ON_EMPTY === "true") return true;
   if (process.env.SEED_ON_EMPTY === "false") return false;

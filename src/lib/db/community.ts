@@ -4,6 +4,7 @@ import { answers, comments, entries, reactions, users, videoJobs, voteQuestions,
 import { isQuestionKind, type QuestionKind } from "../vote-config";
 import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
+import { festivalCalendar, type FestivalCalendar } from "../phase";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
 export type LiveKind = "vote" | "comment" | "stamp";
@@ -380,8 +381,19 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
   };
 }
 
-export async function listHeroBubbles(database: FestivalDb, now = Date.now(), limit = 30) {
+export async function listHeroBubbles(
+  database: FestivalDb,
+  now = Date.now(),
+  calendar: FestivalCalendar = festivalCalendar,
+  limit = 40,
+) {
   const visibleEntry = and(eq(entries.hidden, 0), eq(entries.verified, 1));
+  const entryRows = await database
+    .select({ id: entries.id, appName: entries.name, createdAt: entries.createdAt })
+    .from(entries)
+    .where(and(visibleEntry, lte(entries.createdAt, now)))
+    .orderBy(desc(entries.createdAt))
+    .limit(limit);
   const voteRows = await database
     .select({
       id: votes.id,
@@ -405,12 +417,11 @@ export async function listHeroBubbles(database: FestivalDb, now = Date.now(), li
     .orderBy(desc(reactions.createdAt))
     .limit(limit);
   const sources: HeroBubbleSource[] = [
+    ...entryRows.map((row) => ({ kind: "entry" as const, id: row.id, appName: row.appName, createdAt: row.createdAt })),
     ...voteRows.map((row) => ({ kind: "vote" as const, id: row.id, appName: row.appName, createdAt: row.createdAt })),
     ...stampRows.map((row) => ({ kind: "stamp" as const, id: row.id, stamp: row.stamp, createdAt: row.createdAt })),
-  ]
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, limit);
-  return toHeroBubbles(sources);
+  ];
+  return toHeroBubbles(sources, new Date(now), calendar);
 }
 
 export async function enqueueIntro(database: FestivalDb, entryId: string) {

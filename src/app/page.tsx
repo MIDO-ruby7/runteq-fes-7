@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/lib/db/client";
 import { listHeroBubbles, listLiveFeed } from "@/lib/db/community";
+import { getAppNow } from "@/lib/time";
 import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
 import { LiveFeed } from "@/components/live-feed";
 import { PaperLink } from "@/components/paper-button";
@@ -13,7 +14,9 @@ export default async function HomePage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  const { bubbles } = await listHeroBubbles(await db());
+  const params = await props.searchParams;
+  const clock = await getAppNow(params.preview);
+  const { bubbles } = await listHeroBubbles(await db(), clock.now.getTime(), clock.calendar);
   return (
     <div>
       <section className="fv">
@@ -43,8 +46,8 @@ export default async function HomePage(props: {
           <div className="fv-scene-wrap">
             <HeroScene />
             <div id="hero-bubbles" className="hero-bubbles" aria-hidden="true" />
-            <script id="hero-bubble-data" type="application/json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ bubbles }).replaceAll("<", "\\u003c") }} />
-            <script src="/hero-stream.js?v=2" defer />
+            <script id="hero-bubble-data" type="application/json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ bubbles, asOf: clock.now.getTime(), preview: clock.preview }).replaceAll("<", "\\u003c") }} />
+            <script src="/hero-stream.js?v=6" defer />
           </div>
         </div>
       </section>
