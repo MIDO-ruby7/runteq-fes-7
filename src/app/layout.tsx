@@ -7,7 +7,7 @@ import "@fontsource/zen-maru-gothic/japanese-500.css";
 import "@fontsource/zen-maru-gothic/japanese-700.css";
 import "@fontsource/zen-maru-gothic/latin-400.css";
 import "@fontsource/zen-maru-gothic/latin-700.css";
-import { PaperChain, Pennants } from "@/components/decor";
+import { ColorBar } from "@/components/decor";
 import { SiteFooter } from "@/components/footer";
 import { HeaderFallback, SiteHeader } from "@/components/header";
 import "./globals.css";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     default: "第7回RUNTEQ祭",
     template: "%s | 第7回RUNTEQ祭",
   },
-  description: "RUNTEQの学生コミュニティが開く文化祭。デプロイしたアプリを応募して、投票で応援します。",
+  description: "在校生も卒業生も集まる、第7回RUNTEQ祭。アプリを出して、触って、投票する文化祭です。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,8 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip-link">
           本文へ
         </a>
-        <PaperChain />
-        <Pennants />
+        <ColorBar />
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader />
         </Suspense>

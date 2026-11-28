@@ -4,17 +4,17 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const tones = {
-  red: "border-[#2a2118] bg-[#e23b2f] text-white hover:bg-[#cf2f24]",
-  green: "border-[#2a2118] bg-[#1e3a34] text-[#f4f7f1] hover:bg-[#16302b]",
-  cream: "border-[#2a2118] bg-[#fffaf2] text-[#2a2118] hover:bg-white",
-  yellow: "border-[#2a2118] bg-[#f0b429] text-[#2a2118] hover:bg-[#e0a61c]",
-  sky: "border-[#2a2118] bg-[#2f8ec4] text-white hover:bg-[#257eaf]",
+  red: "border-[#161616] bg-[#e1063a] text-white hover:bg-[#c10532]",
+  green: "border-[#161616] bg-[#161616] text-white hover:bg-[#2a2a2a]",
+  cream: "border-[#161616] bg-white text-[#161616] hover:bg-[#fff6f8]",
+  yellow: "border-[#161616] bg-[#ffc83d] text-[#161616] hover:bg-[#ffb800]",
+  sky: "border-[#161616] bg-[#2f9bff] text-white hover:bg-[#1a86ea]",
 } as const;
 
 export type PaperTone = keyof typeof tones;
 
 const shape =
-  "h-11 rounded-xl border-2 px-4 text-base font-bold shadow-[4px_4px_0_#2a2118] hover:-translate-y-px hover:shadow-[5px_5px_0_#2a2118] active:translate-y-px active:shadow-none";
+  "h-11 rounded-full border-2 px-5 text-base font-bold shadow-[4px_4px_0_#161616] hover:-translate-y-px hover:shadow-[5px_5px_0_#e1063a] active:translate-y-px active:shadow-none";
 
 export function paperClass(tone: PaperTone = "red", className?: string) {
   return cn(buttonVariants({ size: "lg" }), shape, tones[tone], className);

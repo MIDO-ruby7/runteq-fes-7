@@ -45,7 +45,7 @@ async function LoginContent({
       {github ? (
         <a
           href={`/api/auth/github?next=${encodeURIComponent(next)}`}
-          className="inline-flex h-12 items-center rounded-xl border-2 border-[#2a2118] bg-[#1e3a34] px-4 font-bold text-[#f4f7f1] shadow-[4px_4px_0_#2a2118]"
+          className="inline-flex h-12 items-center rounded-xl border-2 border-[#161616] bg-[#161616] px-4 font-bold text-[#f4f7f1] shadow-[4px_4px_0_#161616]"
         >
           GitHubでログイン
         </a>
@@ -68,7 +68,7 @@ async function LoginContent({
                   <input type="hidden" name="next" value={next} />
                   <button type="submit" className="name-tag w-full p-3">
                     <span className="block font-bold">{person.name}</span>
-                    <span className="block text-xs text-[#6d5644]">
+                    <span className="block text-xs text-[#5c6168]">
                       {person.login} ／ {person.hint}
                     </span>
                   </button>
@@ -80,11 +80,11 @@ async function LoginContent({
             <input type="hidden" name="next" value={next} />
             <div className="space-y-2">
               <Label htmlFor="login">別のGitHubユーザー名で試す</Label>
-              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 border-2 border-[#2a2118] bg-white" placeholder="your-name" />
+              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 border-2 border-[#161616] bg-white" placeholder="your-name" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">表示名（任意）</Label>
-              <Input id="name" name="name" className="h-11 border-2 border-[#2a2118] bg-white" placeholder="あなたの名前" />
+              <Input id="name" name="name" className="h-11 border-2 border-[#161616] bg-white" placeholder="あなたの名前" />
             </div>
             <PaperButton type="submit" tone="yellow">
               この名前で入る

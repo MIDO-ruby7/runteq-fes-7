@@ -40,9 +40,9 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
 
   return (
     <>
-      <form action="/apps" className="mt-6 grid gap-3 rounded-2xl border-2 border-[#2a2118] bg-[#fffaf2] p-4 md:grid-cols-[1fr_10rem_8rem_auto]">
-        <Input name="q" defaultValue={q} placeholder="名前、説明、技術、人" className="h-11 border-2 border-[#2a2118] bg-white" aria-label="検索" />
-        <select name="category" defaultValue={category} aria-label="カテゴリ" className="h-11 rounded-lg border-2 border-[#2a2118] bg-white px-2">
+      <form action="/apps" className="mt-6 grid gap-3 rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4 md:grid-cols-[1fr_10rem_8rem_auto]">
+        <Input name="q" defaultValue={q} placeholder="名前、説明、技術、人" className="h-11 border-2 border-[#161616] bg-white" aria-label="検索" />
+        <select name="category" defaultValue={category} aria-label="カテゴリ" className="h-11 rounded-lg border-2 border-[#161616] bg-white px-2">
           <option value="">すべてのカテゴリ</option>
           {categories.map((item) => (
             <option key={item} value={item}>
@@ -50,7 +50,7 @@ async function AppsContent({ searchParams }: { searchParams: Promise<Search> }) 
             </option>
           ))}
         </select>
-        <select name="type" defaultValue={entryType} aria-label="個人またはチーム" className="h-11 rounded-lg border-2 border-[#2a2118] bg-white px-2">
+        <select name="type" defaultValue={entryType} aria-label="個人またはチーム" className="h-11 rounded-lg border-2 border-[#161616] bg-white px-2">
           <option value="">すべて</option>
           <option value="individual">個人</option>
           <option value="team">チーム</option>

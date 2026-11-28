@@ -30,7 +30,7 @@ export async function SiteHeader() {
       <NavLinks showAdmin={Boolean(user?.isAdmin)} />
       {user ? (
         <div className="flex items-center gap-2">
-          <span className="grid size-9 place-items-center overflow-hidden rounded-full border-2 border-[#2a2118] bg-[#f0b429] text-sm font-bold">
+          <span className="grid size-9 place-items-center overflow-hidden rounded-full border-2 border-[#161616] bg-[#ffc83d] text-sm font-bold">
             {user.avatarUrl ? (
               <Image src={user.avatarUrl} alt="" width={36} height={36} className="size-full object-cover" />
             ) : (

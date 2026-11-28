@@ -1,114 +1,152 @@
 import { Suspense } from "react";
-import { AppCard, CardsSkeleton } from "@/components/app-card";
+import { FestMarquee, LanternRow } from "@/components/decor";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
-import { db } from "@/lib/db/client";
-import { listPublicEntries } from "@/lib/db/queries";
+import { pastApps } from "@/data/past-apps";
 import { scheduleRows } from "@/lib/phase";
 
 export default function HomePage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 py-6">
-      <section className="hero-board">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="hero-kicker">学生の文化祭</p>
-            <h1 className="mt-3">
-              第7回
-              <br />
-              RUNTEQ祭
-            </h1>
-            <p className="mt-4 max-w-xl text-lg leading-8">
-              つくったアプリを、文化祭に出そう。RUNTEQのコミュニティで学生が開くお祭りです。デプロイして公開したアプリを1つ持ち寄って、期間中に投票で応援しあいます。
-            </p>
-          </div>
-          <p className="hanko text-lg" aria-hidden="true">
-            文化
-            <br />
-            祭
-          </p>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <PaperLink href="/apps" tone="red">
+    <div>
+      <section className="hero">
+        <LanternRow />
+        <p className="hero-date">2027/1/9（土）15:00〜16:00</p>
+        <p className="hero-kicker">第7回</p>
+        <h1>
+          RUNTEQ祭
+          <small>ランテックサイ</small>
+        </h1>
+        <p className="hero-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にわいわいする日です。</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <PaperLink href="/apply" tone="red">
+            アプリを出す
+          </PaperLink>
+          <PaperLink href="/login" tone="yellow">
+            ログイン
+          </PaperLink>
+          <PaperLink href="/apps" tone="cream">
             作品を見る
           </PaperLink>
-          <PaperLink href="/apply" tone="yellow">
-            応募する
-          </PaperLink>
         </div>
       </section>
 
-      <Suspense fallback={<ChalkSkeleton />}>
-        <HomePhase searchParams={props.searchParams} />
-      </Suspense>
+      <FestMarquee />
 
-      <section aria-labelledby="steps-heading">
-        <h2 id="steps-heading" className="paper-sign">
-          参加の流れ
-        </h2>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
-          {[
-            ["1", "GitHubで入る", "ひとりにつきアカウントは1つ。開発用のログインは、GitHubを設定するまでの仮の入口です。"],
-            ["2", "作品を1つ出す", "応募期間中だけ受け付けます。公開URLが必要で、言語やフレームワークは自由です。"],
-            ["3", "好きな作品に投票", "投票期間中、ログインした人が票を入れます。自分の作品とチームの作品は選べません。"],
-          ].map(([step, title, body]) => (
-            <li key={step} className="schedule-card">
-              <span className="tape" aria-hidden="true" />
-              <p className="font-display text-3xl text-[#e23b2f]">{step}</p>
-              <h3 className="font-display text-2xl">{title}</h3>
-              <p className="mt-2 text-sm leading-7">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14">
+        <Suspense fallback={<ChalkSkeleton />}>
+          <HomePhase searchParams={props.searchParams} />
+        </Suspense>
 
-      <section aria-labelledby="schedule-heading">
-        <h2 id="schedule-heading" className="paper-sign">
-          日程
-        </h2>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
-          {scheduleRows.map((row) => (
-            <li key={row.title} className="schedule-card">
-              <span className="tape" aria-hidden="true" />
-              <h3 className="font-display text-2xl">{row.title}</h3>
-              <p className="mt-2 font-bold leading-7">{row.when}</p>
-              <p className="mt-1 text-sm">{row.detail}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <section id="about" className="lp-section">
+          <p className="lp-index">01</p>
+          <h2>なにをする日？</h2>
+          <p>
+            文化祭です。つくったアプリを持ち寄って、触って、応援します。バトランと違うのは、卒業した人も参加できること。在校生だけの試合ではなく、戻ってこれるお祭りです。
+          </p>
+        </section>
 
-      <section aria-labelledby="works-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="works-heading" className="paper-sign">
-            持ち寄られた作品
+        <section id="why" className="lp-section lp-band">
+          <p className="lp-index">02</p>
+          <h2>なんでやるの？</h2>
+          <p>
+            卒業生も入れるRUNTEQ祭を、もう一度やりたいから。同窓会みたいに、わいわいしたくて。立派な理由より、やりたいからやる。それです。
+          </p>
+        </section>
+
+        <section id="how" className="lp-section">
+          <p className="lp-index">03</p>
+          <h2>参加のしかた</h2>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <article className="poster poster-red">
+              <p className="poster-label">つくる</p>
+              <h3>アプリを出して参加する</h3>
+              <p>デプロイしたアプリを1つ応募します。応募期間中は、何度でも直せます。</p>
+              <PaperLink href="/apply" tone="red" className="mt-4">
+                応募する
+              </PaperLink>
+            </article>
+            <article className="poster poster-blue">
+              <p className="poster-label">触る</p>
+              <h3>作品を試して投票する</h3>
+              <p>出す人がいなくても参加できます。審査の期間にアプリを触って、好きな作品へ投票します。</p>
+              <PaperLink href="/vote" tone="sky" className="mt-4">
+                投票する
+              </PaperLink>
+            </article>
+          </div>
+        </section>
+
+        <section id="rules" className="lp-section">
+          <p className="lp-index">04</p>
+          <h2>出せるアプリ</h2>
+          <ul className="rule-list">
+            <li>デプロイして、ブラウザで開けること。</li>
+            <li>Railsでも、それ以外の言語やフレームワークでも大丈夫。</li>
+            <li>AIを使ってよい。</li>
+            <li>過去のRUNTEQ祭やバトランのアプリも、手を加えてあれば出せる。入賞していても、していなくても。</li>
+            <li>チームでつくったアプリも出せる。</li>
+          </ul>
+        </section>
+
+        <section id="schedule" className="lp-section">
+          <p className="lp-index">05</p>
+          <h2>日程</h2>
+          <p className="text-sm text-[#5c6168]">すべて日本時間です。</p>
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            {scheduleRows.map((row, index) => (
+              <li key={row.title} className="schedule-card">
+                <p className="font-display text-4xl text-[#e1063a]">{index + 1}</p>
+                <h3 className="font-display text-2xl">{row.title}</h3>
+                <p className="mt-2 font-bold leading-7">{row.when}</p>
+                <p className="mt-1 text-sm">{row.detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="cta-band" aria-labelledby="cta-heading">
+          <h2 id="cta-heading" className="font-display text-4xl text-white">
+            じゃあ、やろう。
           </h2>
-          <PaperLink href="/apps" tone="cream">
-            一覧へ
-          </PaperLink>
-        </div>
-        <div className="mt-6">
-          <Suspense fallback={<CardsSkeleton />}>
-            <LatestWorks />
-          </Suspense>
-        </div>
-      </section>
+          <p className="mt-2 text-white/90">アプリを出す人も、触って投票する人も、ログインからはじまります。</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <PaperLink href="/apply" tone="yellow">
+              アプリを出す
+            </PaperLink>
+            <PaperLink href="/login" tone="cream">
+              ログイン
+            </PaperLink>
+          </div>
+        </section>
 
-      <section aria-labelledby="notes-heading" className="notice p-5">
-        <h2 id="notes-heading" className="font-display text-3xl">
-          出す前に
-        </h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 leading-8">
-          <li>ブラウザで開ける、デプロイ済みのURLが必要です。</li>
-          <li>技術は自由です。Ruby on Rails でも、それ以外でも大丈夫です。</li>
-          <li>AIを使った作品も応募できます。</li>
-          <li>過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</li>
-          <li>1つのアカウントにつき、応募は1作品です。同じURLは1回だけ受け付けます。</li>
-          <li>票の数は公開しません。集計は運営のページだけで見られます。</li>
-        </ul>
-      </section>
+        <section id="past" className="lp-section">
+          <p className="lp-index">06</p>
+          <h2>これまでの祭</h2>
+          <p>
+            前回の公開リポジトリには、作品の名前や作者の一覧が残っていませんでした。下は差し替え用の見本です。実在の作品ではありません。
+            <code className="mx-1 rounded bg-[#f4f1ec] px-1">src/data/past-apps.ts</code>
+            を編集すると、ここが入れ替わります。
+          </p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+            {pastApps.map((app) => (
+              <li key={app.id} className="past-card">
+                <p className="past-flag">見本・差し替え用</p>
+                <p className="text-xs font-bold tracking-wide text-[#e1063a]">{app.edition}</p>
+                <h3 className="font-display mt-1 text-2xl">{app.name}</h3>
+                <p className="text-sm font-bold">{app.author}</p>
+                <p className="mt-2 text-sm leading-7 text-[#5c6168]">{app.summary}</p>
+                {app.url ? (
+                  <a href={app.url} className="mt-3 inline-block text-sm font-bold underline">
+                    アプリを開く
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }
@@ -120,19 +158,4 @@ async function HomePhase({
 }) {
   const params = await searchParams;
   return <PhaseBoard previewParam={params.preview} />;
-}
-
-async function LatestWorks() {
-  const database = await db();
-  const entries = (await listPublicEntries(database, {})).slice(0, 4);
-  if (entries.length === 0) {
-    return <p className="empty-state">まだ作品がありません。最初の一件を出してみてください。</p>;
-  }
-  return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      {entries.map((entry) => (
-        <AppCard key={entry.id} entry={entry} />
-      ))}
-    </div>
-  );
 }

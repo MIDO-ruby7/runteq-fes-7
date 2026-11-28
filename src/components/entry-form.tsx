@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { EntryDraft } from "@/lib/types";
 
-const fieldClass = "h-11 border-2 border-[#2a2118] bg-white text-base";
+const fieldClass = "h-11 border-2 border-[#161616] bg-white text-base";
 
 async function fileToJpeg(file: File): Promise<string> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
@@ -24,7 +24,7 @@ async function fileToJpeg(file: File): Promise<string> {
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("canvas");
-  context.fillStyle = "#fffaf2";
+  context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
@@ -93,16 +93,16 @@ export function EntryForm({
           maxLength={140}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          className="min-h-28 border-2 border-[#2a2118] bg-white text-base"
+          className="min-h-28 border-2 border-[#161616] bg-white text-base"
           placeholder="何ができて、誰が使うかをひとことで。"
         />
-        <p className="text-xs text-[#6d5644]">{description.length} / 140</p>
+        <p className="text-xs text-[#5c6168]">{description.length} / 140</p>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="appUrl">デプロイしたアプリのURL</Label>
         <Input id="appUrl" name="appUrl" type="url" required disabled={!canEdit} defaultValue={initial.appUrl} className={fieldClass} placeholder="https://example.com" />
-        <p className="text-xs text-[#6d5644]">公開されていて、ブラウザで開けるURLが必要です。</p>
+        <p className="text-xs text-[#5c6168]">公開されていて、ブラウザで開けるURLが必要です。</p>
       </div>
 
       <div className="space-y-2">
@@ -120,13 +120,13 @@ export function EntryForm({
           <Label htmlFor="imageUrl">または画像URL</Label>
           <Input id="imageUrl" name="imageUrl" type="url" disabled={!canEdit} defaultValue={initial.imageUrl} className={fieldClass} placeholder="https://example.com/screen.png" />
         </div>
-        {hasImage ? <p className="text-xs text-[#6d5644]">画像は登録済みです。空のままだと、いまの画像を残します。</p> : null}
+        {hasImage ? <p className="text-xs text-[#5c6168]">画像は登録済みです。空のままだと、いまの画像を残します。</p> : null}
       </fieldset>
 
       <div className="space-y-2">
         <Label htmlFor="techStack">技術スタック</Label>
         <Input id="techStack" name="techStack" required disabled={!canEdit} maxLength={60} defaultValue={initial.techStack} className={fieldClass} placeholder="Next.js / TypeScript" />
-        <p className="text-xs text-[#6d5644]">言語もフレームワークも自由です。Rails以外でも応募できます。</p>
+        <p className="text-xs text-[#5c6168]">言語もフレームワークも自由です。Rails以外でも応募できます。</p>
       </div>
 
       <fieldset className="space-y-3">
@@ -160,7 +160,7 @@ export function EntryForm({
             <div className="space-y-2">
               <Label htmlFor="teamGithubLogins">メンバーのGitHubユーザー名（任意）</Label>
               <Input id="teamGithubLogins" name="teamGithubLogins" disabled={!canEdit} defaultValue={initial.teamGithubLogins} className={fieldClass} placeholder="sato-ren, suzuki-mio" />
-              <p className="text-xs text-[#6d5644]">書いたアカウントは、この作品に投票できなくなります。</p>
+              <p className="text-xs text-[#5c6168]">書いたアカウントは、この作品に投票できなくなります。</p>
             </div>
           </div>
         ) : null}
@@ -174,7 +174,7 @@ export function EntryForm({
       <label className="notice flex items-start gap-3 p-4">
         <Checkbox name="acknowledged" value="yes" defaultChecked disabled={!canEdit} required={canEdit} className="mt-1 size-5" />
         <span className="text-sm leading-7">
-          AIの利用は問題ありません。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。この内容を確認しました。
+          AIの利用は問題ありません。過去のRUNTEQ祭やバトランに出したアプリも、入賞の有無にかかわらず、手を加えてあれば応募できます。チーム開発も大丈夫です。この内容を確認しました。
         </span>
       </label>
 

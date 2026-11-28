@@ -57,7 +57,7 @@ async function EntryContent({
     <article className="mx-auto w-full max-w-3xl px-4 py-8">
       {saved ? <p className="notice mb-4 p-4 font-bold">保存しました。応募期間中は、何度でも直せます。</p> : null}
       {entry.hidden ? <p className="notice notice-warn mb-4 p-4 font-bold">この作品は非公開です。</p> : null}
-      <p className="text-sm font-bold text-[#6d5644]">
+      <p className="text-sm font-bold text-[#5c6168]">
         {entry.category || "カテゴリなし"} ／ {entry.entryType === "team" ? "チーム" : "個人"}
       </p>
       <h1 className="font-display mt-2 text-4xl sm:text-5xl">{entry.name}</h1>

@@ -59,11 +59,11 @@ async function AdminContent() {
       </div>
       <div className="space-y-3">
         {rows.map((entry) => (
-          <article key={entry.id} className="rounded-2xl border-2 border-[#2a2118] bg-[#fffaf2] p-4">
+          <article key={entry.id} className="rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-2xl">
-                  <a href={`/apps/${entry.id}`} className="underline decoration-[#f0b429] decoration-4">
+                  <a href={`/apps/${entry.id}`} className="underline decoration-[#ffc83d] decoration-4">
                     {entry.name}
                   </a>
                 </h2>
@@ -72,7 +72,7 @@ async function AdminContent() {
                   {entry.hidden ? " ／ 非公開" : ""}
                 </p>
               </div>
-              <p className="font-display text-4xl text-[#e23b2f]">{entry.voteCount}</p>
+              <p className="font-display text-4xl text-[#e1063a]">{entry.voteCount}</p>
             </div>
             <form action={setEntryHiddenAction} className="mt-3">
               <input type="hidden" name="id" value={entry.id} />

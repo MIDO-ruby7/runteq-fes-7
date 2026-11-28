@@ -14,9 +14,9 @@ describe("festival periods in Asia/Tokyo", () => {
   it("keeps the published boundaries", () => {
     expect(festivalCalendar.timeZone).toBe("Asia/Tokyo");
     expect(festivalCalendar.applications.start.toISOString()).toBe("2026-11-30T15:00:00.000Z");
-    expect(festivalCalendar.applications.endExclusive.toISOString()).toBe("2026-12-26T15:00:00.000Z");
-    expect(festivalCalendar.voting.start.toISOString()).toBe("2026-12-26T15:00:00.000Z");
-    expect(festivalCalendar.voting.endExclusive.toISOString()).toBe("2027-01-06T15:00:00.000Z");
+    expect(festivalCalendar.applications.endExclusive.toISOString()).toBe("2026-12-29T15:00:00.000Z");
+    expect(festivalCalendar.voting.start.toISOString()).toBe("2026-12-29T15:00:00.000Z");
+    expect(festivalCalendar.voting.endExclusive.toISOString()).toBe("2027-01-07T15:00:00.000Z");
     expect(festivalCalendar.event.start.toISOString()).toBe("2027-01-09T06:00:00.000Z");
     expect(festivalCalendar.event.endExclusive.toISOString()).toBe("2027-01-09T07:00:00.000Z");
   });
@@ -27,24 +27,24 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(isVotingOpen(at("2026-11-28T12:00:00+09:00"))).toBe(false);
   });
 
-  it("opens applications at 2026-12-01 00:00 and keeps 12-26 23:59 inside", () => {
+  it("opens applications at 2026-12-01 00:00 and keeps 12-29 23:59 inside", () => {
     expect(getPhase(at("2026-12-01T00:00:00+09:00"))).toBe("applications");
-    expect(getPhase(at("2026-12-26T23:59:59+09:00"))).toBe("applications");
+    expect(getPhase(at("2026-12-29T23:59:59+09:00"))).toBe("applications");
     expect(canEditEntry(at("2026-12-10T15:00:00+09:00"))).toBe(true);
-    expect(isVotingOpen(at("2026-12-10T15:00:00+09:00"))).toBe(false);
+    expect(isVotingOpen(at("2026-12-27T12:00:00+09:00"))).toBe(false);
   });
 
-  it("closes applications and opens voting at 2026-12-27 00:00", () => {
-    expect(getPhase(at("2026-12-27T00:00:00+09:00"))).toBe("voting");
-    expect(canEditEntry(at("2026-12-27T00:00:00+09:00"))).toBe(false);
-    expect(isVotingOpen(at("2026-12-27T00:00:00+09:00"))).toBe(true);
+  it("closes applications and opens voting at 2026-12-30 00:00", () => {
+    expect(getPhase(at("2026-12-30T00:00:00+09:00"))).toBe("voting");
+    expect(canEditEntry(at("2026-12-30T00:00:00+09:00"))).toBe(false);
+    expect(isVotingOpen(at("2026-12-30T00:00:00+09:00"))).toBe(true);
   });
 
-  it("keeps the last minute of voting and stops at the next midnight", () => {
-    expect(getPhase(at("2027-01-06T23:59:59+09:00"))).toBe("voting");
-    expect(isVotingOpen(at("2027-01-06T23:59:59.999+09:00"))).toBe(true);
-    expect(getPhase(at("2027-01-07T00:00:00+09:00"))).toBe("waiting");
-    expect(isVotingOpen(at("2027-01-07T00:00:00+09:00"))).toBe(false);
+  it("keeps the last minute of voting on 1/7 and stops at the next midnight", () => {
+    expect(getPhase(at("2027-01-07T23:59:59+09:00"))).toBe("voting");
+    expect(isVotingOpen(at("2027-01-07T23:59:59.999+09:00"))).toBe(true);
+    expect(getPhase(at("2027-01-08T00:00:00+09:00"))).toBe("waiting");
+    expect(isVotingOpen(at("2027-01-08T00:00:00+09:00"))).toBe(false);
   });
 
   it("treats event day as 15:00 inclusive and 16:00 exclusive", () => {

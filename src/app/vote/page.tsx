@@ -57,17 +57,17 @@ async function VoteContent({
       <ul className="space-y-5">
         {entries.map((entry) => {
           return (
-            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 rounded-2xl border-2 border-[#2a2118] bg-[#fffaf2] p-4 shadow-[5px_5px_0_rgba(42,33,24,0.16)]">
+            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4 shadow-[5px_5px_0_rgba(42,33,24,0.16)]">
               <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
                 <Shot src={entry.imageUrl} alt="" />
                 <div>
                   <h2 className="font-display text-3xl leading-snug">
-                    <Link href={`/apps/${entry.id}`} className="underline decoration-[#f0b429] decoration-4 underline-offset-4">
+                    <Link href={`/apps/${entry.id}`} className="underline decoration-[#ffc83d] decoration-4 underline-offset-4">
                       {entry.name}
                     </Link>
                   </h2>
                   <p className="mt-2 text-sm leading-7">{entry.description}</p>
-                  <p className="mt-2 text-xs font-bold text-[#6d5644]">
+                  <p className="mt-2 text-xs font-bold text-[#5c6168]">
                     {entry.ownerName} ／ {entry.techStack}
                     {entry.entryType === "team" ? ` ／ ${entry.teamMemberNames}` : ""}
                   </p>

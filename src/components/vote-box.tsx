@@ -46,7 +46,7 @@ export function VoteBox({
     return (
       <div className="notice notice-warn p-4">
         <p className="font-bold">いまは投票を受け付けていません。</p>
-        <p className="mt-1 text-sm">投票期間は 2026年12月27日 0:00 から 2027年1月6日 23:59 までです。</p>
+        <p className="mt-1 text-sm">審査と投票は 2026年12月30日 0:00 から 2027年1月7日 23:59 までです。</p>
       </div>
     );
   }
