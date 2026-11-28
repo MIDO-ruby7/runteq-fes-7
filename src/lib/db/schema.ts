@@ -94,8 +94,19 @@ export const videoJobs = sqliteTable("video_jobs", {
   approved: integer("approved").notNull().default(0),
   outputPath: text("output_path"),
   error: text("error"),
+  script: text("script"),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
+});
+
+export const entryShots = sqliteTable("entry_shots", {
+  id: text("id").primaryKey(),
+  entryId: text("entry_id").notNull(),
+  path: text("path").notNull(),
+  alt: text("alt").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  cover: integer("cover").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
 });
 
 export const loginAllowlist = sqliteTable("login_allowlist", {

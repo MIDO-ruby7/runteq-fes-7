@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client";
 import { entries, videoJobs } from "../db/schema";
 import { resolveIntroRenderer } from "./render";
+import { buildIntroScript, ZUNDA_CREDIT } from "./script";
+import { synthesizeZunda } from "./voice";
 
 let pumping = false;
 
@@ -28,12 +30,21 @@ async function pump() {
       .split("\n")
       .map((line) => line.replace(/^[*-]\s*/, "").trim())
       .filter(Boolean);
+    const script = await buildIntroScript({
+      name: entry.name,
+      description: entry.description,
+      highlights: entry.highlights,
+      repoUrl: entry.repoUrl,
+    });
+    await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, job.id));
+    const audioWav = await synthesizeZunda(script.narration);
     const rendered = await resolveIntroRenderer().render({
       title: entry.name,
       description: entry.description,
       highlights,
-      credits: entry.displayName || entry.repName || entry.teamName || "出展者",
+      credits: ZUNDA_CREDIT,
       imageFile: entry.imageUrl,
+      audioWav,
     });
     await database
       .update(videoJobs)

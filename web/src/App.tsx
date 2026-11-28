@@ -1,0 +1,383 @@
+import { FormEvent, useEffect, useState, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { api, type SessionUser, type Shot } from "./api";
+
+const tones: Record<string, string> = {
+  red: "inline-flex h-12 items-center rounded-sm bg-[#b11b3d] px-6 text-sm font-medium text-white",
+  green: "inline-flex h-12 items-center rounded-sm bg-[#168a45] px-6 text-sm font-medium text-white",
+};
+
+function useSession() {
+  const [user, setUser] = useState<SessionUser>(null);
+  useEffect(() => {
+    api<{ user: SessionUser }>("/api/session").then((data) => setUser(data.user)).catch(() => setUser(null));
+  }, []);
+  return user;
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const user = useSession();
+  const { pathname } = useLocation();
+  const ops = pathname.startsWith("/ops");
+  const links = [
+    ["/apps", "一覧"],
+    ["/vote", "投票"],
+    ["/live", "LIVE"],
+    ["/apply", "応募"],
+    ["/me", "マイページ"],
+  ];
+  if (ops) return <main className="min-h-full bg-white">{children}</main>;
+  return (
+    <div className="flex min-h-full flex-col bg-white">
+      <header className="site-header">
+        <Link to="/" className="brand"><strong>第7回 RUNTEQ祭</strong></Link>
+        <nav className="site-nav" aria-label="主要">
+          {links.map(([href, label]) => (
+            <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
+          ))}
+        </nav>
+        {user ? <span className="text-sm">{user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
+      </header>
+      <main className="site-main flex-1">{children}</main>
+      <footer className="site-footer">
+        <div className="mx-auto w-full max-w-5xl px-6 py-10 text-sm">第7回 RUNTEQ祭。在校生も卒業生も参加できます。</div>
+      </footer>
+      <nav className="bottom-nav" aria-label="モバイル">
+        {links.map(([href, label]) => (
+          <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "on" : undefined)}>{label}</NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Home() {
+  const [bubbles, setBubbles] = useState<{ id: string; text: string }[]>([]);
+  useEffect(() => {
+    const preview = new URLSearchParams(location.search).get("preview");
+    api<{ bubbles: { id: string; text: string }[] }>(`/api/hero-bubbles${preview ? `?preview=${preview}` : ""}`)
+      .then((data) => setBubbles(data.bubbles.slice(0, 6)))
+      .catch(() => setBubbles([]));
+  }, []);
+  return (
+    <section className="fv">
+      <div className="fv-copy">
+        <h1 className="display">第7回 RUNTEQ祭</h1>
+        <p className="fv-yomi">ランテックサイ</p>
+        <p className="fv-lead">
+          <span>バトランが甲子園なら、RUNTEQ祭は文化祭。</span>
+          <span>在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span></span>
+        </p>
+        <div className="fv-actions">
+          <Link to="/apply" className={tones.red}>アプリを応募する</Link>
+          <Link to="/vote" className={tones.green}>アプリを見て投票する</Link>
+        </div>
+      </div>
+      <div className="fv-foot">
+        <p className="fv-meta">2027.1.9 SAT<br />15:00–16:00<br />RUNTEQコミュニティ</p>
+        <div className="fv-scene-wrap">
+          <img className="fv-scene" src="/illust/hero-festival.png" alt="ノートPCを囲む屋台とステージ、投票箱、猫とロボットの文化祭" />
+          <div className="hero-bubbles" aria-hidden="true">
+            {bubbles.map((bubble, index) => (
+              <p key={bubble.id} className="hero-bubble" style={{ left: `${8 + (index % 3) * 28}%`, top: `${12 + Math.floor(index / 3) * 38}%`, animationDuration: `${4 + index * 0.4}s` }}>
+                {bubble.text}
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Apps() {
+  const [entries, setEntries] = useState<{ id: string; name: string; description: string; displayName: string; imageUrl: string | null }[]>([]);
+  useEffect(() => {
+    api<{ entries: typeof entries }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
+  }, []);
+  return (
+    <div className="mx-auto w-full max-w-5xl px-6 py-16">
+      <h1 className="paper-sign">作品一覧</h1>
+      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        {entries.map((entry) => (
+          <article key={entry.id} className="polaroid">
+            <img src={entry.imageUrl || "/seed/key.svg"} alt="" />
+            <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
+            <p className="mt-2 text-sm leading-7">{entry.description}</p>
+            <p className="mt-3 text-xs font-bold">{entry.displayName || "名前は非公開"}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Gallery({ shots }: { shots: Shot[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  if (shots.length === 0) return null;
+  const src = (path: string) => (path.startsWith("/") || path.startsWith("http") ? path : `/api/media/${path}`);
+  return (
+    <div>
+      <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+        {shots.map((shot, index) => (
+          <button key={shot.path + index} type="button" className="shrink-0" onClick={() => setOpen(index)}>
+            <img src={src(shot.path)} alt={shot.alt || "スクリーンショット"} className="h-36 w-56 border border-[#e6e6e6] object-cover" />
+          </button>
+        ))}
+      </div>
+      {open !== null ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-white/95 p-6" onClick={() => setOpen(null)}>
+          <img src={src(shots[open].path)} alt={shots[open].alt || ""} className="max-h-[80vh] max-w-full" />
+          <p className="mt-3 text-sm">{shots[open].alt}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Detail() {
+  const { id } = useParams();
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; highlights: string } | null>(null);
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [comment, setComment] = useState("");
+  useEffect(() => {
+    api<{ entry: { name: string; description: string; displayName: string; highlights: string }; shots: Shot[] }>(`/api/entries/${id}`)
+      .then((data) => {
+        setEntry(data.entry);
+        setShots(data.shots);
+      })
+      .catch(() => setEntry(null));
+  }, [id]);
+  if (!entry) return <p className="px-6 py-16">読み込んでいます…</p>;
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <h1 className="paper-sign">{entry.name}</h1>
+      <p className="mt-3">{entry.description}</p>
+      <p className="mt-2 text-sm">{entry.displayName || "名前は非公開"}</p>
+      <Gallery shots={shots} />
+      <div className="mt-6 flex flex-wrap gap-2">
+        {["👍", "草w"].map((stamp) => (
+          <button key={stamp} type="button" className="stamp-button" onClick={() => api("/api/reactions", { method: "POST", body: JSON.stringify({ targetType: "entry", targetId: id, stamp: stamp === "草w" ? "kusa" : stamp }) })}>
+            {stamp}
+          </button>
+        ))}
+      </div>
+      <form className="mt-6" onSubmit={(event) => { event.preventDefault(); api("/api/comments", { method: "POST", body: JSON.stringify({ entryId: id, body: comment }) }); }}>
+        <textarea className="min-h-24 w-full border border-[#e6e6e6] p-2" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="コメント" />
+        <button className={`${tones.green} mt-2`} type="submit">コメントする</button>
+      </form>
+      {entry.highlights ? <p className="mt-6 whitespace-pre-wrap text-sm">{entry.highlights}</p> : null}
+    </div>
+  );
+}
+
+function ShotEditor({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]) => void }) {
+  const [error, setError] = useState("");
+  async function add(files: FileList | null) {
+    if (!files) return;
+    const next = [...shots];
+    for (const file of files) {
+      if (next.length >= 8) break;
+      const body = new FormData();
+      body.set("file", file);
+      try {
+        const saved = await api<Shot>("/api/uploads/shots", { method: "POST", body });
+        next.push({ ...saved, cover: next.length === 0, alt: "" });
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "画像を送れませんでした。");
+      }
+    }
+    setShots(next);
+  }
+  return (
+    <div>
+      <p className="text-sm font-bold">スクリーンショット（8枚まで）</p>
+      <input aria-label="スクリーンショット" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple onChange={(event) => add(event.target.files)} />
+      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+      <div className="mt-3 flex gap-3 overflow-x-auto">
+        {shots.map((shot, index) => (
+          <div key={shot.path} className="w-40 shrink-0">
+            <img src={shot.path.startsWith("/") || shot.path.startsWith("http") ? shot.path : `/api/media/${shot.path}`} alt={shot.alt || ""} className="h-24 w-full object-cover" />
+            <input className="mt-1 w-full border border-[#e6e6e6] px-1 text-xs" placeholder="代替テキスト（任意）" value={shot.alt} onChange={(event) => setShots(shots.map((item, i) => (i === index ? { ...item, alt: event.target.value } : item)))} />
+            <div className="mt-1 flex gap-2 text-xs">
+              <button type="button" onClick={() => index > 0 && setShots([shots[index], ...shots.filter((_, i) => i !== index)])}>前へ</button>
+              <button type="button" onClick={() => setShots(shots.map((item, i) => ({ ...item, cover: i === index })))}>{shot.cover ? "表紙" : "表紙にする"}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Apply() {
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    api<{ shots: Shot[] }>("/api/me/entry").then((data) => setShots(data.shots)).catch(() => undefined);
+  }, []);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const raw = Object.fromEntries([...form.entries()].map(([key, value]) => [key, String(value)]));
+    try {
+      const saved = await api<{ id: string }>("/api/entries", { method: "POST", body: JSON.stringify({ ...raw, acknowledged: "1", shots }) });
+      location.href = `/apps/${saved.id}`;
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "送れませんでした。");
+    }
+  }
+  return (
+    <div className="mx-auto max-w-xl px-6 py-12">
+      <h1 className="paper-sign">応募する</h1>
+      <form className="mt-6 grid gap-3" onSubmit={submit}>
+        <label>個人<input type="radio" name="entryType" value="individual" defaultChecked /> チーム<input type="radio" name="entryType" value="team" /></label>
+        <input name="displayName" placeholder="名前 / ニックネーム（任意）" className="h-11 border border-[#e6e6e6] px-2" />
+        <input name="name" required placeholder="アプリ名" className="h-11 border border-[#e6e6e6] px-2" />
+        <input name="appUrl" required placeholder="アプリのURL" className="h-11 border border-[#e6e6e6] px-2" />
+        <input name="description" required placeholder="一行の説明" className="h-11 border border-[#e6e6e6] px-2" />
+        <textarea name="highlights" required placeholder="手を入れた点" className="min-h-24 border border-[#e6e6e6] p-2" />
+        <select name="category" defaultValue="ミニアプリ" className="h-11 border border-[#e6e6e6] px-2"><option>ミニアプリ</option><option>ポートフォリオ</option></select>
+        <input type="hidden" name="repoNone" value="1" />
+        <ShotEditor shots={shots} setShots={setShots} />
+        {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
+        <button className={tones.red} type="submit">応募する</button>
+      </form>
+    </div>
+  );
+}
+
+function Vote() {
+  const [entries, setEntries] = useState<{ id: string; name: string; description: string }[]>([]);
+  useEffect(() => {
+    api<{ entries: typeof entries }>("/api/vote").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
+  }, []);
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-12">
+      <h1 className="paper-sign">投票する</h1>
+      <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
+      {entries.map((entry) => (
+        <article key={entry.id} className="border-t border-[#e6e6e6] py-4">
+          <h2 className="text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
+          <p className="text-sm">{entry.description}</p>
+          <button className={`${tones.red} mt-2`} type="button" onClick={() => api("/api/votes", { method: "POST", body: JSON.stringify({ entryId: entry.id }) })}>この作品に投票する</button>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function Live() {
+  const [posts, setPosts] = useState<{ id: string; name: string; login: string; text: string; appName: string }[]>([]);
+  useEffect(() => {
+    api<{ posts: typeof posts }>("/api/live").then((data) => setPosts(data.posts)).catch(() => setPosts([]));
+  }, []);
+  return (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <h1 className="paper-sign">ライブ</h1>
+      <ol className="timeline mt-4">
+        {posts.map((post) => (
+          <li key={post.id} className="timeline-post">
+            <span className="timeline-avatar">{post.name.slice(0, 1)}</span>
+            <div>
+              <p className="timeline-name"><strong>{post.name}</strong><span>@{post.login}</span></p>
+              <p>{post.text}</p>
+              <p className="text-sm">{post.appName}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Login() {
+  const navigate = useNavigate();
+  const people = [
+    ["tanaka-yui", "田中ゆい"],
+    ["festival-admin", "祭の運営"],
+  ];
+  return (
+    <div className="mx-auto max-w-xl px-6 py-16">
+      <h1 className="paper-sign">ログイン</h1>
+      <p className="mt-3 text-sm">RUNTEQのGitHub組織か、運営の許可リストに入っているアカウントだけが入れます。</p>
+      <div className="mt-6 grid gap-2">
+        {people.map(([login, name]) => (
+          <button key={login} className={tones.green} type="button" onClick={() => api("/api/auth/dev", { method: "POST", body: JSON.stringify({ login, name }) }).then(() => navigate("/me"))}>{name} として入る</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Me() {
+  const [entry, setEntry] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    api<{ entry: { id: string; name: string } | null }>("/api/me/entry").then((data) => setEntry(data.entry)).catch(() => setEntry(null));
+  }, []);
+  return (
+    <div className="mx-auto max-w-xl px-6 py-16">
+      <h1 className="paper-sign">マイページ</h1>
+      {entry ? <p className="mt-4"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></p> : <p className="mt-4">ログインすると応募が出ます。</p>}
+      <button className="mt-6 text-sm text-[#b11b3d] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+    </div>
+  );
+}
+
+function ScriptView({ script }: { script: string }) {
+  try {
+    const data = JSON.parse(script) as { narration?: string[]; credit?: string; note?: string };
+    if (!data.narration?.length) throw new Error("empty");
+    return (
+      <div className="mt-3 text-sm leading-7">
+        <p className="font-bold">台本</p>
+        {data.narration.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        {data.credit ? <p className="mt-2">{data.credit}</p> : null}
+        {data.note ? <p className="text-[#5c564e]">{data.note}</p> : null}
+      </div>
+    );
+  } catch {
+    return <pre className="mt-3 whitespace-pre-wrap text-sm">{script}</pre>;
+  }
+}
+
+function OpsVideos() {
+  const [jobs, setJobs] = useState<{ id: string; name: string; status: string; approved: number; script: string | null }[]>([]);
+  useEffect(() => {
+    api<{ jobs: typeof jobs }>("/api/ops/videos").then((data) => setJobs(data.jobs)).catch(() => setJobs([]));
+  }, []);
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-16">
+      <h1 className="paper-sign">紹介動画</h1>
+      <p className="mt-3 text-sm">承認するまで作品ページには出ません。ナレーションは VOICEVOX:ずんだもん。立ち絵はありません。</p>
+      {jobs.map((job) => (
+        <article key={job.id} className="mt-6 border-t border-[#e6e6e6] py-4">
+          <p className="font-bold">{job.name} ／ {job.status}{job.approved ? " ／ 承認" : " ／ 未承認"}</p>
+          {job.script ? <ScriptView script={job.script} /> : null}
+          <button className="mt-2 text-sm underline" type="button" onClick={() => api(`/api/ops/videos/${job.id}`, { method: "POST", body: JSON.stringify({ event: "approve" }) })}>承認</button>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <Shell>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/apps" element={<Apps />} />
+        <Route path="/apps/:id" element={<Detail />} />
+        <Route path="/apply" element={<Apply />} />
+        <Route path="/vote" element={<Vote />} />
+        <Route path="/live" element={<Live />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/me" element={<Me />} />
+        <Route path="/ops" element={<OpsVideos />} />
+        <Route path="/ops/videos" element={<OpsVideos />} />
+      </Routes>
+    </Shell>
+  );
+}

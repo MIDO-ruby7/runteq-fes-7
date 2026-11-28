@@ -449,6 +449,7 @@ export async function listVideoJobs(database: FestivalDb) {
       approved: videoJobs.approved,
       outputPath: videoJobs.outputPath,
       error: videoJobs.error,
+      script: videoJobs.script,
       updatedAt: videoJobs.updatedAt,
       name: entries.name,
     })

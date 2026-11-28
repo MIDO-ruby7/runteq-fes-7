@@ -17,32 +17,26 @@
 
 ## 運営画面
 
-公開サイトのヘッダーには運営リンクを出しません。ログインした運営だけ、フッターの「運営画面」から入れます。画面のパスは `/ops` です。middleware が `/ops` と `/api/admin` を見て、運営のセッションがなければログインへ戻すか 403 にします。
+公開サイトのヘッダーには運営リンクを出しません。ログインした運営だけ `/ops` を開けます。API が運営のセッションを見て、なければ 403 にします。
 
 別ドメインにするときは、同じデプロイに `ADMIN_HOST=admin.example.com` を置きます。そのホストへの `/` は `/ops` に書き換えられます。セッションクッキーを親ドメインで共有する必要があるので、本番では `Cookie` の `Domain=.example.com` をセッション設定に足してください。DNS は公開サイトと同じオリジンに向けます。管理画面だけ別プロジェクトにする場合は、このアプリを `ADMIN_HOST` 付きでもう一つデプロイし、データベースの `DATABASE_URL` を共有します。
 
 ## 紹介動画と作者クリップ
 
-応募が保存されると、紹介動画のジョブが `video_jobs` に積まれ、同じプロセスが ffmpeg で短い MP4 を作ります。レンダラは `INTRO_RENDERER=ffmpeg`（既定）か `storyboard` です。差し替え口は `src/lib/video/render.ts` の `IntroRenderer` で、Remotion などに渡せます。
+応募が保存されると、紹介動画のジョブが `video_jobs` に積まれます。台本は応募フォームと、公開リポジトリの README・直下のファイル名から作ります（30〜60秒、コードは実行しません）。非公開リポジトリは読まず、フォームだけを使います。`LLM_API_URL` と `LLM_API_KEY` を置くと、その台本を LLM に渡せます。未設定のときはテンプレートの台本です。
 
-作者クリップは MP4 / WebM / GIF、20MB、30秒までです。ファイルは `data/media` に置きます。
+ナレーションは VOICEVOX のずんだもんです。`VOICEVOX_URL` が空のときは音声を付けず、クレジットの文字だけを映像に焼き込みます。ずんだもんの立ち絵は使いません。映像と説明に `VOICEVOX:ずんだもん` を入れます。運営が `/ops` で承認するまで、作品ページには出しません。
 
-本番では次が要ります。
-
-- 動画の置き場。ローカルディスクの代わりに Vercel Blob か S3。`src/lib/video/storage.ts` をその実装に差し替えます。
-- ジョブを回すワーカー。サーバレスではリクエストの途中で ffmpeg を走らせず、キュー（データベースの `queued`）を別プロセスが拾います。
-- ffmpeg と、日本語の入ったフォント。スクリーンショットの自動取得は、ヘッドレスブラウザがある環境だけで足せます。このリポジトリの既定レンダラは、応募文とサムネイル情報からカードを作ります。
+ローカルの映像は ffmpeg のカードで、ファイルは `data/media` です。本番は R2 と、Queues の先の Containers です。手順は [DEPLOY.md](DEPLOY.md)。
 
 ## 技術
 
-- Next.js（App Router） / React / TypeScript
+- Hono（API、Cloudflare Workers） / Vite + React（画面） / TypeScript
 - Tailwind CSS と shadcn/ui
-- 認証は GitHub OAuth と、暗号化クッキー（iron-session）
-- データベースは libSQL。ローカルは SQLite ファイル、本番は [Turso](https://turso.tech/) を想定
+- 認証は GitHub OAuth と、Web Crypto の HMAC クッキー
+- データベースはローカルが SQLite（libSQL）。本番は Neon Postgres。手順は [DEPLOY.md](DEPLOY.md)
 - ORM は Drizzle
 - テストは Vitest
-
-Vercel のサーバーレス関数から、同じドライバでファイルSQLiteと Turso の両方に繋がります。Postgres を別に用意しなくて済みます。
 
 ## ローカルで動かす
 
@@ -51,9 +45,12 @@ Node.js 22 以降。
 ```bash
 npm install
 npm run dev
+npm run dev:web
 ```
 
-ブラウザで <http://127.0.0.1:43123> を開きます。
+API は <http://127.0.0.1:43124>、画面は <http://127.0.0.1:43123> です。画面の `/api` は API にプロキシします。
+
+本番の置き場所は [DEPLOY.md](DEPLOY.md)。Cloudflare Workers、Neon、R2、Queues です。
 
 環境変数がなくても開発サーバーは起動します。データベースは `data/festival.db` に作られ、中身が空なら見本の作品と票が入ります。GitHub OAuth を設定していないあいだは、ログイン画面の「開発用ログイン」から見本の人として入れます。運営の集計は「祭の運営」（`festival-admin`）です。
 
@@ -85,8 +82,17 @@ npm test
 | `APP_URL` | このアプリのURL。末尾のスラッシュは不要。 |
 | `GITHUB_CLIENT_ID` | GitHub OAuth App の Client ID。 |
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth App の Client Secret。 |
-| `DATABASE_URL` | ローカルは `file:data/festival.db`。Turso は `libsql://....turso.io`。 |
-| `DATABASE_AUTH_TOKEN` | Turso のトークン。ローカルのファイルでは空でよい。 |
+| `DATABASE_URL` | ローカルは `file:data/festival.db`。本番は Neon の Postgres URL。 |
+| `ALLOWED_GITHUB_ORG` | GitHubログインを許す組織。本番でこれも許可リストも空だとログインできません。 |
+| `ALLOWED_GITHUB_TEAM` | 組織の中のチームまで絞るとき。空なら組織のメンバー全体。 |
+| `ALLOWED_GITHUB_LOGINS` | 組織の外から入れる GitHub ユーザー名。カンマ区切り。 |
+| `GITHUB_TOKEN` | 公開リポジトリを読むアプリ用トークン。OAuth のトークンは保存しません。 |
+| `LLM_API_URL` / `LLM_API_KEY` | 紹介動画の台本を書く LLM。空ならテンプレート。 |
+| `VOICEVOX_URL` | ずんだもんの音声エンジン。空なら音声なしでクレジット文字だけ。 |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | 画像と動画の R2。空なら `data/media`。 |
+| `COOKIE_DOMAIN` | 運営サブドメインとセッションを共有するとき（例: `.example.com`）。 |
+| `ADMIN_HOST` | 運営用ホスト。そのホストの `/` は運営画面です。 |
+| `API_PORT` | API のポート。既定は 43124。 |
 | `ADMIN_GITHUB_LOGINS` | 運営にする GitHub ユーザー名。カンマ区切り。大文字小文字は区別しない。 |
 | `MAX_VOTES_PER_USER` | 1人の投票上限。未設定なら 3。1から20の整数。 |
 | `ENABLE_DEV_LOGIN` | `true` で開発用ログインを許可。本番では設定しない。 |
@@ -113,7 +119,7 @@ GitHub の Settings → Developer settings → OAuth Apps で作ります。
 
 例: `http://127.0.0.1:43123/api/auth/callback`
 
-権限はユーザーの公開プロフィール（`read:user`）だけです。
+権限は `read:user` と、組織の在籍を見る `read:org` です。アクセストークンは在籍確認のあいだだけ使い、保存しません。
 
 ## 期間
 
@@ -168,45 +174,19 @@ npm test
 - データベースに書いた票も同じルールで拒否・取り消しできる
 - 見本データの票が、その日時に実際に入れられた組み合わせである
 
-## Vercel に出す
-
-1. [Turso](https://turso.tech/) でデータベースを作る。
-
-   ```bash
-   turso db create runteq-fes
-   turso db show runteq-fes --url
-   turso db tokens create runteq-fes
-   ```
-
-2. Vercel にこのリポジトリをインポートする。Framework は Next.js。
-3. Environment Variables に、少なくとも次を入れる。
-
-   - `SESSION_PASSWORD`（32文字以上のランダムな文字列）
-   - `APP_URL`（`https://あなたのドメイン`）
-   - `GITHUB_CLIENT_ID`
-   - `GITHUB_CLIENT_SECRET`
-   - `DATABASE_URL`（`libsql://...`）
-   - `DATABASE_AUTH_TOKEN`
-   - `ADMIN_GITHUB_LOGINS`（運営の GitHub ユーザー名）
-
-4. GitHub OAuth App のコールバックURLを、本番の `https://あなたのドメイン/api/auth/callback` にする。ローカルと本番でアプリを分けると楽です。
-5. デプロイする。
-6. 見本データも本番に入れるときだけ、手元から一度実行する。
-
-   ```bash
-   DATABASE_URL='libsql://....turso.io' DATABASE_AUTH_TOKEN='...' npm run db:seed
-   ```
-
-   空のときだけ入ります。入れ直すときは `ALLOW_DB_RESET=true npm run db:reset`。本番の応募が消えるので、見本を捨てたいとき以外は使わないでください。
+本番の出し方は [DEPLOY.md](DEPLOY.md) です。Cloudflare Workers、Neon、R2、Queues です。`wrangler deploy` はこのリポジトリの手順には入れていません。
 
 `ENABLE_DEV_LOGIN` と `ENABLE_PHASE_PREVIEW` は本番の環境変数に入れないでください。開発用ログインは、知っているユーザー名で誰にでもなりすませます。期間プレビューは、応募や投票の受付時刻をずらします。
 
-画像は、URLで指すか、縮小したJPEGをデータベースにしまいます。別の画像ストレージは要りません。大きな原寸のファイルは向きません。
+画像は1作品8枚までです。JPEG / PNG / WebP / GIF、1枚5MBまで。ローカルは `data/media`、本番は R2 です。
 
 ## ディレクトリ
 
+- `api/` Hono の API と Worker 入口
+- `web/` Vite の React 画面
 - `src/lib/phase.ts` 期間
 - `src/lib/vote-rules.ts` 投票の判定
 - `src/lib/config.ts` 票数、運営、開発用スイッチ
 - `src/lib/db` スキーマ、見本データ、読み書き
-- `src/app` 画面と、ログイン・CSVのルート
+- `src/lib/video` 紹介動画の台本と ffmpeg
+- `deploy/neon.sql` Neon 用の表定義

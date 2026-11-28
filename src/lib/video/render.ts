@@ -10,6 +10,7 @@ export type IntroStory = {
   highlights: string[];
   credits: string;
   imageFile?: string | null;
+  audioWav?: Uint8Array | null;
 };
 
 export interface IntroRenderer {
@@ -75,8 +76,16 @@ export const ffmpegRenderer: IntroRenderer = {
     }
     const list = path.join(dir, "list.txt");
     fs.writeFileSync(list, parts.map((part) => `file '${part.file}'`).join("\n"));
+    const silent = path.join(dir, "silent.mp4");
+    await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", silent]);
     const out = path.join(dir, "intro.mp4");
-    await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
+    if (story.audioWav && story.audioWav.byteLength > 0) {
+      const wav = path.join(dir, "voice.wav");
+      fs.writeFileSync(wav, story.audioWav);
+      await run("ffmpeg", ["-y", "-i", silent, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-shortest", out]);
+    } else {
+      fs.copyFileSync(silent, out);
+    }
     const relative = writeMedia(`intros/${Date.now()}-${story.title.slice(0, 12).replace(/\W/g, "") || "intro"}.mp4`, fs.readFileSync(out));
     fs.rmSync(dir, { recursive: true, force: true });
     return { relativePath: relative, mime: "video/mp4" };

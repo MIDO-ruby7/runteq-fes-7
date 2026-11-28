@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "runteq-fes",
+  "main": "api/src/worker.ts",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./web-dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "APP_URL": "https://fes.example.com",
+    "ADMIN_HOST": "admin.fes.example.com"
+  },
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "runteq-fes-media" }
+  ],
+  "queues": {
+    "producers": [{ "binding": "VIDEO_QUEUE", "queue": "runteq-fes-video" }]
+  },
+  "routes": [
+    { "pattern": "fes.example.com", "custom_domain": true },
+    { "pattern": "admin.fes.example.com", "custom_domain": true }
+  ]
+}

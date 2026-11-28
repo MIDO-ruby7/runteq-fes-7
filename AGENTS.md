@@ -1,9 +1,7 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# 第7回RUNTEQ祭
 
-## This is NOT the Next.js you know
+API は Hono（`api/`）、画面は Vite + React（`web/`）です。Next.js はありません。
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- ローカル: `npm run dev`（API、43124）と `npm run dev:web`（画面、43123）
+- テスト: `npm test`
+- 本番の手順: `DEPLOY.md`。`wrangler deploy` は打たない。

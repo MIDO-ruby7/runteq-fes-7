@@ -132,6 +132,18 @@ CREATE TABLE IF NOT EXISTS video_jobs (
   FOREIGN KEY (entry_id) REFERENCES entries(id)
 );
 CREATE INDEX IF NOT EXISTS video_jobs_entry_idx ON video_jobs(entry_id);
+
+CREATE TABLE IF NOT EXISTS entry_shots (
+  id TEXT PRIMARY KEY,
+  entry_id TEXT NOT NULL,
+  path TEXT NOT NULL,
+  alt TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  cover INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (entry_id) REFERENCES entries(id)
+);
+CREATE INDEX IF NOT EXISTS entry_shots_entry_idx ON entry_shots(entry_id);
 `;
 
 const ENTRY_COLUMNS = [
@@ -171,6 +183,7 @@ export async function migrate(client: Client): Promise<void> {
   for (const definition of ENTRY_COLUMNS) {
     await addColumn(client, "entries", definition);
   }
+  await addColumn(client, "video_jobs", "script TEXT");
   const maxPicks = getMaxVotesPerUser();
   await client.execute({
     sql: `INSERT INTO vote_questions (id, title, kind, required, max_picks, sort_order, opens_at, closes_at, created_at)
