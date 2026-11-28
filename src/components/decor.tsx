@@ -16,15 +16,15 @@ export function FestMarquee() {
 }
 
 const garland = [
-  { src: "/lanterns/lantern-sho-a.png", left: "1%", top: "10px", size: 74, delay: "0s" },
-  { src: "/lanterns/lantern-sho-c.png", left: "12%", top: "42px", size: 86, delay: "-0.5s" },
-  { src: "/lanterns/lantern-sai.png", left: "23%", top: "16px", size: 92, delay: "-1s" },
-  { src: "/lanterns/lantern-sho-b.png", left: "35%", top: "54px", size: 80, delay: "-1.4s" },
-  { src: "/lanterns/lantern-sho-a.png", left: "46%", top: "18px", size: 88, delay: "-0.3s" },
-  { src: "/lanterns/lantern-sho-c.png", left: "57%", top: "58px", size: 78, delay: "-1.7s" },
-  { src: "/lanterns/lantern-sai.png", left: "68%", top: "14px", size: 90, delay: "-0.8s" },
-  { src: "/lanterns/lantern-sho-b.png", left: "79%", top: "46px", size: 82, delay: "-1.2s" },
-  { src: "/lanterns/lantern-sho-a.png", left: "90%", top: "12px", size: 76, delay: "-0.6s" },
+  { src: "/lanterns/lantern-stripe-a.png", left: "1%", top: "10px", delay: "0s" },
+  { src: "/lanterns/lantern-stripe-c.png", left: "12%", top: "36px", delay: "-0.5s" },
+  { src: "/lanterns/lantern-sai.png", left: "23%", top: "16px", delay: "-1s" },
+  { src: "/lanterns/lantern-stripe-b.png", left: "35%", top: "48px", delay: "-1.4s" },
+  { src: "/lanterns/lantern-stripe-a.png", left: "46%", top: "18px", delay: "-0.3s" },
+  { src: "/lanterns/lantern-sai-b.png", left: "57%", top: "42px", delay: "-1.7s" },
+  { src: "/lanterns/lantern-stripe-c.png", left: "68%", top: "14px", delay: "-0.8s" },
+  { src: "/lanterns/lantern-stripe-b.png", left: "79%", top: "46px", delay: "-1.2s" },
+  { src: "/lanterns/lantern-sai.png", left: "90%", top: "12px", delay: "-0.6s" },
 ];
 
 export function Garland() {
@@ -65,6 +65,6 @@ export function HeroScene() {
   );
 }
 
-export function SectionLantern({ src = "/lanterns/lantern-sho-c.png" }: { src?: string }) {
+export function SectionLantern({ src = "/lanterns/lantern-stripe-a.png" }: { src?: string }) {
   return <Image src={src} alt="" width={64} height={86} className="accent-lantern" />;
 }

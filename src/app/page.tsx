@@ -15,10 +15,7 @@ export default function HomePage(props: {
         <div className="fv-copy">
           <h1 className="display">
             <span>第7回</span>
-            <span className="display-main">
-              RUNTEQ
-              <span className="seal">祭</span>
-            </span>
+            <span className="display-main">RUNTEQ祭</span>
           </h1>
           <p className="fv-yomi">ランテックサイ</p>
           <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
@@ -66,7 +63,7 @@ export default function HomePage(props: {
         <div className="band-inner">
           <p className="eyebrow">WHY</p>
           <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sho-a.png" />
+            <SectionLantern src="/lanterns/lantern-stripe-a.png" />
             なんでやるの？
           </h2>
           <p className="lede">
@@ -79,7 +76,7 @@ export default function HomePage(props: {
         <div className="band-inner">
           <p className="eyebrow">JOIN</p>
           <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sho-b.png" />
+            <SectionLantern src="/lanterns/lantern-stripe-b.png" />
             参加のしかた
           </h2>
           <div className="split">
@@ -107,7 +104,7 @@ export default function HomePage(props: {
         <div className="band-inner">
           <p className="eyebrow">ENTRY</p>
           <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sho-c.png" />
+            <SectionLantern src="/lanterns/lantern-stripe-c.png" />
             出せるアプリ
           </h2>
           <ul className="rule-list">
@@ -124,7 +121,7 @@ export default function HomePage(props: {
         <div className="band-inner">
           <p className="eyebrow">SCHEDULE</p>
           <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sai.png" />
+            <SectionLantern src="/lanterns/lantern-sai-b.png" />
             日程
           </h2>
           <p className="muted">すべて日本時間です。</p>
@@ -164,7 +161,7 @@ export default function HomePage(props: {
         <div className="band-inner">
           <p className="eyebrow">ARCHIVE</p>
           <h2 className="with-accent">
-            <SectionLantern src="/lanterns/lantern-sho-b.png" />
+            <SectionLantern src="/lanterns/lantern-stripe-b.png" />
             これまでの祭
           </h2>
           <p className="lede">

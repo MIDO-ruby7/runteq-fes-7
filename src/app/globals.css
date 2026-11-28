@@ -236,24 +236,7 @@
   letter-spacing: 0.01em;
 }
 .display span { display: block; }
-.display-main {
-  display: flex !important;
-  align-items: flex-start;
-  justify-content: center;
-}
-.seal {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  margin: 0.45rem 0 0 0.45rem;
-  border-radius: 0.35rem;
-  background: #e23b4a;
-  color: #fff;
-  font-size: 1.15rem;
-  line-height: 1;
-  flex: none;
-}
+.display-main { white-space: nowrap; }
 .fv-yomi {
   margin-top: 0.7rem;
   letter-spacing: 0.42em;
@@ -454,8 +437,7 @@
   .garland { height: 132px; overflow: hidden; }
   .garland-item:nth-child(n + 8) { display: none; }
   .garland-img { height: 78px !important; }
-  .display { font-size: 2.15rem; }
-  .seal { width: 1.15rem; height: 1.15rem; margin: 0.2rem 0 0 0.25rem; font-size: 0.7rem; }
+  .display { font-size: clamp(1.7rem, 9.2vw, 2.15rem); }
   .fv-copy { padding: 0.25rem 1.1rem 1rem; }
   .fv-meta { position: static; padding: 0.2rem 1.1rem 0.2rem; }
   .fv-scene { height: 150px; }
