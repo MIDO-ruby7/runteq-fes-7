@@ -46,10 +46,38 @@ export type HeroBubbleSource =
 export function heroActionText(source: Exclude<HeroBubbleSource, { kind: "comment" }>): string {
   if (source.kind === "entry") return `「${source.appName}」が応募されました`;
   if (source.kind === "vote") return `${source.appName}に投票しました`;
-  if (source.stamp === "kusa") return "草wを押しました";
   const custom = FESTIVAL_STAMPS.find((stamp) => stamp.id === source.stamp);
   if (custom) return `${custom.label}を押しました`;
   return `${source.stamp}を押しました`;
+}
+
+export function staggerBubbleDelays(count: number, rand: () => number = Math.random, minGap = 0.9, firstMin = 0.45): number[] {
+  const delays: number[] = [];
+  let cursor = firstMin + rand() * 0.4;
+  for (let index = 0; index < count; index += 1) {
+    delays.push(Math.round(cursor * 100) / 100);
+    cursor += minGap + rand() * 0.85;
+  }
+  return delays;
+}
+
+export type PlacedBubble = { id: string; text: string; delay: number; duration: number; left: number; top: number };
+
+export function placeHeroBubbles(
+  bubbles: { id: string; text: string }[],
+  rand: () => number = Math.random,
+  limit = 6,
+): PlacedBubble[] {
+  const slice = bubbles.slice(0, limit);
+  const delays = staggerBubbleDelays(slice.length, rand);
+  return slice.map((bubble, index) => ({
+    id: bubble.id,
+    text: bubble.text,
+    delay: delays[index] ?? 0.45,
+    duration: Math.round((4.6 + rand() * 1.8) * 100) / 100,
+    left: Math.round((4 + rand() * 60) * 10) / 10,
+    top: Math.round((8 + rand() * 68) * 10) / 10,
+  }));
 }
 
 function periodOpened(source: Exclude<HeroBubbleSource, { kind: "comment" }>, now: number, calendar: FestivalCalendar) {

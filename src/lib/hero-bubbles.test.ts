@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { festivalCalendar } from "./phase";
-import { toHeroBubbles, type HeroBubbleSource } from "./hero-bubbles";
+import { placeHeroBubbles, toHeroBubbles, type HeroBubbleSource } from "./hero-bubbles";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -86,7 +86,7 @@ describe("hero bubbles", () => {
       expect(json).not.toContain(secret);
     }
     expect(duringVote.bubbles.map((bubble) => bubble.text)).toEqual([
-      "草wを押しました",
+      "草を押しました",
       "植物のカルテに投票しました",
       "「植物のカルテ」が応募されました",
     ]);
@@ -94,5 +94,27 @@ describe("hero bubbles", () => {
       expect(bubble.text).not.toMatch(/たった今|分前|時間前|日前/);
     }
     expect(new Set(duringVote.bubbles.map((bubble) => bubble.id)).size).toBe(duringVote.bubbles.length);
+  });
+
+  it("staggers each bubble so they do not start together", () => {
+    let seed = 3;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    const placed = placeHeroBubbles(
+      [
+        { id: "a", text: "ひとつ" },
+        { id: "b", text: "ふたつ" },
+        { id: "c", text: "みっつ" },
+        { id: "d", text: "よっつ" },
+      ],
+      rand,
+    );
+    expect(placed[0].delay).toBeGreaterThanOrEqual(0.45);
+    for (let index = 1; index < placed.length; index += 1) {
+      expect(placed[index].delay - placed[index - 1].delay).toBeGreaterThanOrEqual(0.8);
+    }
+    expect(new Set(placed.map((bubble) => bubble.delay)).size).toBe(placed.length);
   });
 });

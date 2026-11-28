@@ -184,6 +184,8 @@ export async function migrate(client: Client): Promise<void> {
     await addColumn(client, "entries", definition);
   }
   await addColumn(client, "video_jobs", "script TEXT");
+  await addColumn(client, "comments", "parent_id TEXT");
+  await client.execute(`UPDATE reactions SET stamp = 'kusa' WHERE stamp = '草w'`);
   const maxPicks = getMaxVotesPerUser();
   await client.execute({
     sql: `INSERT INTO vote_questions (id, title, kind, required, max_picks, sort_order, opens_at, closes_at, created_at)

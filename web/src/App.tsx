@@ -1,22 +1,16 @@
 import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { api, type SessionUser, type Shot } from "./api";
+import { CommentSection, StampArt, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
 
 const tones: Record<string, string> = {
   red: "inline-flex h-12 items-center rounded-sm bg-[#b11b3d] px-6 text-sm font-medium text-white",
   green: "inline-flex h-12 items-center rounded-sm bg-[#168a45] px-6 text-sm font-medium text-white",
 };
 
-function useSession() {
-  const [user, setUser] = useState<SessionUser>(null);
-  useEffect(() => {
-    api<{ user: SessionUser }>("/api/session").then((data) => setUser(data.user)).catch(() => setUser(null));
-  }, []);
-  return user;
-}
-
 function Shell({ children }: { children: ReactNode }) {
-  const user = useSession();
+  const { user } = useSession();
   const { pathname } = useLocation();
   const ops = pathname.startsWith("/ops");
   const links = [
@@ -52,11 +46,11 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function Home() {
-  const [bubbles, setBubbles] = useState<{ id: string; text: string }[]>([]);
+  const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
   useEffect(() => {
     const preview = new URLSearchParams(location.search).get("preview");
     api<{ bubbles: { id: string; text: string }[] }>(`/api/hero-bubbles${preview ? `?preview=${preview}` : ""}`)
-      .then((data) => setBubbles(data.bubbles.slice(0, 6)))
+      .then((data) => setBubbles(placeHeroBubbles(data.bubbles)))
       .catch(() => setBubbles([]));
   }, []);
   return (
@@ -78,8 +72,17 @@ function Home() {
         <div className="fv-scene-wrap">
           <img className="fv-scene" src="/illust/hero-festival.png" alt="ノートPCを囲む屋台とステージ、投票箱、猫とロボットの文化祭" />
           <div className="hero-bubbles" aria-hidden="true">
-            {bubbles.map((bubble, index) => (
-              <p key={bubble.id} className="hero-bubble" style={{ left: `${8 + (index % 3) * 28}%`, top: `${12 + Math.floor(index / 3) * 38}%`, animationDuration: `${4 + index * 0.4}s` }}>
+            {bubbles.map((bubble) => (
+              <p
+                key={bubble.id}
+                className="hero-bubble"
+                style={{
+                  left: `${bubble.left}%`,
+                  top: `${bubble.top}%`,
+                  animationDelay: `${bubble.delay}s`,
+                  animationDuration: `${bubble.duration}s`,
+                }}
+              >
                 {bubble.text}
               </p>
             ))}
@@ -91,7 +94,7 @@ function Home() {
 }
 
 function Apps() {
-  const [entries, setEntries] = useState<{ id: string; name: string; description: string; displayName: string; imageUrl: string | null }[]>([]);
+  const [entries, setEntries] = useState<{ id: string; name: string; description: string; displayName: string; imageUrl: string | null; stamps: StampCount[] }[]>([]);
   useEffect(() => {
     api<{ entries: typeof entries }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
   }, []);
@@ -105,6 +108,16 @@ function Apps() {
             <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
             <p className="mt-2 text-sm leading-7">{entry.description}</p>
             <p className="mt-3 text-xs font-bold">{entry.displayName || "名前は非公開"}</p>
+            {entry.stamps?.length ? (
+              <ul className="stamp-counts">
+                {entry.stamps.slice(0, 6).map((item) => (
+                  <li key={item.stamp}>
+                    <StampArt id={item.stamp} size={36} />
+                    <span>{item.count}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </article>
         ))}
       </div>
@@ -137,36 +150,40 @@ function Gallery({ shots }: { shots: Shot[] }) {
 
 function Detail() {
   const { id } = useParams();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; highlights: string } | null>(null);
+  const { user } = useSession();
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; highlights: string; ownerId: string } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
-  const [comment, setComment] = useState("");
+  const [stamps, setStamps] = useState<StampCount[]>([]);
+  const [mine, setMine] = useState<string[]>([]);
+  const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
-    api<{ entry: { name: string; description: string; displayName: string; highlights: string }; shots: Shot[] }>(`/api/entries/${id}`)
+    api<{
+      entry: { name: string; description: string; displayName: string; highlights: string; ownerId: string };
+      shots: Shot[];
+      stamps: StampCount[];
+      mine: string[];
+      comments: TalkComment[];
+    }>(`/api/entries/${id}`)
       .then((data) => {
         setEntry(data.entry);
         setShots(data.shots);
+        setStamps(data.stamps);
+        setMine(data.mine);
+        setComments(data.comments);
       })
       .catch(() => setEntry(null));
   }, [id]);
-  if (!entry) return <p className="px-6 py-16">読み込んでいます…</p>;
+  if (!entry || !id) return <p className="px-6 py-16">読み込んでいます…</p>;
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="paper-sign">{entry.name}</h1>
       <p className="mt-3">{entry.description}</p>
       <p className="mt-2 text-sm">{entry.displayName || "名前は非公開"}</p>
       <Gallery shots={shots} />
-      <div className="mt-6 flex flex-wrap gap-2">
-        {["👍", "草w"].map((stamp) => (
-          <button key={stamp} type="button" className="stamp-button" onClick={() => api("/api/reactions", { method: "POST", body: JSON.stringify({ targetType: "entry", targetId: id, stamp: stamp === "草w" ? "kusa" : stamp }) })}>
-            {stamp}
-          </button>
-        ))}
-      </div>
-      <form className="mt-6" onSubmit={(event) => { event.preventDefault(); api("/api/comments", { method: "POST", body: JSON.stringify({ entryId: id, body: comment }) }); }}>
-        <textarea className="min-h-24 w-full border border-[#e6e6e6] p-2" value={comment} onChange={(event) => setComment(event.target.value)} placeholder="コメント" />
-        <button className={`${tones.green} mt-2`} type="submit">コメントする</button>
-      </form>
+      <h2 className="mt-8 text-sm font-bold">スタンプ</h2>
+      <StampPicker targetType="entry" targetId={id} counts={stamps} mine={mine} user={user} />
       {entry.highlights ? <p className="mt-6 whitespace-pre-wrap text-sm">{entry.highlights}</p> : null}
+      <CommentSection entryId={id} ownerId={entry.ownerId} initial={comments} />
     </div>
   );
 }

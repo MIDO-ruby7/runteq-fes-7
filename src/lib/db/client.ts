@@ -6,6 +6,7 @@ import { shouldSeedOnEmpty } from "../config";
 import { migrate } from "./migrate";
 import * as schema from "./schema";
 import { seedIfEmpty } from "./seed";
+import { ensureDevTalk } from "../dev-talk";
 import { ensureDevGallery } from "../shot-store";
 
 export type FestivalDb = LibSQLDatabase<typeof schema>;
@@ -39,6 +40,7 @@ export function getDbBundle(): Bundle {
       if (shouldSeedOnEmpty()) {
         await seedIfEmpty(opened.db);
         await ensureDevGallery(opened.db);
+        await ensureDevTalk(opened.db);
       }
     })();
     globalForDb.festivalDb = { ...opened, ready };

@@ -1,19 +1,37 @@
 export const EMOJI_STAMPS = ["👍", "❤️", "🎉", "🔥", "👀"] as const;
 
+export const HEART_STAMP = "❤️";
+
 export const FESTIVAL_STAMPS = [
   { id: "sai", label: "祭", src: "/stamps/sai.png" },
   { id: "thanks", label: "大感謝", src: "/stamps/thanks.png" },
   { id: "sugoi", label: "すごい", src: "/stamps/sugoi.png" },
   { id: "use", label: "使いたい", src: "/stamps/use.png" },
   { id: "tensai", label: "天才", src: "/stamps/tensai.png" },
-  { id: "kusa", label: "草w", src: "/stamps/kusa.png" },
+  { id: "wakari", label: "わかりみが深い", src: "/stamps/wakari.png" },
+  { id: "kusa", label: "草", src: "/stamps/kusa.png" },
+  { id: "tensai-arawaru", label: "天才現る", src: "/stamps/tensai-arawaru.png" },
+  { id: "be-open", label: "Be Open", src: "/stamps/be-open.png" },
+  { id: "nice-active", label: "Nice Active", src: "/stamps/nice-active.png" },
+  { id: "give-first", label: "Give First", src: "/stamps/give-first.png" },
+  { id: "geek-out", label: "Geek Out", src: "/stamps/geek-out.png" },
+  { id: "take-ownership", label: "Take Ownership", src: "/stamps/take-ownership.png" },
+  { id: "lgtm", label: "LGTM", src: "/stamps/lgtm.png" },
+  { id: "move-fast", label: "Move Fast", src: "/stamps/move-fast.png" },
 ] as const;
 
+export type FestivalStamp = (typeof FESTIVAL_STAMPS)[number];
+
+export function stampById(id: string): FestivalStamp | undefined {
+  return FESTIVAL_STAMPS.find((stamp) => stamp.id === id);
+}
+
+export function stampLabel(stamp: string): string {
+  return stampById(stamp)?.label ?? stamp;
+}
+
 export function stampActionText(stamp: string): string {
-  if (stamp === "kusa") return "🌱草w を押しました";
-  const custom = FESTIVAL_STAMPS.find((item) => item.id === stamp);
-  if (custom) return `${custom.label} を押しました`;
-  return `${stamp} を押しました`;
+  return `${stampLabel(stamp)}を押しました`;
 }
 
 const festivalIds = new Set<string>(FESTIVAL_STAMPS.map((stamp) => stamp.id));

@@ -33,7 +33,18 @@
 `public/stamps/sugoi.png`  
 `public/stamps/use.png`  
 `public/stamps/tensai.png`  
-`public/stamps/kusa.png`
+`public/stamps/kusa.png`（草。以前の草wの反応は、このスタンプに読み替えます）  
+`public/stamps/wakari.png`  
+`public/stamps/tensai-arawaru.png`  
+`public/stamps/be-open.png`  
+`public/stamps/nice-active.png`  
+`public/stamps/give-first.png`  
+`public/stamps/geek-out.png`  
+`public/stamps/take-ownership.png`  
+`public/stamps/lgtm.png`  
+`public/stamps/move-fast.png`
+
+価値観の文字スタンプと LGTM の猫は、祭の運営から渡された画像です。
 
 いらすとや、ICOOON MONO、Pixabay、Openverse では、手描きで平たい提灯や、文化祭の密集したコマ絵に合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。
 

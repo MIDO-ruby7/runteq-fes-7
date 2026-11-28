@@ -82,6 +82,7 @@ export const comments = sqliteTable("comments", {
   id: text("id").primaryKey(),
   entryId: text("entry_id").notNull(),
   userId: text("user_id").notNull(),
+  parentId: text("parent_id"),
   body: text("body").notNull(),
   hidden: integer("hidden").notNull().default(0),
   createdAt: integer("created_at").notNull(),

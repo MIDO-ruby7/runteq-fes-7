@@ -5,6 +5,7 @@ import { isQuestionKind, type QuestionKind } from "../vote-config";
 import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
 import { festivalCalendar, type FestivalCalendar } from "../phase";
+import { replyParentAllowed } from "../comments";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
 export type LiveKind = "vote" | "comment" | "stamp";
@@ -134,11 +135,12 @@ export async function listComments(database: FestivalDb, entryId: string, includ
   const rows = await database
     .select({
       id: comments.id,
+      parentId: comments.parentId,
       body: comments.body,
       hidden: comments.hidden,
       createdAt: comments.createdAt,
       userId: users.id,
-      author: users.name,
+      authorName: users.name,
       login: users.githubLogin,
     })
     .from(comments)
@@ -148,19 +150,77 @@ export async function listComments(database: FestivalDb, entryId: string, includ
   return includeHidden ? rows : rows.filter((row) => row.hidden === 0);
 }
 
-export async function addComment(database: FestivalDb, input: { entryId: string; userId: string; body: string }) {
+export async function addComment(
+  database: FestivalDb,
+  input: { entryId: string; userId: string; body: string; parentId?: string | null },
+) {
   const body = input.body.trim();
   if (!body || body.length > 500) return { ok: false as const, error: "コメントは1字から500字までです。" };
+  const parentId = input.parentId || null;
+  if (parentId) {
+    const parents = await database.select().from(comments).where(eq(comments.id, parentId)).limit(1);
+    const parent = parents[0];
+    const allowed = replyParentAllowed(
+      parent
+        ? { id: parent.id, entryId: parent.entryId, parentId: parent.parentId, hidden: parent.hidden }
+        : null,
+      input.entryId,
+    );
+    if (allowed === "too-deep") return { ok: false as const, error: "返信への返信はできません。" };
+    if (allowed !== "ok") return { ok: false as const, error: "返信先が見つかりません。" };
+  }
   const id = crypto.randomUUID();
+  const createdAt = Date.now();
   await database.insert(comments).values({
     id,
     entryId: input.entryId,
     userId: input.userId,
+    parentId,
     body,
     hidden: 0,
-    createdAt: Date.now(),
+    createdAt,
   });
-  return { ok: true as const, id };
+  return { ok: true as const, id, createdAt };
+}
+
+export async function reactionCounts(database: FestivalDb, targetType: "entry" | "comment", targetIds: string[]) {
+  const grouped = new Map<string, { stamp: string; count: number }[]>();
+  if (targetIds.length === 0) return grouped;
+  const rows = await database
+    .select({
+      targetId: reactions.targetId,
+      stamp: reactions.stamp,
+      total: sql<number>`count(*)`,
+    })
+    .from(reactions)
+    .where(and(eq(reactions.targetType, targetType), inArray(reactions.targetId, targetIds)))
+    .groupBy(reactions.targetId, reactions.stamp);
+  for (const row of rows) {
+    const list = grouped.get(row.targetId) ?? [];
+    list.push({ stamp: row.stamp, count: Number(row.total) });
+    grouped.set(row.targetId, list);
+  }
+  return grouped;
+}
+
+export async function reactionMine(
+  database: FestivalDb,
+  userId: string,
+  targetType: "entry" | "comment",
+  targetIds: string[],
+) {
+  const grouped = new Map<string, string[]>();
+  if (!userId || targetIds.length === 0) return grouped;
+  const rows = await database
+    .select({ targetId: reactions.targetId, stamp: reactions.stamp })
+    .from(reactions)
+    .where(and(eq(reactions.userId, userId), eq(reactions.targetType, targetType), inArray(reactions.targetId, targetIds)));
+  for (const row of rows) {
+    const list = grouped.get(row.targetId) ?? [];
+    list.push(row.stamp);
+    grouped.set(row.targetId, list);
+  }
+  return grouped;
 }
 
 export async function moderateComment(database: FestivalDb, id: string, action: "hide" | "show" | "delete") {

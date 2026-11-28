@@ -1,9 +1,11 @@
 import { Hono } from "hono";
 import { isAdminLogin, isDevLoginEnabled, isGithubOAuthConfigured, isProduction } from "../../src/lib/config";
-import { dashboardCounts, listLiveFeed, listHeroBubbles, listVideoJobs } from "../../src/lib/db/community";
+import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
-import { comments, reactions, videoJobs } from "../../src/lib/db/schema";
+import { videoJobs } from "../../src/lib/db/schema";
+import { threadComments, type CommentRow } from "../../src/lib/comments";
+import { HEART_STAMP, isStamp } from "../../src/lib/stamps";
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
@@ -15,7 +17,7 @@ import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
 import { kickVideoQueue } from "../../src/lib/video/queue";
 import { appUrl } from "../../src/lib/config";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { openSession, readCookie, sealSession, sessionCookie } from "./session";
 
 async function clock(preview: string | null) {
@@ -75,13 +77,17 @@ export function createApp() {
   app.get("/api/live", async (c) => c.json(await listLiveFeed(await db())));
 
   app.get("/api/entries", async (c) => {
-    const entries = await listPublicEntries(await db(), {
+    const database = await db();
+    const entries = await listPublicEntries(database, {
       q: c.req.query("q"),
       category: c.req.query("category"),
       entryType: c.req.query("type"),
       sort: c.req.query("sort"),
     });
-    return c.json({ entries });
+    const counts = await reactionCounts(database, "entry", entries.map((entry) => entry.id));
+    return c.json({
+      entries: entries.map((entry) => ({ ...entry, stamps: counts.get(entry.id) ?? [] })),
+    });
   });
 
   app.get("/api/entries/:id", async (c) => {
@@ -89,7 +95,36 @@ export function createApp() {
     const entry = await getEntryDetail(database, c.req.param("id"));
     if (!entry || entry.hidden || !entry.verified) return c.json({ error: "見つかりません。" }, 404);
     const shots = await listShots(database, entry.id);
-    return c.json({ entry, shots });
+    const viewer = await userFrom(c);
+    const rows = await listComments(database, entry.id, false);
+    const [counts, mine, entryCounts, entryMine] = await Promise.all([
+      reactionCounts(database, "comment", rows.map((row) => row.id)),
+      reactionMine(database, viewer?.id ?? "", "comment", rows.map((row) => row.id)),
+      reactionCounts(database, "entry", [entry.id]),
+      reactionMine(database, viewer?.id ?? "", "entry", [entry.id]),
+    ]);
+    const shaped: CommentRow[] = rows.map((row) => {
+      const all = counts.get(row.id) ?? [];
+      return {
+        id: row.id,
+        parentId: row.parentId,
+        body: row.body,
+        createdAt: row.createdAt,
+        name: row.authorName,
+        login: row.login,
+        author: row.userId === entry.ownerId,
+        stamps: all.filter((item) => item.stamp !== HEART_STAMP),
+        hearts: all.find((item) => item.stamp === HEART_STAMP)?.count ?? 0,
+        mine: mine.get(row.id) ?? [],
+      };
+    });
+    return c.json({
+      entry,
+      shots,
+      stamps: entryCounts.get(entry.id) ?? [],
+      mine: entryMine.get(entry.id) ?? [],
+      comments: threadComments(shaped),
+    });
   });
 
   app.get("/api/vote", async (c) => {
@@ -162,47 +197,50 @@ export function createApp() {
   app.post("/api/comments", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
-    const body = (await c.req.json()) as { entryId?: string; body?: string };
-    const text = (body.body ?? "").trim();
-    if (!body.entryId || text.length < 1 || text.length > 500) return c.json({ error: "コメントは1〜500字です。" }, 400);
+    const body = (await c.req.json()) as { entryId?: string; body?: string; parentId?: string | null };
+    if (!body.entryId) return c.json({ error: "作品がありません。" }, 400);
     const database = await db();
-    await database.insert(comments).values({
-      id: crypto.randomUUID(),
+    const entry = await getEntryDetail(database, body.entryId);
+    if (!entry || entry.hidden || !entry.verified) return c.json({ error: "見つかりません。" }, 404);
+    const saved = await addComment(database, {
       entryId: body.entryId,
       userId: user.id,
-      body: text,
-      hidden: 0,
-      createdAt: Date.now(),
+      body: body.body ?? "",
+      parentId: body.parentId,
     });
-    return c.json({ ok: true });
+    if (!saved.ok) return c.json({ error: saved.error }, 400);
+    return c.json({
+      comment: {
+        id: saved.id,
+        parentId: body.parentId || null,
+        body: (body.body ?? "").trim(),
+        createdAt: saved.createdAt,
+        name: user.name,
+        login: user.login,
+        author: user.id === entry.ownerId,
+        stamps: [],
+        hearts: 0,
+        mine: [],
+        replies: [],
+      },
+    });
   });
 
   app.post("/api/reactions", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
     const body = (await c.req.json()) as { targetType?: "entry" | "comment"; targetId?: string; stamp?: string };
-    if (!body.targetId || !body.stamp || (body.targetType !== "entry" && body.targetType !== "comment")) {
+    if (!body.targetId || !body.stamp || (body.targetType !== "entry" && body.targetType !== "comment") || !isStamp(body.stamp)) {
       return c.json({ error: "スタンプを確認してください。" }, 400);
     }
-    const database = await db();
-    const existing = await database
-      .select({ id: reactions.id })
-      .from(reactions)
-      .where(and(eq(reactions.userId, user.id), eq(reactions.targetType, body.targetType), eq(reactions.targetId, body.targetId), eq(reactions.stamp, body.stamp)))
-      .limit(1);
-    if (existing[0]) {
-      await database.delete(reactions).where(eq(reactions.id, existing[0].id));
-    } else {
-      await database.insert(reactions).values({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        targetType: body.targetType,
-        targetId: body.targetId,
-        stamp: body.stamp,
-        createdAt: Date.now(),
-      });
-    }
-    return c.json({ ok: true });
+    const result = await toggleReaction(await db(), {
+      userId: user.id,
+      targetType: body.targetType,
+      targetId: body.targetId,
+      stamp: body.stamp,
+    });
+    if (!result.ok) return c.json({ error: "スタンプを確認してください。" }, 400);
+    return c.json({ ok: true, added: result.added });
   });
 
   app.post("/api/auth/dev", async (c) => {
