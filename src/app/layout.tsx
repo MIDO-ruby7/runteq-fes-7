@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { SiteFrame } from "@/components/site-frame";
@@ -23,27 +24,35 @@ export const metadata: Metadata = {
   description: "在校生も卒業生も集まる、第7回RUNTEQ祭。アプリを出して、触って、投票する文化祭です。",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full">
       <body className="festival-bg flex min-h-full flex-col">
-        <SiteFrame
-          adminHost={process.env.ADMIN_HOST ?? ""}
-          host={(await headers()).get("host") ?? ""}
-          header={
-            <Suspense fallback={<HeaderFallback />}>
-              <SiteHeader />
-            </Suspense>
-          }
-          footer={
-            <Suspense fallback={null}>
-              <SiteFooter />
-            </Suspense>
-          }
-        >
-          {children}
-        </SiteFrame>
+        <Suspense fallback={<div className="flex min-h-full flex-1 flex-col">{children}</div>}>
+          <Framed>{children}</Framed>
+        </Suspense>
       </body>
     </html>
+  );
+}
+
+async function Framed({ children }: { children: ReactNode }) {
+  return (
+    <SiteFrame
+      adminHost={process.env.ADMIN_HOST ?? ""}
+      host={(await headers()).get("host") ?? ""}
+      header={
+        <Suspense fallback={<HeaderFallback />}>
+          <SiteHeader />
+        </Suspense>
+      }
+      footer={
+        <Suspense fallback={null}>
+          <SiteFooter />
+        </Suspense>
+      }
+    >
+      {children}
+    </SiteFrame>
   );
 }

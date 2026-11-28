@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { db } from "@/lib/db/client";
-import { listLiveFeed } from "@/lib/db/community";
+import { listHeroBubbles, listLiveFeed } from "@/lib/db/community";
 import { Confetti, FestMarquee, Garland, HeroScene, SectionLantern, SpotArt } from "@/components/decor";
+import { HeroBubbles } from "@/components/hero-bubbles";
 import { LiveFeed } from "@/components/live-feed";
 import { PaperLink } from "@/components/paper-button";
 import { ChalkSkeleton, PhaseBoard } from "@/components/phase-board";
 import { pastApps } from "@/data/past-apps";
 import { scheduleRows } from "@/lib/phase";
 
-export default function HomePage(props: {
+export default async function HomePage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await connection();
+  const { bubbles } = await listHeroBubbles(await db());
   return (
     <div>
       <section className="fv">
@@ -38,7 +41,10 @@ export default function HomePage(props: {
             <br />
             RUNTEQコミュニティ
           </p>
-          <HeroScene />
+          <div className="fv-scene-wrap">
+            <HeroScene />
+            <HeroBubbles initial={bubbles} />
+          </div>
         </div>
       </section>
 

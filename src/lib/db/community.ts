@@ -3,6 +3,7 @@ import type { FestivalDb } from "./client";
 import { answers, comments, entries, reactions, users, videoJobs, voteQuestions, votes } from "./schema";
 import { isQuestionKind, type QuestionKind } from "../vote-config";
 import { countSince, LIVE_WINDOW_MS } from "../media-rules";
+import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
 export type LiveKind = "vote" | "comment" | "stamp";
@@ -377,6 +378,40 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     ),
     votingNow: recentVoters.size,
   };
+}
+
+export async function listHeroBubbles(database: FestivalDb, now = Date.now(), limit = 30) {
+  const visibleEntry = and(eq(entries.hidden, 0), eq(entries.verified, 1));
+  const voteRows = await database
+    .select({
+      id: votes.id,
+      appName: entries.name,
+      createdAt: votes.createdAt,
+    })
+    .from(votes)
+    .innerJoin(entries, eq(votes.entryId, entries.id))
+    .where(and(visibleEntry, lte(votes.createdAt, now)))
+    .orderBy(desc(votes.createdAt))
+    .limit(limit);
+  const stampRows = await database
+    .select({
+      id: reactions.id,
+      stamp: reactions.stamp,
+      createdAt: reactions.createdAt,
+    })
+    .from(reactions)
+    .innerJoin(entries, eq(reactions.targetId, entries.id))
+    .where(and(eq(reactions.targetType, "entry"), visibleEntry, lte(reactions.createdAt, now)))
+    .orderBy(desc(reactions.createdAt))
+    .limit(limit);
+  const sources: HeroBubbleSource[] = [
+    ...voteRows.map((row) => ({ kind: "vote" as const, id: row.id, appName: row.appName, createdAt: row.createdAt })),
+    ...stampRows.map((row) => ({ kind: "stamp" as const, id: row.id, stamp: row.stamp, createdAt: row.createdAt })),
+  ]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, limit)
+    .map(({ createdAt: _createdAt, ...source }) => source);
+  return toHeroBubbles(sources);
 }
 
 export async function enqueueIntro(database: FestivalDb, entryId: string) {

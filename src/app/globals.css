@@ -284,10 +284,60 @@
   position: relative;
   z-index: 1;
 }
+.fv-scene-wrap { position: relative; z-index: 3; }
 .fv-scene {
   width: 100%;
   height: auto;
   display: block;
+}
+.hero-bubbles { position: absolute; inset: 0; pointer-events: none; }
+.hero-bubble {
+  position: absolute;
+  max-width: 24%;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 2px solid #222;
+  border-radius: 1rem;
+  background: #fff;
+  color: #222;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.45;
+  animation-name: bubble-life;
+  animation-duration: 7.6s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+.hero-bubble::after {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  bottom: -8px;
+  border-width: 8px 7px 0;
+  border-style: solid;
+  border-color: #222 transparent transparent;
+}
+.hero-bubble::before {
+  content: "";
+  position: absolute;
+  left: calc(1rem + 2px);
+  bottom: -5px;
+  z-index: 1;
+  border-width: 6px 5px 0;
+  border-style: solid;
+  border-color: #fff transparent transparent;
+}
+@keyframes bubble-life {
+  0% { opacity: 0; transform: translateY(8px) scale(0.88); }
+  8% { opacity: 1; transform: none; }
+  62% { opacity: 1; transform: none; }
+  76% { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  100% { opacity: 0; transform: translateY(8px) scale(0.88); }
+}
+@media (max-width: 799px) {
+  .hero-bubble { max-width: 54%; padding: 0.22rem 0.4rem; font-size: 0.66rem; border-radius: 0.75rem; }
+  .hero-bubble:nth-child(n + 2) { display: none; }
 }
 .fv-meta {
   position: static;
@@ -575,7 +625,8 @@
 .highlights p { margin-top: 0.6rem; line-height: 1.8; }
 .highlights ul { margin-top: 0.6rem; padding-left: 1.2rem; }
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track, .garland-item, .confetti-bit, .thanks-bit, .spot-art, .thanks-word, .live-stamp, .timeline-post { animation: none; }
+  .ticker-track, .garland-item, .confetti-bit, .thanks-bit, .spot-art, .thanks-word, .live-stamp, .timeline-post, .hero-bubble { animation: none; }
+  .hero-bubbles { display: none; }
   .confetti, .thanks-burst { display: none; }
   .garland-item[data-mobile="true"] { transform: translateX(-50%); }
 }
