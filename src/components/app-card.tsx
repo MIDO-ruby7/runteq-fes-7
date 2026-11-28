@@ -5,7 +5,6 @@ import type { PublicEntry } from "@/lib/types";
 export function AppCard({ entry }: { entry: PublicEntry }) {
   return (
     <article className="polaroid">
-      <span className="tape" aria-hidden="true" />
       <Shot src={entry.imageUrl} alt={`${entry.name}の画面`} />
       <h3 className="font-display mt-3 text-2xl leading-snug">
         <Link href={`/apps/${entry.id}`} className="underline decoration-[#ffc83d] decoration-4 underline-offset-4">

@@ -19,7 +19,7 @@ export default function LoginPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+    <div className="mx-auto w-full max-w-3xl px-6 py-16">
       <h1 className="paper-sign">ログイン</h1>
       <p className="mt-4">1つのGitHubアカウントが、1人分です。</p>
       <Suspense fallback={<p className="mt-6">読み込んでいます…</p>}>
@@ -45,7 +45,7 @@ async function LoginContent({
       {github ? (
         <a
           href={`/api/auth/github?next=${encodeURIComponent(next)}`}
-          className="inline-flex h-12 items-center rounded-xl border-2 border-[#161616] bg-[#161616] px-4 font-bold text-[#f4f7f1] shadow-[4px_4px_0_#161616]"
+          className="inline-flex h-12 items-center bg-[#222222] px-6 text-sm font-medium text-white"
         >
           GitHubでログイン
         </a>
@@ -80,11 +80,11 @@ async function LoginContent({
             <input type="hidden" name="next" value={next} />
             <div className="space-y-2">
               <Label htmlFor="login">別のGitHubユーザー名で試す</Label>
-              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 border-2 border-[#161616] bg-white" placeholder="your-name" />
+              <Input id="login" name="login" required pattern="[A-Za-z0-9-]{1,39}" className="h-11 rounded-sm border border-[#e4dfd8] bg-white shadow-none" placeholder="your-name" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">表示名（任意）</Label>
-              <Input id="name" name="name" className="h-11 border-2 border-[#161616] bg-white" placeholder="あなたの名前" />
+              <Input id="name" name="name" className="h-11 rounded-sm border border-[#e4dfd8] bg-white shadow-none" placeholder="あなたの名前" />
             </div>
             <PaperButton type="submit" tone="yellow">
               この名前で入る

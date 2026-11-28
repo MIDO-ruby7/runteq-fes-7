@@ -4,17 +4,16 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const tones = {
-  red: "border-[#161616] bg-[#e1063a] text-white hover:bg-[#c10532]",
-  green: "border-[#161616] bg-[#161616] text-white hover:bg-[#2a2a2a]",
-  cream: "border-[#161616] bg-white text-[#161616] hover:bg-[#fff6f8]",
-  yellow: "border-[#161616] bg-[#ffc83d] text-[#161616] hover:bg-[#ffb800]",
-  sky: "border-[#161616] bg-[#2f9bff] text-white hover:bg-[#1a86ea]",
+  red: "bg-[#b11b3d] text-white hover:bg-[#961832]",
+  green: "bg-[#222222] text-white hover:bg-[#111111]",
+  cream: "bg-white text-[#222222] hover:bg-[#f5f2ed]",
+  yellow: "bg-[#222222] text-white hover:bg-[#111111]",
+  sky: "bg-transparent text-[#222222] hover:bg-[#ece7e1]",
 } as const;
 
 export type PaperTone = keyof typeof tones;
 
-const shape =
-  "h-11 rounded-full border-2 px-5 text-base font-bold shadow-[4px_4px_0_#161616] hover:-translate-y-px hover:shadow-[5px_5px_0_#e1063a] active:translate-y-px active:shadow-none";
+const shape = "h-12 rounded-sm border-0 px-6 text-sm font-medium tracking-wide shadow-none";
 
 export function paperClass(tone: PaperTone = "red", className?: string) {
   return cn(buttonVariants({ size: "lg" }), shape, tones[tone], className);

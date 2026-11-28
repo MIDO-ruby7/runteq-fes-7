@@ -29,17 +29,17 @@ export async function SiteHeader() {
       <Brand />
       <NavLinks showAdmin={Boolean(user?.isAdmin)} />
       {user ? (
-        <div className="flex items-center gap-2">
-          <span className="grid size-9 place-items-center overflow-hidden rounded-full border-2 border-[#161616] bg-[#ffc83d] text-sm font-bold">
+        <div className="flex items-center gap-3">
+          <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-[#ece7e1] text-xs font-medium">
             {user.avatarUrl ? (
-              <Image src={user.avatarUrl} alt="" width={36} height={36} className="size-full object-cover" />
+              <Image src={user.avatarUrl} alt="" width={32} height={32} className="size-full object-cover" />
             ) : (
               user.name.slice(0, 1)
             )}
           </span>
-          <span className="max-w-28 truncate text-sm font-bold">{user.name}</span>
+          <span className="max-w-28 truncate text-sm">{user.name}</span>
           <form action="/api/auth/logout" method="post">
-            <button type="submit" className="text-sm font-bold underline decoration-2 underline-offset-4">
+            <button type="submit" className="text-sm text-[#6b6560] underline-offset-4 hover:underline">
               ログアウト
             </button>
           </form>
@@ -54,13 +54,7 @@ export async function SiteHeader() {
 function Brand() {
   return (
     <Link href="/" className="brand">
-      <span className="hanko" aria-hidden="true">
-        祭
-      </span>
-      <span>
-        <small>RUNTEQコミュニティ</small>
-        <strong>第7回RUNTEQ祭</strong>
-      </span>
+      <strong>第7回 RUNTEQ祭</strong>
     </Link>
   );
 }

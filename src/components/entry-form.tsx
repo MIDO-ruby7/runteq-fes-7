@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { EntryDraft } from "@/lib/types";
 
-const fieldClass = "h-11 border-2 border-[#161616] bg-white text-base";
+const fieldClass = "h-11 rounded-sm border border-[#e4dfd8] bg-white text-base shadow-none";
 
 async function fileToJpeg(file: File): Promise<string> {
   if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
@@ -93,7 +93,7 @@ export function EntryForm({
           maxLength={140}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          className="min-h-28 border-2 border-[#161616] bg-white text-base"
+          className="min-h-28 rounded-sm border border-[#e4dfd8] bg-white text-base shadow-none"
           placeholder="何ができて、誰が使うかをひとことで。"
         />
         <p className="text-xs text-[#5c6168]">{description.length} / 140</p>

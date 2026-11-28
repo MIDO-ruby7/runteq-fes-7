@@ -18,7 +18,7 @@ export default function VotePage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+    <div className="mx-auto w-full max-w-3xl px-6 py-16">
       <h1 className="paper-sign">投票する</h1>
       <p className="mt-4">好きな作品に投票します。1作品につき1票で、自分の作品とチームの作品は選べません。票の数は公開しません。</p>
       <div className="mt-6">
@@ -57,7 +57,7 @@ async function VoteContent({
       <ul className="space-y-5">
         {entries.map((entry) => {
           return (
-            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4 shadow-[5px_5px_0_rgba(42,33,24,0.16)]">
+            <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 border-t border-[#e4dfd8] bg-transparent py-8">
               <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
                 <Shot src={entry.imageUrl} alt="" />
                 <div>

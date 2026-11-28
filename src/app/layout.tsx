@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import "@fontsource/yusei-magic/japanese-400.css";
-import "@fontsource/yusei-magic/latin-400.css";
-import "@fontsource/zen-maru-gothic/japanese-400.css";
-import "@fontsource/zen-maru-gothic/japanese-500.css";
-import "@fontsource/zen-maru-gothic/japanese-700.css";
-import "@fontsource/zen-maru-gothic/latin-400.css";
-import "@fontsource/zen-maru-gothic/latin-700.css";
-import { ColorBar } from "@/components/decor";
+import "@fontsource/zen-kaku-gothic-new/japanese-400.css";
+import "@fontsource/zen-kaku-gothic-new/japanese-500.css";
+import "@fontsource/zen-kaku-gothic-new/japanese-700.css";
+import "@fontsource/zen-kaku-gothic-new/latin-400.css";
+import "@fontsource/zen-kaku-gothic-new/latin-700.css";
 import { SiteFooter } from "@/components/footer";
 import { HeaderFallback, SiteHeader } from "@/components/header";
 import "./globals.css";
@@ -27,7 +24,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip-link">
           本文へ
         </a>
-        <ColorBar />
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader />
         </Suspense>

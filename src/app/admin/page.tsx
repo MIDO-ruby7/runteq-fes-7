@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "運営" };
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+    <div className="mx-auto w-full max-w-5xl px-6 py-16">
       <h1 className="paper-sign">運営</h1>
       <Suspense fallback={<p className="mt-6">読み込んでいます…</p>}>
         <AdminContent />
@@ -59,7 +59,7 @@ async function AdminContent() {
       </div>
       <div className="space-y-3">
         {rows.map((entry) => (
-          <article key={entry.id} className="rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4">
+          <article key={entry.id} className="border-t border-[#e4dfd8] py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-2xl">
@@ -72,7 +72,7 @@ async function AdminContent() {
                   {entry.hidden ? " ／ 非公開" : ""}
                 </p>
               </div>
-              <p className="font-display text-4xl text-[#e1063a]">{entry.voteCount}</p>
+              <p className="text-4xl font-medium text-[#b11b3d]">{entry.voteCount}</p>
             </div>
             <form action={setEntryHiddenAction} className="mt-3">
               <input type="hidden" name="id" value={entry.id} />

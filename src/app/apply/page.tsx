@@ -29,7 +29,7 @@ export default function ApplyPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8">
+    <div className="mx-auto w-full max-w-2xl px-6 py-16">
       <h1 className="paper-sign">応募する</h1>
       <p className="mt-4">
         1つのアカウントにつき1作品です。応募期間中は、同じフォームから直せます。
@@ -92,7 +92,7 @@ async function SignedInForm({
       ? "応募は 2026年12月1日 0:00（日本時間）からはじまります。それまではフォームを押せません。"
       : "応募期間は終わりました。内容の変更はできません。";
   return (
-    <div className="rounded-2xl border-2 border-[#161616] bg-[#ffffff] p-4 shadow-[6px_6px_0_#161616] sm:p-6">
+    <div className="bg-white p-4 sm:p-8">
       {owned?.hidden ? (
         <p className="notice notice-warn mb-4 p-3 text-sm font-bold">
           運営がこの作品を非公開にしています。一覧と投票には出ていません。
