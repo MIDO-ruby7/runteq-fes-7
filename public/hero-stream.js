@@ -10,32 +10,19 @@ function startHeroStream() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   let pool = [];
-  let asOf = Date.now();
   let preview = "";
-  const loadedAt = Date.now();
   try {
     const payload = JSON.parse(dataNode.textContent || "{}");
     pool = payload.bubbles || [];
-    if (typeof payload.asOf === "number") asOf = payload.asOf;
     if (typeof payload.preview === "string") preview = payload.preview;
   } catch {
     pool = [];
   }
   if (!Array.isArray(pool) || pool.length === 0) return;
-  const clock = (at) => asOf + (at - loadedAt);
 
   let items = [];
   const phone = () => window.matchMedia("(max-width: 799px)").matches;
   const showing = () => new Set(items.map((item) => item.id));
-
-  function relative(createdAt, now) {
-    const minutes = Math.floor(Math.max(0, now - createdAt) / 60000);
-    if (minutes < 1) return "たった今";
-    if (minutes < 60) return `${minutes}分前`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}時間前`;
-    return `${Math.floor(hours / 24)}日前`;
-  }
 
   function waiting() {
     const visible = showing();
@@ -53,12 +40,7 @@ function startHeroStream() {
     bubble.style.left = `${4 + Math.random() * (narrow ? 38 : 64)}%`;
     bubble.style.top = `${8 + Math.random() * (narrow ? 58 : 64)}%`;
     bubble.style.animationDuration = `${life}ms`;
-    const line = document.createElement("span");
-    line.textContent = source.text;
-    const time = document.createElement("time");
-    time.dateTime = new Date(source.createdAt).toISOString();
-    time.textContent = relative(source.createdAt, clock(at));
-    bubble.append(line, time);
+    bubble.textContent = source.text;
     const liveRoot = document.getElementById("hero-bubbles") || root;
     liveRoot.append(bubble);
     items.push({ id: source.id, bubble, born: at, life });

@@ -90,6 +90,9 @@ describe("hero bubbles", () => {
       "植物のカルテに投票しました",
       "「植物のカルテ」が応募されました",
     ]);
+    for (const bubble of duringVote.bubbles) {
+      expect(bubble.text).not.toMatch(/たった今|分前|時間前|日前/);
+    }
     expect(new Set(duringVote.bubbles.map((bubble) => bubble.id)).size).toBe(duringVote.bubbles.length);
   });
 });

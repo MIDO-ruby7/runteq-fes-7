@@ -269,10 +269,15 @@
 }
 .fv-lead {
   margin: 1.6rem auto 0;
-  max-width: 34rem;
+  max-width: 40rem;
   font-size: 1.05rem;
-  line-height: 2;
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
 }
+.fv-lead > span { display: block; }
 .fv-actions {
   margin-top: 2rem;
   display: flex;
@@ -310,13 +315,6 @@
   animation-iteration-count: 1;
   animation-fill-mode: both;
 }
-.hero-bubble time {
-  display: block;
-  margin-top: 0.12rem;
-  color: #667;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
 .hero-bubble::after {
   content: "";
   position: absolute;
@@ -344,7 +342,6 @@
 }
 @media (max-width: 799px) {
   .hero-bubble { max-width: 62%; padding: 0.28rem 0.45rem; font-size: 0.68rem; border-radius: 0.8rem; }
-  .hero-bubble time { font-size: 0.62rem; }
 }
 .fv-meta {
   position: static;
@@ -530,6 +527,7 @@
 .preview-chip[aria-pressed="true"] { background: #222; color: #fff; }
 
 @media (min-width: 800px) {
+  .fv-lead > span { white-space: nowrap; }
   .site-header { padding: 1.1rem 2.5rem; }
   .split, .schedule { grid-template-columns: 1fr 1fr; }
   .schedule { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
@@ -556,6 +554,8 @@
   }
   .display { font-size: clamp(1.55rem, 8.4vw, 2.15rem); white-space: normal; }
   .fv-copy { padding: 0.25rem 1.1rem 0.8rem; }
+  .fv-lead { font-size: 0.92rem; }
+  .lead-tail { display: block; }
 }
 @keyframes sway-mobile {
   0%, 100% { transform: translateX(-50%) rotate(-4deg); }

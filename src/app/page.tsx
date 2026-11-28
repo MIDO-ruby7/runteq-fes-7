@@ -25,7 +25,12 @@ export default async function HomePage(props: {
         <div className="fv-copy">
           <h1 className="display">第7回 RUNTEQ祭</h1>
           <p className="fv-yomi">ランテックサイ</p>
-          <p className="fv-lead">バトランが甲子園なら、RUNTEQ祭は文化祭。在校生も、卒業生も、一緒にいる日です。</p>
+          <p className="fv-lead">
+            <span>バトランが甲子園なら、RUNTEQ祭は文化祭。</span>
+            <span>
+              在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span>
+            </span>
+          </p>
           <div className="fv-actions">
             <PaperLink href="/apply" tone="red">
               アプリを応募する
@@ -47,7 +52,7 @@ export default async function HomePage(props: {
             <HeroScene />
             <div id="hero-bubbles" className="hero-bubbles" aria-hidden="true" />
             <script id="hero-bubble-data" type="application/json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ bubbles, asOf: clock.now.getTime(), preview: clock.preview }).replaceAll("<", "\\u003c") }} />
-            <script src="/hero-stream.js?v=6" defer />
+            <script src="/hero-stream.js?v=7" defer />
           </div>
         </div>
       </section>
