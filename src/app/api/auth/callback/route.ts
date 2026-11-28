@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { safeNext } from "@/lib/config";
+import { isProduction, safeNext } from "@/lib/config";
 import { db } from "@/lib/db/client";
 import { upsertGithubUser } from "@/lib/db/queries";
+import { decideGithubAccess, githubAccessFromEnv } from "@/lib/github-access";
 import { exchangeGithubCode } from "@/lib/github";
+import { listAllowlist } from "@/lib/privacy";
 import { getSession } from "@/lib/session";
 
 export async function GET(request: Request) {
@@ -20,8 +22,19 @@ export async function GET(request: Request) {
   }
 
   try {
-    const profile = await exchangeGithubCode(code);
+    const { profile, accessToken } = await exchangeGithubCode(code);
     const database = await db();
+    const configured = githubAccessFromEnv();
+    const allowlist = [...configured.allowlist, ...(await listAllowlist(database))];
+    const decision = await decideGithubAccess({
+      login: profile.login,
+      token: accessToken,
+      org: configured.org,
+      team: configured.team,
+      allowlist,
+      failClosed: configured.failClosed || isProduction(),
+    });
+    if (!decision.ok) redirect(`/login?error=${decision.reason}`);
     const user = await upsertGithubUser(database, profile);
     const session = await getSession();
     session.user = { userId: user.id, login: user.login, name: user.name, avatarUrl: user.avatarUrl };

@@ -13,6 +13,8 @@ const errors: Record<string, string> = {
   github: "GitHubでのログインに失敗しました。もう一度試してください。",
   state: "ログインの確認が合いませんでした。もう一度はじめから試してください。",
   dev: "開発用ログインに失敗しました。",
+  "not-member": "このGitHubアカウントは、設定されたRUNTEQの組織・チームにも、運営の許可リストにも入っていません。",
+  "no-rule": "ログインの許可先（GitHub組織、または許可リスト）がまだ設定されていません。",
 };
 
 export default function LoginPage(props: {
@@ -21,7 +23,9 @@ export default function LoginPage(props: {
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-16">
       <h1 className="paper-sign">ログイン</h1>
-      <p className="mt-4">1つのGitHubアカウントが、1人分です。</p>
+      <p className="mt-4">
+        1つのGitHubアカウントが、1人分です。RUNTEQのGitHub組織に入っているか、運営の許可リストに載っている人だけが入れます。
+      </p>
       <Suspense fallback={<p className="mt-6">読み込んでいます…</p>}>
         <LoginContent searchParams={props.searchParams} />
       </Suspense>

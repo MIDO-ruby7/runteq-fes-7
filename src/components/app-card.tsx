@@ -33,7 +33,7 @@ export function AppCard({
       </h3>
       <p className="mt-2 flex-1 text-sm leading-7">{entry.description}</p>
       <p className="mt-3 text-xs font-bold text-[#5c6168]">
-        {entry.displayName || entry.ownerName}
+        {entry.displayName || "名前は非公開"}
         {entry.entryType === "team" ? ` ／ チーム ${entry.teamMemberNames}` : " ／ 個人"}
         {entry.category ? ` ／ ${entry.category}` : ""}
       </p>

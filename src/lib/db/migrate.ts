@@ -114,6 +114,12 @@ CREATE INDEX IF NOT EXISTS answers_question_idx ON answers(question_id);
 CREATE INDEX IF NOT EXISTS comments_entry_idx ON comments(entry_id);
 CREATE INDEX IF NOT EXISTS reactions_target_idx ON reactions(target_type, target_id);
 
+CREATE TABLE IF NOT EXISTS login_allowlist (
+  github_login TEXT PRIMARY KEY,
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS video_jobs (
   id TEXT PRIMARY KEY,
   entry_id TEXT NOT NULL,

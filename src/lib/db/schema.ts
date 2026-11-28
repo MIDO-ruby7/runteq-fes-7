@@ -98,6 +98,12 @@ export const videoJobs = sqliteTable("video_jobs", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+export const loginAllowlist = sqliteTable("login_allowlist", {
+  githubLogin: text("github_login").primaryKey(),
+  note: text("note").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+});
+
 export const reactions = sqliteTable("reactions", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),

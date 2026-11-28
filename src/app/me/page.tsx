@@ -60,6 +60,14 @@ async function MeBody() {
           ログアウト
         </button>
       </form>
+      <form action="/api/me/delete" method="post">
+        <button type="submit" className="text-sm text-[#b11b3d] underline">
+          自分のデータを削除する
+        </button>
+      </form>
+      <p className="text-xs text-[#5c5c5c]">
+        アカウント、投票、コメント、スタンプと、応募に書いた名前や連絡先を消します。作品の名前と説明は残ります。
+      </p>
     </div>
   );
 }

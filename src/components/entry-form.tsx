@@ -121,14 +121,14 @@ export function EntryForm({
 
       {entryType === "individual" ? (
         <div className="grid gap-3">
-          <Label htmlFor="displayName">名前 / ニックネーム</Label>
+          <Label htmlFor="displayName">名前 / ニックネーム（任意）</Label>
           <p className="text-xs text-[#5c5c5c]">作品ページに出る名前です。例: とぴ</p>
           <Input id="displayName" name="displayName" defaultValue={initial.displayName} className={fieldClass} placeholder="とぴ" />
-          <Label htmlFor="cohort">入学期</Label>
+          <Label htmlFor="cohort">入学期（任意）</Label>
           <Input id="cohort" name="cohort" defaultValue={initial.cohort} className={fieldClass} placeholder="52 や pro1" />
           <Label htmlFor="xUrl">XのURL（任意）</Label>
           <Input id="xUrl" name="xUrl" defaultValue={initial.xUrl} className={fieldClass} />
-          <Label htmlFor="timesUrl">TimesのURL</Label>
+          <Label htmlFor="timesUrl">TimesのURL（任意）</Label>
           <Input id="timesUrl" name="timesUrl" defaultValue={initial.timesUrl} className={fieldClass} />
           <label className="flex items-center gap-2 text-sm">
             <Checkbox name="showTimes" value="yes" defaultChecked={initial.showTimes === "yes"} />
@@ -139,13 +139,13 @@ export function EntryForm({
         <div className="grid gap-3">
           <Label htmlFor="teamName">チーム名</Label>
           <Input id="teamName" name="teamName" defaultValue={initial.teamName} className={fieldClass} />
-          <Label htmlFor="memberLine">メンバーの入学期と名前</Label>
+          <Label htmlFor="memberLine">メンバーの入学期と名前（任意）</Label>
           <Input id="memberLine" name="memberLine" defaultValue={initial.memberLine || initial.teamMemberNames} className={fieldClass} placeholder="50 ボド / 52 とぴ" />
-          <Label htmlFor="repName">代表者の名前</Label>
+          <Label htmlFor="repName">代表者の名前（任意）</Label>
           <Input id="repName" name="repName" defaultValue={initial.repName} className={fieldClass} />
           <Label htmlFor="xUrl">XのURL（任意）</Label>
           <Input id="xUrl" name="xUrl" defaultValue={initial.xUrl} className={fieldClass} />
-          <Label htmlFor="timesUrl">代表者のTimes URL</Label>
+          <Label htmlFor="timesUrl">代表者のTimes URL（任意）</Label>
           <Input id="timesUrl" name="timesUrl" defaultValue={initial.timesUrl} className={fieldClass} />
           <Label htmlFor="memberTimes">他のメンバーのTimes URL（任意）</Label>
           <Textarea id="memberTimes" name="memberTimes" defaultValue={initial.memberTimes} className="min-h-20 rounded-sm border border-[#e6e6e6] bg-white shadow-none" />

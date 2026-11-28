@@ -44,6 +44,11 @@ async function Dashboard() {
           <span className="font-display text-4xl">{value}</span>
         </p>
       ))}
+      <form action="/api/admin/purge" method="post" className="sm:col-span-4">
+        <button type="submit" className="text-sm underline">
+          祭の終了後に個人情報を一括で消す
+        </button>
+      </form>
       <div className="flex flex-wrap gap-3 sm:col-span-4">
         <a href="/api/admin/entries" className={paperClass("green")}>
           応募CSV

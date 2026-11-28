@@ -72,7 +72,7 @@ async function EntryContent({
         <div className="notice p-3">
           <dt className="font-bold">応募した人</dt>
           <dd>
-            {entry.ownerName}（{entry.ownerLogin}）
+            {entry.displayName || "名前は非公開"}
           </dd>
         </div>
         <div className="notice p-3">

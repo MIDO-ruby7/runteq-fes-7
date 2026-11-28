@@ -91,7 +91,6 @@ export function parseEntryForm(
   if (!x.ok) return x;
   const times = optionalHttp(data.timesUrl, "TimesのURL");
   if (!times.ok) return times;
-  if (!times.url) return { ok: false, error: "TimesのURLを書いてください。連絡はMattermostのDMです。" };
 
   let imageUrl: string | null = null;
   let imageProvided = false;
@@ -131,8 +130,6 @@ export function parseEntryForm(
   };
 
   if (data.entryType === "individual") {
-    if (!data.displayName) return { ok: false, error: "名前かニックネームを書いてください。" };
-    if (!data.cohort) return { ok: false, error: "入学期を書いてください。" };
     return {
       ok: true,
       value: {
@@ -151,8 +148,6 @@ export function parseEntryForm(
   }
 
   if (!data.teamName) return { ok: false, error: "チーム名を書いてください。" };
-  if (!data.memberLine) return { ok: false, error: "メンバーの入学期と名前を書いてください。" };
-  if (!data.repName) return { ok: false, error: "代表者の名前を書いてください。" };
   const show = data.showTimes === "all" || data.showTimes === "none" ? data.showTimes : "rep";
   const logins = parseGithubLogins(data.teamGithubLogins);
   if (!logins.ok) return logins;
