@@ -9,7 +9,7 @@ import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
-import { matchesOwnReactions } from "../../src/lib/list-search";
+import { matchesOwnReactions, parseStampParam } from "../../src/lib/list-search";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
 import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSrc, visibleStampIds } from "../../src/lib/stamp-catalog";
 import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/stamp-files";
@@ -22,7 +22,7 @@ import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, se
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
-import { squareWebp } from "#image-fit";
+import { iconPayload } from "#image-fit";
 import { coverPaths, galleryPaths, listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
@@ -165,8 +165,8 @@ export function createApp() {
     const own = await reactionMine(database, viewer?.id ?? "", "entry", allIds);
     const like = viewer ? c.req.query("like") === "1" : false;
     const stamped = viewer ? c.req.query("stamped") === "1" : false;
-    const stamp = viewer ? (c.req.query("stamp")?.trim() ?? "") : "";
-    const visible = entries.filter((entry) => matchesOwnReactions(own.get(entry.id) ?? [], { like, stamped, stamp }));
+    const stamps = viewer ? parseStampParam(c.req.query("stamp") ?? "") : [];
+    const visible = entries.filter((entry) => matchesOwnReactions(own.get(entry.id) ?? [], { like, stamped, stamps }));
     const ids = visible.map((entry) => entry.id);
     const [counts, covers, galleries, commentsByEntry] = await Promise.all([
       reactionCounts(database, "entry", ids),
@@ -300,9 +300,15 @@ export function createApp() {
     if (!allowed.includes(file.type) || file.size > 5_000_000) {
       return c.json({ error: "アイコンは5MBまでのPNG、JPEG、WebP、GIFにしてください。" }, 400);
     }
-    const webp = await squareWebp(new Uint8Array(await file.arrayBuffer()));
-    const key = `icons/${crypto.randomUUID()}.webp`;
-    await objectStore().put(key, Buffer.from(webp), "image/webp");
+    let stored: { body: Uint8Array; contentType: string; ext: string };
+    try {
+      stored = await iconPayload(new Uint8Array(await file.arrayBuffer()), file.type);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "アイコンを処理できません。";
+      return c.json({ error: message }, 400);
+    }
+    const key = `icons/${crypto.randomUUID()}.${stored.ext}`;
+    await objectStore().put(key, Buffer.from(stored.body), stored.contentType);
     return c.json({ path: key });
   });
 
