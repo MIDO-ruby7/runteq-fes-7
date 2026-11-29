@@ -7,6 +7,7 @@ import { migrate } from "./migrate";
 import * as schema from "./schema";
 import { seedIfEmpty } from "./seed";
 import { ensureDevTalk } from "../dev-talk";
+import { ensureStampCatalog } from "../stamp-catalog";
 import { ensureDevGallery } from "../shot-store";
 
 export type FestivalDb = LibSQLDatabase<typeof schema>;
@@ -37,6 +38,7 @@ export function getDbBundle(): Bundle {
     const opened = openDatabase(url, authToken);
     const ready = (async () => {
       await migrate(opened.client);
+      await ensureStampCatalog(opened.db);
       if (shouldSeedOnEmpty()) {
         await seedIfEmpty(opened.db);
         await ensureDevGallery(opened.db);

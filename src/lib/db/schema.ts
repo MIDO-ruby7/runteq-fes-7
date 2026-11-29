@@ -116,6 +116,16 @@ export const loginAllowlist = sqliteTable("login_allowlist", {
   createdAt: integer("created_at").notNull(),
 });
 
+export const stamps = sqliteTable("stamps", {
+  id: text("id").primaryKey(),
+  label: text("label").notNull(),
+  path: text("path").notNull(),
+  mime: text("mime").notNull(),
+  sortOrder: integer("sort_order").notNull(),
+  hidden: integer("hidden").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+});
+
 export const reactions = sqliteTable("reactions", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),

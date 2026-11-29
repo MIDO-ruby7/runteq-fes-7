@@ -31,7 +31,7 @@ R2_SECRET_ACCESS_KEY
 R2_BUCKET=runteq-fes-media
 ```
 
-Wrangler の `r2_buckets` は Worker の `MEDIA` バインディング用。Node 側の `objectStore()` は同じバケットへ S3 API（SigV4、リージョン `auto`）で読み書きする。ffmpeg の書き出しそのものは、いまはローカルの `data/media` に置く。
+Wrangler の `r2_buckets` は Worker の `MEDIA` バインディング用。Node 側の `objectStore()` は同じバケットへ S3 API（SigV4、リージョン `auto`）で読み書きする。運営が追加したスタンプ画像もこのバケットの `stamps/` に置く。バインディングは増やさない。ffmpeg の書き出しそのものは、いまはローカルの `data/media` に置く。開発中のスタンプも `data/media/stamps` です。
 
 ## 3. 画面と API
 

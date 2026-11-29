@@ -1,11 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Hono } from "hono";
 import { isAdminLogin, isDevLoginEnabled, isGithubOAuthConfigured, isProduction } from "../../src/lib/config";
 import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
-import { videoJobs } from "../../src/lib/db/schema";
+import { stamps, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
-import { HEART_STAMP, isStamp } from "../../src/lib/stamps";
+import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
+import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSrc, visibleStampIds } from "../../src/lib/stamp-catalog";
+import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/stamp-files";
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
@@ -230,14 +234,18 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
     const body = (await c.req.json()) as { targetType?: "entry" | "comment"; targetId?: string; stamp?: string };
-    if (!body.targetId || !body.stamp || (body.targetType !== "entry" && body.targetType !== "comment") || !isStamp(body.stamp)) {
+    const database = await db();
+    const visible = await visibleStampIds(database);
+    const allow = (stamp: string) => (EMOJI_STAMPS as readonly string[]).includes(stamp) || visible.has(stamp);
+    if (!body.targetId || !body.stamp || (body.targetType !== "entry" && body.targetType !== "comment") || !allow(body.stamp)) {
       return c.json({ error: "スタンプを確認してください。" }, 400);
     }
-    const result = await toggleReaction(await db(), {
+    const result = await toggleReaction(database, {
       userId: user.id,
       targetType: body.targetType,
       targetId: body.targetId,
       stamp: body.stamp,
+      allow,
     });
     if (!result.ok) return c.json({ error: "スタンプを確認してください。" }, 400);
     return c.json({ ok: true, added: result.added });
@@ -352,6 +360,111 @@ export function createApp() {
     } else if (body.event === "hide") {
       await database.update(videoJobs).set({ approved: 0, status: "hidden", updatedAt: Date.now() }).where(eq(videoJobs.id, id));
     }
+    return c.json({ ok: true });
+  });
+
+  app.get("/api/stamps", async (c) => {
+    const database = await db();
+    await ensureStampCatalog(database);
+    const rows = await listStampRows(database);
+    return c.json({
+      stamps: rows.map((row) => ({
+        id: row.id,
+        label: row.label,
+        src: stampPublicSrc(row),
+        mime: row.mime,
+        hidden: row.hidden === 1,
+        sortOrder: row.sortOrder,
+      })),
+    });
+  });
+
+  app.get("/api/stamps/:id/image", async (c) => {
+    const database = await db();
+    const rows = await database.select().from(stamps).where(eq(stamps.id, c.req.param("id"))).limit(1);
+    const row = rows[0];
+    if (!row) return c.notFound();
+    if (row.path.startsWith("/stamps/")) {
+      const name = row.path.slice("/stamps/".length);
+      if (!/^[\w.-]+$/.test(name)) return c.notFound();
+      const file = path.join(process.cwd(), "public", "stamps", name);
+      if (!fs.existsSync(file)) return c.notFound();
+      return c.body(new Uint8Array(fs.readFileSync(file)), 200, { "Content-Type": row.mime, "Cache-Control": "public, max-age=3600" });
+    }
+    const stored = await objectStore().get(row.path);
+    if (!stored) return c.notFound();
+    return c.body(new Uint8Array(stored.body), 200, { "Content-Type": row.mime, "Cache-Control": "public, max-age=3600" });
+  });
+
+  app.post("/api/ops/stamps", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const form = await c.req.formData();
+    const label = String(form.get("label") ?? "").trim();
+    const file = form.get("file");
+    if (label.length < 1 || label.length > 24) return c.json({ error: "表示名は1〜24字です。" }, 400);
+    if (!(file instanceof File)) return c.json({ error: "画像がありません。" }, 400);
+    const inspected = inspectStampUpload(Buffer.from(await file.arrayBuffer()));
+    if (!inspected.ok) return c.json({ error: inspected.error }, 400);
+    const database = await db();
+    const id = `s_${crypto.randomUUID().slice(0, 8)}`;
+    const key = `stamps/${id}.${inspected.file.ext}`;
+    await objectStore().put(key, inspected.file.bytes, inspected.file.mime);
+    const rows = await listStampRows(database);
+    const sortOrder = rows.reduce((max, row) => Math.max(max, row.sortOrder), -1) + 1;
+    await database.insert(stamps).values({
+      id,
+      label,
+      path: key,
+      mime: inspected.file.mime,
+      sortOrder,
+      hidden: 0,
+      createdAt: Date.now(),
+    });
+    return c.json({ id, label, src: `/api/stamps/${id}/image` });
+  });
+
+  app.post("/api/ops/stamps/reorder", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { ids?: string[] };
+    const database = await db();
+    const rows = await listStampRows(database);
+    const next = reorderIds(rows.map((row) => row.id), body.ids ?? []);
+    if (!next) return c.json({ error: "並びを確認してください。" }, 400);
+    for (const [index, id] of next.entries()) {
+      await database.update(stamps).set({ sortOrder: index }).where(eq(stamps.id, id));
+    }
+    return c.json({ ok: true });
+  });
+
+  app.post("/api/ops/stamps/:id", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { event?: string; label?: string };
+    const database = await db();
+    const id = c.req.param("id");
+    if (body.event === "hide" || body.event === "show") {
+      await database.update(stamps).set({ hidden: body.event === "hide" ? 1 : 0 }).where(eq(stamps.id, id));
+      return c.json({ ok: true });
+    }
+    if (body.event === "rename") {
+      const label = (body.label ?? "").trim();
+      if (label.length < 1 || label.length > 24) return c.json({ error: "表示名は1〜24字です。" }, 400);
+      await database.update(stamps).set({ label }).where(eq(stamps.id, id));
+      return c.json({ ok: true });
+    }
+    return c.json({ error: "操作を確認してください。" }, 400);
+  });
+
+  app.delete("/api/ops/stamps/:id", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const database = await db();
+    const id = c.req.param("id");
+    const count = await reactionCountForStamp(database, id);
+    if (!canDeleteStamp(count)) return c.json({ error: "反応が残っているので消せません。非表示にしてください。" }, 409);
+    await database.delete(stamps).where(eq(stamps.id, id));
     return c.json({ ok: true });
   });
 

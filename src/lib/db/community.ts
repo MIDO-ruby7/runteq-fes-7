@@ -234,7 +234,13 @@ export async function moderateComment(database: FestivalDb, id: string, action: 
 
 export async function toggleReaction(
   database: FestivalDb,
-  input: { userId: string; targetType: "entry" | "comment"; targetId: string; stamp: string },
+  input: {
+    userId: string;
+    targetType: "entry" | "comment";
+    targetId: string;
+    stamp: string;
+    allow?: (value: string) => boolean;
+  },
 ) {
   const mine = await database
     .select({ stamp: reactions.stamp })
@@ -246,10 +252,7 @@ export async function toggleReaction(
         eq(reactions.targetId, input.targetId),
       ),
     );
-  const decision = toggleStamp(
-    mine.map((row) => row.stamp),
-    input.stamp,
-  );
+  const decision = toggleStamp(mine.map((row) => row.stamp), input.stamp, input.allow);
   if (!decision.ok) return decision;
   if (decision.added) {
     await database.insert(reactions).values({

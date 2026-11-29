@@ -24,6 +24,7 @@ export const FESTIVAL_STAMPS = [
   { id: "kami", label: "神", src: "/stamps/kami.gif" },
   { id: "party-parrot", label: "パーティーパロット", src: "/stamps/party-parrot.gif" },
   { id: "sake", label: "酒", src: "/stamps/sake.png" },
+  { id: "bijuyoi", label: "ビジュ良", src: "/stamps/bijuyoi.gif" },
 ] as const;
 
 export type FestivalStamp = (typeof FESTIVAL_STAMPS)[number];
@@ -50,8 +51,9 @@ export function isStamp(value: string): boolean {
 export function toggleStamp(
   owned: string[],
   stamp: string,
+  allow: (value: string) => boolean = isStamp,
 ): { ok: true; owned: string[]; added: boolean } | { ok: false; reason: "unknown" } {
-  if (!isStamp(stamp)) return { ok: false, reason: "unknown" };
+  if (!allow(stamp)) return { ok: false, reason: "unknown" };
   if (owned.includes(stamp)) {
     return { ok: true, owned: owned.filter((item) => item !== stamp), added: false };
   }

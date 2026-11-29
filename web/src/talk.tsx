@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { createContext, FormEvent, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
 import { api, type SessionUser } from "./api";
@@ -40,8 +40,35 @@ export function useSession() {
   return { user, ready };
 }
 
+export type CatalogStamp = { id: string; label: string; src: string; hidden: boolean };
+
+const StampCatalogContext = createContext<CatalogStamp[]>([]);
+
+export function StampCatalogProvider({ children }: { children: ReactNode }) {
+  const [stamps, setStamps] = useState<CatalogStamp[]>([]);
+  useEffect(() => {
+    api<{ stamps: CatalogStamp[] }>("/api/stamps").then((data) => setStamps(data.stamps)).catch(() => setStamps([]));
+  }, []);
+  return <StampCatalogContext.Provider value={stamps}>{children}</StampCatalogContext.Provider>;
+}
+
+export function useStampCatalog() {
+  return useContext(StampCatalogContext);
+}
+
+function useStamp(id: string): { label: string; src: string } | undefined {
+  const catalog = useStampCatalog();
+  return catalog.find((stamp) => stamp.id === id) ?? stampById(id);
+}
+
+export function usePickerStamps() {
+  const catalog = useStampCatalog();
+  if (catalog.length === 0) return FESTIVAL_STAMPS.map((stamp) => ({ id: stamp.id, label: stamp.label, src: stamp.src }));
+  return catalog.filter((stamp) => !stamp.hidden);
+}
+
 export function StampArt({ id, size }: { id: string; size: number }) {
-  const stamp = stampById(id);
+  const stamp = useStamp(id);
   const [still, setStill] = useState<string | null>(null);
   const animated = Boolean(stamp?.src.endsWith(".gif"));
   useEffect(() => {
@@ -131,9 +158,10 @@ export function StampPicker({
     }
   }
 
+  const pickerStamps = usePickerStamps();
   return (
     <div className="stamp-picker" role="group" aria-label="スタンプ">
-      {FESTIVAL_STAMPS.map((stamp) => {
+      {pickerStamps.map((stamp) => {
         const count = localCounts.find((item) => item.stamp === stamp.id)?.count ?? 0;
         const on = localMine.includes(stamp.id);
         return (
@@ -230,8 +258,10 @@ function CommentRow({
   const [mine, setMine] = useState(comment.mine);
   const [stamps, setStamps] = useState(comment.stamps);
   const [picker, setPicker] = useState(false);
+  const pickerStamps = usePickerStamps();
   const navigate = useNavigate();
   const liked = mine.includes(HEART_STAMP);
+  const catalog = useStampCatalog();
 
   async function react(stamp: string) {
     if (!user) {
@@ -270,7 +300,7 @@ function CommentRow({
             </button>
           ) : null}
           {stamps.map((item) => (
-            <button key={item.stamp} type="button" className={mine.includes(item.stamp) ? "on" : undefined} title={stampById(item.stamp)?.label ?? item.stamp} onClick={() => react(item.stamp)}>
+            <button key={item.stamp} type="button" className={mine.includes(item.stamp) ? "on" : undefined} title={catalog.find((stamp) => stamp.id === item.stamp)?.label ?? stampById(item.stamp)?.label ?? item.stamp} onClick={() => react(item.stamp)}>
               <StampArt id={item.stamp} size={28} />
               <span>{item.count}</span>
             </button>
@@ -282,7 +312,7 @@ function CommentRow({
         </div>
         {picker ? (
           <div className="talk-mini-picker">
-            {FESTIVAL_STAMPS.map((stamp) => (
+            {pickerStamps.map((stamp) => (
               <button key={stamp.id} type="button" title={stamp.label} onClick={() => react(stamp.id)}>
                 <StampArt id={stamp.id} size={36} />
               </button>

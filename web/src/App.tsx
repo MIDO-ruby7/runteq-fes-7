@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { api, type SessionUser, type Shot } from "./api";
-import { CommentSection, StampArt, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
+import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
 
 const tones: Record<string, string> = {
   red: "inline-flex h-12 items-center rounded-sm bg-[#b11b3d] px-6 text-sm font-medium text-white",
@@ -430,6 +430,7 @@ function OpsVideos() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="paper-sign">紹介動画</h1>
+      <p className="mt-3 text-sm"><Link to="/ops/stamps">スタンプを編集する</Link></p>
       <p className="mt-3 text-sm">承認するまで作品ページには出ません。ナレーションは VOICEVOX:ずんだもん。立ち絵はありません。</p>
       {jobs.map((job) => (
         <article key={job.id} className="mt-6 border-t border-[#e6e6e6] py-4">
@@ -442,8 +443,67 @@ function OpsVideos() {
   );
 }
 
+function OpsStamps() {
+  const [rows, setRows] = useState<{ id: string; label: string; src: string; hidden: boolean }[]>([]);
+  const [label, setLabel] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState("");
+  function load() {
+    api<{ stamps: typeof rows }>("/api/stamps").then((data) => setRows(data.stamps)).catch(() => setRows([]));
+  }
+  useEffect(load, []);
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (!file) return;
+    const body = new FormData();
+    body.set("label", label);
+    body.set("file", file);
+    try {
+      await api("/api/ops/stamps", { method: "POST", body });
+      setLabel("");
+      setFile(null);
+      setError("");
+      load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "追加できませんでした。");
+    }
+  }
+  async function move(index: number, direction: -1 | 1) {
+    const next = [...rows];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setRows(next);
+    await api("/api/ops/stamps/reorder", { method: "POST", body: JSON.stringify({ ids: next.map((row) => row.id) }) });
+  }
+  return (
+    <div className="mx-auto max-w-3xl px-6 py-16">
+      <h1 className="paper-sign">スタンプ</h1>
+      <p className="mt-3 text-sm"><Link to="/ops">紹介動画へ</Link></p>
+      <form className="mt-6 grid gap-3" onSubmit={add}>
+        <input className="h-11 border border-[#e6e6e6] px-2" placeholder="表示名" value={label} onChange={(event) => setLabel(event.target.value)} required />
+        <input aria-label="スタンプ画像" type="file" accept="image/png,image/gif,image/webp,image/svg+xml" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+        <button className={tones.red} type="submit">スタンプを追加</button>
+      </form>
+      <ul className="mt-8 grid gap-3">
+        {rows.map((row, index) => (
+          <li key={row.id} className="flex flex-wrap items-center gap-3 border-t border-[#eee] py-3">
+            <img src={row.src} alt={row.label} title={row.label} width={48} height={48} />
+            <input className="h-10 border border-[#e6e6e6] px-2" defaultValue={row.label} aria-label={`${row.label}の表示名`} onBlur={(event) => { if (event.target.value !== row.label) api(`/api/ops/stamps/${row.id}`, { method: "POST", body: JSON.stringify({ event: "rename", label: event.target.value }) }).then(load); }} />
+            <button type="button" className="text-sm underline" onClick={() => move(index, -1)}>上へ</button>
+            <button type="button" className="text-sm underline" onClick={() => move(index, 1)}>下へ</button>
+            <button type="button" className="text-sm underline" onClick={() => api(`/api/ops/stamps/${row.id}`, { method: "POST", body: JSON.stringify({ event: row.hidden ? "show" : "hide" }) }).then(load)}>{row.hidden ? "表示する" : "隠す"}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function App() {
   return (
+    <StampCatalogProvider>
     <Shell>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -456,7 +516,9 @@ export function App() {
         <Route path="/me" element={<Me />} />
         <Route path="/ops" element={<OpsVideos />} />
         <Route path="/ops/videos" element={<OpsVideos />} />
+        <Route path="/ops/stamps" element={<OpsStamps />} />
       </Routes>
     </Shell>
+    </StampCatalogProvider>
   );
 }

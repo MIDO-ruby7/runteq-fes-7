@@ -48,9 +48,10 @@
 `public/stamps/paisen.png`（パイセン）  
 `public/stamps/kami.gif`（神。動くGIF）  
 `public/stamps/party-parrot.gif`（パーティーパロット。動くGIF）  
-`public/stamps/sake.png`（酒）
+`public/stamps/sake.png`（酒）  
+`public/stamps/bijuyoi.gif`（ビジュ良。動くGIF）
 
-価値観の文字スタンプ、LGTM の猫、ゴリラ、センス鬼、びっくり猫、パイセン、神、パーティーパロット、酒は、祭の運営から渡された画像です。動きを減らす設定では、GIFは最初のコマで止めます。
+価値観の文字スタンプ、LGTM の猫、ゴリラ、センス鬼、びっくり猫、パイセン、神、パーティーパロット、酒、ビジュ良は、祭の運営から渡された画像です。運営画面で後から足したスタンプも同じ置き場です。動きを減らす設定では、GIFは最初のコマで止めます。
 
 いらすとや、ICOOON MONO、Pixabay、Openverse では、手描きで平たい提灯や、文化祭の密集したコマ絵に合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。
 

@@ -49,5 +49,7 @@ describe("festival stamps", () => {
     expect(isStamp("gorilla")).toBe(true);
     expect(stampLabel("party-parrot")).toBe("パーティーパロット");
     expect(stampLabel("sake")).toBe("酒");
+    expect(stampLabel("bijuyoi")).toBe("ビジュ良");
+    expect(isStamp("bijuyoi")).toBe(true);
   });
 });
