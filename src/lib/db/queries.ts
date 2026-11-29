@@ -1,4 +1,5 @@
-import { and, asc, count, desc, eq, isNotNull, like, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { entryMatchesQuery } from "../list-search";
 import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import { loadVotingOpen } from "../settings";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
@@ -261,25 +262,16 @@ async function selectEntries(database: FestivalDb, filters: EntryFilters): Promi
     conditions.push(eq(entries.entryType, filters.entryType));
   }
   if (filters.category) conditions.push(eq(entries.category, filters.category));
-  const query = filters.q?.trim().replace(/[%_\\]/g, "") ?? "";
-  if (query) {
-    const term = `%${query}%`;
-    conditions.push(
-      or(
-        like(entries.name, term),
-        like(entries.description, term),
-        like(entries.techStack, term),
-        like(entries.category, term),
-      ),
-    );
-  }
   const order = filters.sort === "name" ? asc(entries.name) : desc(entries.createdAt);
-  return database
+  const rows = await database
     .select(entryColumns)
     .from(entries)
     .innerJoin(users, eq(entries.ownerId, users.id))
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(order);
+  const query = filters.q?.trim() ?? "";
+  if (!query) return rows;
+  return rows.filter((row) => entryMatchesQuery(row, query));
 }
 
 export async function listPublicEntries(database: FestivalDb, filters: EntryFilters): Promise<PublicEntry[]> {

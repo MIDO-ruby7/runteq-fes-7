@@ -9,6 +9,7 @@ import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
+import { matchesOwnReactions } from "../../src/lib/list-search";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
 import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSrc, visibleStampIds } from "../../src/lib/stamp-catalog";
 import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/stamp-files";
@@ -159,17 +160,22 @@ export function createApp() {
       entryType: c.req.query("type"),
       sort: c.req.query("sort"),
     });
-    const ids = entries.map((entry) => entry.id);
     const viewer = await userFrom(c);
-    const [counts, covers, galleries, mine, commentsByEntry] = await Promise.all([
+    const allIds = entries.map((entry) => entry.id);
+    const own = await reactionMine(database, viewer?.id ?? "", "entry", allIds);
+    const like = viewer ? c.req.query("like") === "1" : false;
+    const stamped = viewer ? c.req.query("stamped") === "1" : false;
+    const stamp = viewer ? (c.req.query("stamp")?.trim() ?? "") : "";
+    const visible = entries.filter((entry) => matchesOwnReactions(own.get(entry.id) ?? [], { like, stamped, stamp }));
+    const ids = visible.map((entry) => entry.id);
+    const [counts, covers, galleries, commentsByEntry] = await Promise.all([
       reactionCounts(database, "entry", ids),
       coverPaths(database, ids),
       galleryPaths(database, ids),
-      reactionMine(database, viewer?.id ?? "", "entry", ids),
       commentCounts(database, ids),
     ]);
     return c.json({
-      entries: entries.map((entry) => {
+      entries: visible.map((entry) => {
         const images = galleries.get(entry.id) ?? [];
         const imageUrl = covers.get(entry.id) ?? entry.imageUrl;
         return publicEntry({
@@ -177,7 +183,7 @@ export function createApp() {
           imageUrl,
           images: images.length > 0 ? images : imageUrl ? [imageUrl] : [],
           stamps: counts.get(entry.id) ?? [],
-          mine: mine.get(entry.id) ?? [],
+          mine: own.get(entry.id) ?? [],
           commentCount: commentsByEntry.get(entry.id) ?? 0,
         });
       }),

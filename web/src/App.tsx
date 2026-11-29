@@ -441,19 +441,93 @@ function DevBadge({ style }: { style?: string }) {
 function Apps() {
   const guide = useGuide();
   const { user } = useSession();
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const like = params.get("like") === "1";
+  const stamped = params.get("stamped") === "1";
+  const stamp = params.get("stamp") ?? "";
+  const [draft, setDraft] = useState(q);
+  const [stamps, setStamps] = useState<{ id: string; label: string; hidden?: boolean }[]>([]);
   const [entries, setEntries] = useState<EntryCard[] | null>(null);
+  const filtering = Boolean(q || (user && (like || stamped || stamp)));
+  useEffect(() => setDraft(q), [q]);
   useEffect(() => {
-    api<{ entries: EntryCard[] }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
-  }, []);
+    if (!user) return;
+    api<{ stamps: { id: string; label: string; hidden?: boolean }[] }>("/api/stamps")
+      .then((data) => setStamps(data.stamps.filter((item) => !item.hidden && item.id !== "❤️")))
+      .catch(() => setStamps([]));
+  }, [user]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = draft.trim();
+      if (next === q) return;
+      setParams((current) => {
+        const copy = new URLSearchParams(current);
+        if (next) copy.set("q", next);
+        else copy.delete("q");
+        return copy;
+      }, { replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [draft, q, setParams]);
+  useEffect(() => {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (user && like) query.set("like", "1");
+    if (user && stamped) query.set("stamped", "1");
+    if (user && stamp) query.set("stamp", stamp);
+    const suffix = query.toString();
+    setEntries(null);
+    api<{ entries: EntryCard[] }>(`/api/entries${suffix ? `?${suffix}` : ""}`)
+      .then((data) => setEntries(data.entries))
+      .catch(() => setEntries([]));
+  }, [q, like, stamped, stamp, user]);
+  function setFlag(key: "like" | "stamped", on: boolean) {
+    setParams((current) => {
+      const copy = new URLSearchParams(current);
+      if (on) copy.set(key, "1");
+      else copy.delete(key);
+      return copy;
+    }, { replace: true });
+  }
+  function setStamp(value: string) {
+    setParams((current) => {
+      const copy = new URLSearchParams(current);
+      if (value) copy.set("stamp", value);
+      else copy.delete("stamp");
+      return copy;
+    }, { replace: true });
+  }
   return (
     <div className="page page-feed">
       <h1 className="paper-sign">作品一覧</h1>
-      {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
+      <form className="list-tools" role="search" onSubmit={(event) => event.preventDefault()}>
+        <label className="list-search">
+          <span className="sr-only">キーワード</span>
+          <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="アプリ名、読みがな、説明、作者" />
+        </label>
+        {user ? (
+          <div className="list-checks">
+            <label className="choice"><input type="checkbox" checked={like} onChange={(event) => setFlag("like", event.target.checked)} />自分がいいねした作品</label>
+            <label className="choice"><input type="checkbox" checked={stamped} onChange={(event) => setFlag("stamped", event.target.checked)} />自分がスタンプを押した作品</label>
+            <label className="list-stamp">スタンプ
+              <select value={stamp} onChange={(event) => setStamp(event.target.value)}>
+                <option value="">指定しない</option>
+                {stamps.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
+          </div>
+        ) : null}
+        {filtering ? <button className="list-clear" type="button" onClick={() => { setDraft(""); setParams({}, { replace: true }); }}>条件をクリア</button> : null}
+      </form>
+      {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 && !filtering ? (
         <div>
           <p className="update-note">{guide.emptyNotice}</p>
           <GuideSections guide={guide} />
           <p className="empty-state">まだ応募されたアプリはありません。</p>
         </div>
+      ) : entries.length === 0 ? (
+        <p className="empty-state">条件に合う作品はありません。</p>
       ) : (
         <>
           <p className="update-note">{guide.entryNotice}</p>
