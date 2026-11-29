@@ -14,6 +14,7 @@ export const settingKeys = {
   explainerVideo: "explainer_video",
   explainerPoster: "explainer_poster",
   explainerAbout: "explainer_about",
+  explainerYoutube: "explainer_youtube",
   votingOpen: "voting_open",
 } as const;
 
@@ -50,12 +51,13 @@ export function explainerAbout(stored: string | undefined): string {
   return text || DEFAULT_EXPLAINER_ABOUT;
 }
 
-export async function loadExplainer(database: FestivalDb): Promise<{ video: string; poster: string; about: string }> {
+export async function loadExplainer(database: FestivalDb): Promise<{ video: string; poster: string; about: string; youtube: string }> {
   const map = await readAll(database);
   return {
     video: map.get(settingKeys.explainerVideo) ?? "",
     poster: map.get(settingKeys.explainerPoster) ?? "",
     about: explainerAbout(map.get(settingKeys.explainerAbout)),
+    youtube: map.get(settingKeys.explainerYoutube) ?? "",
   };
 }
 

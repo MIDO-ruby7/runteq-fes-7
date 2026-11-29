@@ -1,0 +1,37 @@
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** watch, youtu.be, and shorts URLs. Anything else, including embed links, is rejected. */
+export function youtubeIdFromUrl(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (url.username || url.password) return null;
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  if (host === "youtu.be") {
+    const [id, extra] = url.pathname.split("/").filter(Boolean);
+    if (extra || !id || !VIDEO_ID.test(id)) return null;
+    return id;
+  }
+  if (host !== "youtube.com" && host !== "m.youtube.com") return null;
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts[0] === "watch") {
+    const id = url.searchParams.get("v") ?? "";
+    return VIDEO_ID.test(id) ? id : null;
+  }
+  if (parts[0] === "shorts" && parts.length === 2 && VIDEO_ID.test(parts[1] ?? "")) return parts[1];
+  return null;
+}
+
+export function youtubePoster(id: string): string {
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
+
+export function youtubeEmbedSrc(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+}

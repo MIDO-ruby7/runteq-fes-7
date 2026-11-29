@@ -23,13 +23,30 @@ export default {
   async fetch(request: Request, env: WorkerEnv) {
     applyEnv(env);
     const url = new URL(request.url);
+    if (/^\/videos\/explainer-[a-f0-9]{12}\.mp4$/.test(url.pathname) && env.ASSETS) {
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("Accept-Ranges", "bytes");
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
     if (url.pathname.startsWith("/api/media/videos") && isVideoBucket(env.MEDIA)) {
       const key = videoKeyFromPath(url.pathname);
       if (!key) return new Response(null, { status: 404 });
       return serveRangedVideo(request, env.MEDIA, key);
     }
     if (url.pathname.startsWith("/api/")) return app.fetch(request);
-    if (env.ASSETS) return env.ASSETS.fetch(request);
+    if (env.ASSETS) {
+      const asset = await env.ASSETS.fetch(request);
+      const type = asset.headers.get("content-type") ?? "";
+      if (!type.includes("text/html")) return asset;
+      const headers = new Headers(asset.headers);
+      headers.set(
+        "Content-Security-Policy",
+        "frame-src https://www.youtube-nocookie.com; img-src 'self' data: blob: https://i.ytimg.com https://avatars.githubusercontent.com",
+      );
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
     return new Response("not found", { status: 404 });
   },
   async scheduled(_event: unknown, env: WorkerEnv) {

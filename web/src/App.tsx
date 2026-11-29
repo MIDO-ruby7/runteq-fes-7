@@ -7,6 +7,7 @@ import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
+import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -55,7 +56,7 @@ type Guide = {
   emptyNotice: string;
   entryNotice: string;
   about: string;
-  explainer: { src: string | null; poster: string };
+  explainer: { src: string | null; poster: string; youtubeId: string | null };
 };
 
 const guideFallback: Guide = {
@@ -65,7 +66,7 @@ const guideFallback: Guide = {
   emptyNotice: emptyListNotice(),
   entryNotice: listUpdateNotice(),
   about: DEFAULT_EXPLAINER_ABOUT,
-  explainer: { src: null, poster: "/illust/explainer-poster.webp" },
+  explainer: { src: null, poster: "/illust/explainer-poster.webp", youtubeId: null },
 };
 
 function useGuide() {
@@ -109,16 +110,9 @@ function GuideSections({ guide }: { guide: Guide }) {
 }
 
 function Explainer({ guide }: { guide: Guide }) {
-  const { src, poster } = guide.explainer;
   return (
     <figure className="explainer">
-      {src ? (
-        <video controls playsInline preload="metadata" poster={poster} src={src} width={1280} height={720} />
-      ) : (
-        <div className="explainer-empty">
-          <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
-        </div>
-      )}
+      <ExplainerStage guide={guide} frame="explainer" />
       <figcaption>第7回 RUNTEQ祭の紹介</figcaption>
     </figure>
   );
@@ -181,17 +175,45 @@ function useReveal<T extends HTMLElement>() {
   return ref;
 }
 
+function ExplainerStage({ guide, frame }: { guide: Guide; frame: "story" | "explainer" }) {
+  const { src, poster, youtubeId } = guide.explainer;
+  const [playing, setPlaying] = useState(false);
+  if (youtubeId && playing) {
+    return (
+      <iframe
+        className={frame === "story" ? "story-video-frame" : "explainer-frame"}
+        src={youtubeEmbedSrc(youtubeId)}
+        title="第7回 RUNTEQ祭の紹介"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        width={1280}
+        height={720}
+      />
+    );
+  }
+  if (youtubeId) {
+    return (
+      <button type="button" className={frame === "story" ? "story-video-facade" : "explainer-facade"} onClick={() => setPlaying(true)}>
+        <img src={poster} alt="" width={1280} height={720} />
+        <span className="video-play" aria-hidden="true" />
+        <span className="video-play-label">紹介動画を再生</span>
+      </button>
+    );
+  }
+  if (src) {
+    return <video controls playsInline preload="metadata" poster={poster} src={src} width={1280} height={720} />;
+  }
+  return (
+    <div className={frame === "story" ? "story-video-empty" : "explainer-empty"}>
+      <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
+    </div>
+  );
+}
+
 function StoryVideo({ guide }: { guide: Guide }) {
-  const { src, poster } = guide.explainer;
   return (
     <figure className="story-video">
-      {src ? (
-        <video controls playsInline preload="metadata" poster={poster} src={src} width={1280} height={720} />
-      ) : (
-        <div className="story-video-empty">
-          <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
-        </div>
-      )}
+      <ExplainerStage guide={guide} frame="story" />
       <figcaption>第7回 RUNTEQ祭の紹介</figcaption>
     </figure>
   );
@@ -1296,14 +1318,16 @@ function OpsContacts() {
 
 function ExplainerForm() {
   const [video, setVideo] = useState("");
+  const [youtube, setYoutube] = useState("");
   const [poster, setPoster] = useState("");
   const [about, setAbout] = useState(DEFAULT_EXPLAINER_ABOUT);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    api<{ video: string; poster: string; about: string }>("/api/ops/explainer")
+    api<{ video: string; poster: string; about: string; youtube?: string }>("/api/ops/explainer")
       .then((data) => {
         setVideo(data.video);
+        setYoutube(data.youtube ?? "");
         setPoster(data.poster);
         if (data.about.trim()) setAbout(data.about);
       })
@@ -1312,7 +1336,7 @@ function ExplainerForm() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster, about }) });
+      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster, about, youtube }) });
       setSaved("保存しました。");
       setError("");
     } catch (reason) {
@@ -1324,7 +1348,10 @@ function ExplainerForm() {
     <form className="soft-card grid gap-2" onSubmit={submit}>
       <p className="font-bold">トップと一覧の紹介動画</p>
       <p className="text-sm">URL（http または https）か、R2 に置いたオブジェクトのキー。空にするとポスターだけになります。</p>
-      <label className="text-sm">動画
+      <label className="text-sm">YouTubeのURL
+        <input className="line-input mt-1 h-11 w-full" value={youtube} onChange={(event) => setYoutube(event.target.value)} placeholder="https://www.youtube.com/watch?v=… または youtu.be、shorts" />
+      </label>
+      <label className="text-sm">ファイルの動画（YouTubeが空のとき）
         <input className="line-input mt-1 h-11 w-full" value={video} onChange={(event) => setVideo(event.target.value)} placeholder="https://… または videos/fes.mp4" />
       </label>
       <label className="text-sm">ポスター
