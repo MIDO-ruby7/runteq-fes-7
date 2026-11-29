@@ -48,7 +48,7 @@ async function pump() {
       repoUrl: entry.repoUrl,
     });
     await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, job.id));
-    const audioParts = await synthesizeZunda(script.narration);
+    const audioParts = await synthesizeZunda(script.readings);
     const shots = await listShots(database, entry.id);
     const images = shots
       .map((shot) => resolveShotFile(shot.path))

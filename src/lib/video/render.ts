@@ -123,17 +123,21 @@ function festivalLook(extra: string): string {
   ].filter(Boolean).join(",");
 }
 
-function textFilters(headline: string, sub: string, foot: string, top: boolean): string {
+function textFilters(headline: string, sub: string, foot: string, place: "hero" | "end" | "banner"): string {
   const font = fontArg();
-  const lines = breakJapanese(sub, top ? 22 : 18);
+  const lines = breakJapanese(sub, 18);
+  const headlineY = place === "hero" ? "(h-text_h)/2-80+28*exp(-4*t)" : place === "end" ? "(h/2)-150" : "78+36*exp(-3*t)";
+  const headlineSize = place === "hero" ? "100+40*(1-exp(-5*t))" : place === "end" ? "96" : "88";
+  const subY = place === "hero" ? "(h/2)+70" : place === "end" ? "(h/2)+10" : "188";
+  const subY2 = place === "hero" ? "(h/2)+128" : place === "end" ? "(h/2)+64" : "234";
   const draws = [
     `drawtext=${font}text='RUNTEQ祭':fontsize=28:fontcolor=0xF2C14E:x=80:y=36`,
     headline
-      ? `drawtext=${font}text='${escapeDrawtext(headline)}':fontsize=88:fontcolor=white:borderw=2:bordercolor=0x2A1020:x=(w-text_w)/2:y='${top ? "96+48*exp(-3*t)" : "78+36*exp(-3*t)"}'`
+      ? `drawtext=${font}text='${escapeDrawtext(headline)}':fontsize='${headlineSize}':fontcolor=white:borderw=3:bordercolor=0x2A1020:x=(w-text_w)/2:y='${headlineY}'`
       : "",
-    lines[0] ? `drawtext=${font}text='${escapeDrawtext(lines[0])}':fontsize=36:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${top ? 250 : 188}` : "",
-    lines[1] ? `drawtext=${font}text='${escapeDrawtext(lines[1])}':fontsize=36:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${top ? 302 : 234}` : "",
-    foot ? `drawtext=${font}text='${escapeDrawtext(foot)}':fontsize=32:fontcolor=white:x=(w-text_w)/2:y=${top ? 390 : 980}` : "",
+    lines[0] ? `drawtext=${font}text='${escapeDrawtext(lines[0])}':fontsize=${place === "banner" ? 36 : 42}:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${subY}` : "",
+    lines[1] ? `drawtext=${font}text='${escapeDrawtext(lines[1])}':fontsize=${place === "banner" ? 36 : 42}:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${subY2}` : "",
+    foot ? `drawtext=${font}text='${escapeDrawtext(foot)}':fontsize=32:fontcolor=white:x=(w-text_w)/2:y=(h/2)+130` : "",
     foot ? `drawtext=${font}text='BGM Carefree / Kevin MacLeod':fontsize=24:fontcolor=white@0.85:x=(w-text_w)/2:y=h-72` : "",
   ];
   return draws.filter(Boolean).join(",");
@@ -155,9 +159,14 @@ function probeSize(image: string): Promise<{ width: number; height: number }> {
   });
 }
 
-async function festivalCard(file: string, headline: string, sub: string, foot: string, seconds: number) {
-  const plate = festivalLook(textFilters(headline, sub, foot, true));
-  await run("ffmpeg", ["-y", ...festivalBase(seconds), "-vf", plate, "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", file]);
+async function festivalCard(file: string, headline: string, sub: string, foot: string, seconds: number, backdrop: string | null) {
+  const words = textFilters(headline, sub, foot, foot ? "end" : "hero");
+  if (backdrop && fs.existsSync(backdrop)) {
+    const plate = `[0:v]scale=320:180,scale=1920:1080:flags=bilinear,eq=brightness=-0.35:saturation=0.85,drawbox=x=0:y=0:w=34:h=ih:color=0xF2C14E:t=fill,drawbox=x=iw-34:y=0:w=34:h=ih:color=0xB11B3D:t=fill,${words}`;
+    await run("ffmpeg", ["-y", "-loop", "1", "-i", backdrop, "-t", seconds.toFixed(3), "-filter_complex", plate, "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", file]);
+    return;
+  }
+  await run("ffmpeg", ["-y", ...festivalBase(seconds), "-vf", festivalLook(words), "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", file]);
 }
 
 async function deviceShot(
@@ -177,14 +186,14 @@ async function deviceShot(
   const evenW = source.width - (source.width % 2);
   const evenH = source.height - (source.height % 2);
   const font = fontArg();
-  const calloutBox = focus === "right" ? "x=760:y=200:w=460:h=170" : focus === "left" ? "x=90:y=200:w=520:h=100" : "x=430:y=170:w=430:h=210";
-  const calloutTextY = focus === "left" ? 228 : focus === "right" ? 255 : 245;
-  const calloutTextX = focus === "right" ? "x=790" : focus === "left" ? "x=120" : "x=470";
+  const ring = focus === "right" ? "x=730:y=175:w=500:h=270" : focus === "left" ? "x=100:y=198:w=1060:h=108" : "x=430:y=200:w=430:h=320";
+  const label = focus === "right" ? "x=730:y=128:w=280:h=42" : focus === "left" ? "x=100:y=148:w=280:h=42" : "x=430:y=150:w=280:h=42";
+  const labelText = focus === "right" ? "x=748:y=136" : focus === "left" ? "x=118:y=156" : "x=448:y=158";
   const calloutDraw = callout
-    ? `,drawbox=${calloutBox}:color=0xF2C14E@0.94:t=fill,drawtext=${font}text='${escapeDrawtext(callout)}':fontsize=34:fontcolor=0x2A1020:borderw=0:${calloutTextX}:y=${calloutTextY}`
+    ? `,drawbox=${ring}:color=0xF2C14E:t=8,drawbox=${label}:color=0xF2C14E:t=fill,drawtext=${font}text='${escapeDrawtext(callout)}':fontsize=28:fontcolor=0x2A1020:${labelText}`
     : "";
   const picture = `scale=${evenW}:${evenH}:flags=lanczos,zoompan=z='1+0.07*on/${frames}':x='(iw-iw/zoom)*${focusX}':y='(ih-ih/zoom)*0.42':d=${frames}:s=${slotW}x${slotH}:fps=25,pad=1288:748:24:24:color=0x2A2118${calloutDraw}`;
-  const plate = `[1:v]${festivalLook("")}[bg];[0:v]${picture}[shot];[bg][shot]overlay=x=(W-w)/2:y=300:shortest=1,${textFilters(headline, sub, "", false)}`;
+  const plate = `[1:v]${festivalLook("")}[bg];[0:v]${picture}[shot];[bg][shot]overlay=x=(W-w)/2:y=300:shortest=1,${textFilters(headline, sub, "", "banner")}`;
   await run("ffmpeg", [
     "-y",
     "-loop",
@@ -334,10 +343,11 @@ export const ffmpegRenderer: IntroRenderer = {
     }
     const parts = scenes.map((scene, index) => ({ ...scene, file: path.join(dir, `${index + 1}.mp4`) }));
     for (const part of parts) {
+      const backdrop = (story.images ?? []).find((image) => fs.existsSync(image)) ?? null;
       if (part.image && fs.existsSync(part.image)) {
         await deviceShot(part.file, part.text, part.sub, part.callout, part.focus, part.seconds, part.image);
       } else {
-        await festivalCard(part.file, part.text, part.sub, part.foot, part.seconds);
+        await festivalCard(part.file, part.text, part.sub, part.foot, part.seconds, part.foot ? null : backdrop);
       }
     }
     const picture = path.join(dir, "picture.mp4");

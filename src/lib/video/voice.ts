@@ -1,3 +1,5 @@
+import { READING_DICTIONARY, toReading } from "./reading";
+
 export class VoiceUnavailableError extends Error {
   constructor(message: string) {
     super(message);
@@ -51,11 +53,35 @@ async function synthesizeLine(base: string, speaker: string, text: string, fetch
   return wav;
 }
 
-/** One WAV per narration line. Throws when the engine is missing or down. */
+function toKatakana(value: string): string {
+  return value.replace(/[ぁ-ん]/g, (char) => String.fromCharCode(char.charCodeAt(0) + 0x60));
+}
+
+let dictionaryReady = false;
+
+async function registerDictionary(base: string, fetchImpl: typeof fetch): Promise<void> {
+  if (dictionaryReady || process.env.VOICEVOX_DICT === "off") return;
+  dictionaryReady = true;
+  for (const entry of READING_DICTIONARY) {
+    const url = new URL("user_dict_word", base);
+    url.searchParams.set("surface", entry.surface);
+    url.searchParams.set("pronunciation", toKatakana(entry.reading));
+    url.searchParams.set("accent_type", "0");
+    url.searchParams.set("word_type", "PROPER_NOUN");
+    try {
+      await fetchImpl(url, { method: "POST" });
+    } catch {
+      // The reading text is already kana. A missing user dictionary must not stop the video.
+    }
+  }
+}
+
+/** One WAV per narration line. Display spelling is rewritten to kana before synthesis. */
 export async function synthesizeZunda(lines: string[], fetchImpl: typeof fetch = fetch): Promise<Uint8Array[]> {
-  const spoken = lines.map((line) => line.trim()).filter(Boolean);
+  const spoken = lines.map((line) => toReading(line.trim())).filter(Boolean);
   if (spoken.length === 0) throw new VoiceUnavailableError("読み上げる台本がありません。");
   const base = engineBase();
+  await registerDictionary(base, fetchImpl);
   const speaker = process.env.VOICEVOX_SPEAKER || "3";
   const parts: Uint8Array[] = [];
   for (const line of spoken) {

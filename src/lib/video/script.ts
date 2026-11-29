@@ -1,3 +1,5 @@
+import { readingsFor, toReading } from "./reading";
+
 export const ZUNDA_CREDIT = "VOICEVOX:ずんだもん";
 
 export type IntroSlide = { headline: string; caption: string; callout: string; seconds: number };
@@ -9,6 +11,7 @@ export type IntroScript = {
   codeUsed: boolean;
   note: string;
   narration: string[];
+  readings: string[];
   slides: IntroSlide[];
 };
 
@@ -145,6 +148,7 @@ export async function buildIntroScript(
     codeUsed,
     note: codeUsed ? "公開リポジトリのREADMEとファイル名だけを読みました。コードは実行していません。" : repo.skipped,
     narration,
+    readings: readingsFor(narration),
     slides,
   };
   return polishNarration(script, fetchImpl);
@@ -163,7 +167,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
         messages: [
           {
             role: "user",
-            content: `祭の紹介を6行。各行は前の行と別の内容。応募文をそのまま繰り返さない。1行目は具体的な問い。2行目は具体的な困りごと。3から5行目は別々の機能。6行目は「RUNTEQ祭で投票してね」と「${ZUNDA_CREDIT}」。ずんだもんの口調。立ち絵は書かない。JSONだけ: {"narration":["","","","","",""]}\n${script.narration.join("\n")}`,
+            content: `祭の紹介を6行。各行は前の行と別の内容。応募文をそのまま繰り返さない。1行目は具体的な問い。2行目は具体的な困りごと。3から5行目は別々の機能。6行目のdisplayは「RUNTEQ祭で投票してね」と「${ZUNDA_CREDIT}」。ずんだもんの口調。立ち絵は書かない。displayは字幕用でRUNTEQ祭と書く。readingは読み上げ用で、RUNTEQ祭はランテックさい、GitHubはギットハブ、英単語はかなにする。JSONだけ: {"lines":[{"display":"","reading":""}]}\n${script.narration.join("\n")}`,
           },
         ],
       }),
@@ -173,16 +177,25 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
     const content = data.choices?.[0]?.message?.content ?? "";
     const match = content.match(/\{[\s\S]*\}/);
     if (!match) return script;
-    const parsed = JSON.parse(match[0]) as { narration?: unknown };
-    if (!Array.isArray(parsed.narration)) return script;
-    const narration = parsed.narration.map((line) => String(line).slice(0, 140)).filter(Boolean).slice(0, 6);
-    if (narration.length < 4) return script;
-    if (!narration.some((line) => line.includes("投票してね"))) narration.push("RUNTEQ祭で投票してね");
-    if (!narration.some((line) => line.includes(ZUNDA_CREDIT))) narration.push(`ナレーションは${ZUNDA_CREDIT}`);
+    const parsed = JSON.parse(match[0]) as { lines?: { display?: unknown; reading?: unknown }[]; narration?: unknown };
+    const pairs = Array.isArray(parsed.lines)
+      ? parsed.lines
+          .map((line) => ({ display: String(line.display ?? "").slice(0, 140), reading: String(line.reading ?? "") }))
+          .filter((line) => line.display)
+          .slice(0, 6)
+      : Array.isArray(parsed.narration)
+        ? parsed.narration.map((line) => ({ display: String(line).slice(0, 140), reading: "" })).filter((line) => line.display).slice(0, 6)
+        : [];
+    if (pairs.length < 4) return script;
+    if (!pairs.some((line) => line.display.includes("投票してね"))) pairs.push({ display: "RUNTEQ祭で投票してね", reading: "" });
+    if (!pairs.some((line) => line.display.includes(ZUNDA_CREDIT))) pairs.push({ display: `ナレーションは${ZUNDA_CREDIT}`, reading: "" });
+    const narration = pairs.map((line) => line.display);
+    const readings = pairs.map((line) => toReading(line.reading || line.display));
     const timed = assignSeconds(narration.length);
     return {
       ...script,
       narration,
+      readings,
       slides: narration.map((line, index) => slide([...line].slice(0, 8).join(""), line, index >= 2 && index < narration.length - 1 ? [...line].slice(0, 10).join("") : "", timed[index] ?? 5)),
       seconds: timed.reduce((sum, value) => sum + value, 0),
     };
