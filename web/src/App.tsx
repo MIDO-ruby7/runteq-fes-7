@@ -35,9 +35,6 @@ function Shell({ children }: { children: ReactNode }) {
         {user ? <span className="text-sm">{user.login || user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
       </header>
       <main className="site-main flex-1">{children}</main>
-      <footer className="site-footer">
-        <div className="mx-auto w-full max-w-5xl px-6 py-10 text-sm">第7回 RUNTEQ祭。在校生も卒業生も参加できます。</div>
-      </footer>
       <nav className="bottom-nav" aria-label="モバイル">
         {links.map(([href, label]) => (
           <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "on" : undefined)}>{label}</NavLink>
