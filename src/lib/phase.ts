@@ -99,8 +99,20 @@ export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalend
   return [
     { title: "応募", range: `${monthDay(calendar.applications.start)}–${monthDay(inclusiveEnd(calendar.applications))}` },
     { title: "投票", range: `${monthDay(calendar.voting.start)}–${monthDay(inclusiveEnd(calendar.voting))}` },
-    { title: "開催日", range: eventHoldLine(calendar) },
+    { title: "開催日", range: eventScheduleDay(calendar) },
   ];
+}
+
+function eventWeekday(calendar: FestivalCalendar): string {
+  return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "short" })
+    .format(calendar.event.start)
+    .replace("曜日", "");
+}
+
+/** Schedule rows only: 「開催日 2027/1/9（土）」. Sentences keep eventHoldLine. */
+export function eventScheduleDay(calendar: FestivalCalendar = festivalCalendar): string {
+  const parts = tokyoParts(calendar.event.start);
+  return `${parts.year}/${parts.month}/${parts.day}（${eventWeekday(calendar)}）`;
 }
 
 /**
@@ -109,10 +121,7 @@ export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalend
  */
 export function eventHoldLine(calendar: FestivalCalendar = festivalCalendar): string {
   const parts = tokyoParts(calendar.event.start);
-  const weekday = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "short" })
-    .format(calendar.event.start)
-    .replace("曜日", "");
-  return `${parts.year}年${parts.month}月${parts.day}日（${weekday}）開催`;
+  return `${parts.year}年${parts.month}月${parts.day}日（${eventWeekday(calendar)}）開催`;
 }
 
 export function updateNotice(calendar: FestivalCalendar = festivalCalendar): string {

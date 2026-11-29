@@ -1,5 +1,6 @@
 import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { EntryXShare, type XShareVariant } from "./x-share";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
 import { api, type SessionUser } from "./api";
 
@@ -240,6 +241,7 @@ export function PhotoPost({
   entry,
   user,
   large = false,
+  xVariant = "pill",
 }: {
   entry: {
     id: string;
@@ -258,6 +260,7 @@ export function PhotoPost({
   };
   user: SessionUser;
   large?: boolean;
+  xVariant?: XShareVariant;
 }) {
   const navigate = useNavigate();
   const [counts, setCounts] = useState(entry.stamps);
@@ -315,7 +318,10 @@ export function PhotoPost({
           {cover ? <img src={cover} alt="" /> : <OgCover name={entry.name} line={entry.description} />}
         </div>
       )}
-      <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
+      <h2>
+        <Link to={`/apps/${entry.id}`}>{entry.name}</Link>
+        {large && xVariant === "icon" ? <EntryXShare name={entry.name} url={`${location.origin}/apps/${entry.id}`} variant="icon" /> : null}
+      </h2>
       <p className="photo-desc">{entry.description}</p>
       <StampRow counts={counts} mine={mine} onToggle={press} user={user} />
       <div className="photo-actions">
@@ -324,6 +330,7 @@ export function PhotoPost({
           <HeartIcon on={liked} />
           <span>{likes}</span>
         </button>
+        {large && xVariant !== "icon" ? <EntryXShare name={entry.name} url={`${location.origin}/apps/${entry.id}`} variant={xVariant} /> : null}
         <button type="button" className="photo-share" onClick={() => share()}>共有</button>
       </div>
     </article>

@@ -8,6 +8,7 @@ import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles"
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
+import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -231,7 +232,7 @@ function HomeStory({ guide }: { guide: Guide }) {
             {guide.schedule.filter((row) => row.title === "応募" || row.title === "投票").map((row) => (
               <div key={row.title}><dt>{row.title}</dt><dd>{row.range}</dd></div>
             ))}
-            <div><dt>開催日</dt><dd>{eventHoldLine()}</dd></div>
+            <div><dt>開催日</dt><dd>{guide.schedule.find((row) => row.title === "開催日")?.range}</dd></div>
           </dl>
         </div>
       </section>
@@ -267,7 +268,7 @@ function HomeStory({ guide }: { guide: Guide }) {
             <div><dt>出すもの</dt><dd>デプロイ済みのアプリのURL、アプリ名、一行の説明、個人開発かチーム開発か。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</dd></div>
             <div><dt>応募期間</dt><dd>{guide.openNote}</dd></div>
             <div><dt>作品数</dt><dd>何作品でも応募できます。</dd></div>
-            <div><dt>開催日</dt><dd>{eventHoldLine()}</dd></div>
+            <div><dt>開催日</dt><dd>{guide.schedule.find((row) => row.title === "開催日")?.range}</dd></div>
           </dl>
         </div>
       </section>
@@ -284,6 +285,9 @@ function HomeStory({ guide }: { guide: Guide }) {
         </div>
       </section>
       <HowTo />
+      <div className="story-share">
+        <SiteXShare url={`${location.origin}/`} />
+      </div>
     </div>
   );
 }
@@ -473,6 +477,8 @@ function Gallery({ shots }: { shots: Shot[] }) {
 
 function Detail() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const xVariant = xShareVariant(params.get("xshare"));
   const { user } = useSession();
   const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -502,6 +508,7 @@ function Detail() {
     <div className="page">
       <PhotoPost
         large
+        xVariant={xVariant}
         user={user}
         entry={{
           id,
