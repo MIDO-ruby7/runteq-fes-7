@@ -251,18 +251,29 @@
 .confetti {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   overflow: hidden;
   pointer-events: none;
 }
-.confetti-bit, .thanks-bit {
+.confetti-bit {
+  position: absolute;
+  top: 0;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.thanks-bit {
   position: absolute;
   top: -8vh;
-  animation-name: confetti-fall;
+  animation-name: thanks-fall;
   animation-timing-function: cubic-bezier(0.35, 0, 0.85, 1);
   animation-iteration-count: infinite;
 }
 @keyframes confetti-fall {
+  0% { transform: translate3d(0, -24px, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift), 140vh, 0) rotate(240deg); }
+}
+@keyframes thanks-fall {
   0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
   20% { transform: translate3d(var(--sway), 18vh, 0) rotate(calc(var(--spin) * 0.35)); }
   45% { transform: translate3d(calc(var(--sway) * -0.7), 42vh, 0) rotate(calc(var(--spin) * 0.7)); }
