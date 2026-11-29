@@ -8,23 +8,25 @@ function jsonResponse(status: number, body: unknown): Response {
 describe("github access", () => {
   it("lets an allowlisted graduate in without an org", async () => {
     const decision = await decideGithubAccess({
+      githubId: "42",
       login: "@Grad-User",
       token: "token",
       org: "runteq",
       team: null,
-      allowlist: ["grad-user"],
+      allowlist: ["42"],
       failClosed: true,
       fetchImpl: async () => {
         throw new Error("should not call GitHub");
       },
     });
     expect(decision).toEqual({ ok: true, via: "allowlist" });
-    expect(onAllowlist("Grad-User", ["grad-user"])).toBe(true);
+    expect(onAllowlist("42", ["42"])).toBe(true);
   });
 
   it("requires an active org membership when an org is configured", async () => {
     const seen: string[] = [];
     const denied = await decideGithubAccess({
+      githubId: "7",
       login: "visitor",
       token: "secret-token",
       org: "runteq",
@@ -40,6 +42,7 @@ describe("github access", () => {
     expect(seen[0]).toContain("/user/memberships/orgs/runteq");
 
     const allowed = await decideGithubAccess({
+      githubId: "8",
       login: "student",
       token: "secret-token",
       org: "runteq",
@@ -53,6 +56,7 @@ describe("github access", () => {
 
   it("fails closed in production when no org or allowlist is configured", async () => {
     const decision = await decideGithubAccess({
+      githubId: "9",
       login: "anyone",
       token: "token",
       org: null,

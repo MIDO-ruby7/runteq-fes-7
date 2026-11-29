@@ -5,6 +5,7 @@ export type AccessDecision =
   | { ok: false; reason: "no-rule" | "not-member" };
 
 export type GithubAccessInput = {
+  githubId: string;
   login: string;
   token: string;
   org: string | null;
@@ -20,9 +21,9 @@ function normalize(login: string): string {
   return login.trim().toLowerCase().replace(/^@/, "");
 }
 
-export function onAllowlist(login: string, allowlist: string[]): boolean {
-  const target = normalize(login);
-  return allowlist.some((item) => normalize(item) === target);
+export function onAllowlist(githubId: string, allowlist: string[]): boolean {
+  const target = githubId.trim();
+  return allowlist.some((item) => item.trim() === target);
 }
 
 async function membershipActive(url: string, token: string, fetchImpl: typeof fetch): Promise<boolean> {
@@ -42,8 +43,8 @@ async function membershipActive(url: string, token: string, fetchImpl: typeof fe
 /** Org or team membership is checked with the OAuth token. The token is not stored. */
 export async function decideGithubAccess(input: GithubAccessInput): Promise<AccessDecision> {
   const login = normalize(input.login);
+  if (onAllowlist(input.githubId, input.allowlist)) return { ok: true, via: "allowlist" };
   if (!login) return { ok: false, reason: "not-member" };
-  if (onAllowlist(login, input.allowlist)) return { ok: true, via: "allowlist" };
 
   const org = input.org?.trim() || null;
   const team = input.team?.trim() || null;
@@ -72,10 +73,10 @@ export function githubAccessFromEnv(env: NodeJS.ProcessEnv = process.env): {
 } {
   const org = env.ALLOWED_GITHUB_ORG?.trim() || null;
   const team = env.ALLOWED_GITHUB_TEAM?.trim() || null;
-  const allowlist = (env.ALLOWED_GITHUB_LOGINS ?? "")
+  const allowlist = (env.ALLOWED_GITHUB_IDS ?? "")
     .split(",")
     .map((item) => item.trim())
-    .filter(Boolean);
+    .filter((item) => /^\d+$/.test(item));
   const failClosed = env.NODE_ENV === "production" || env.GITHUB_ACCESS_FAIL_CLOSED === "true";
   return { org, team, allowlist, failClosed };
 }

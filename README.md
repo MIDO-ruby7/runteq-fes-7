@@ -85,7 +85,7 @@ npm test
 | `DATABASE_URL` | ローカルは `file:data/festival.db`。本番は Neon の Postgres URL。 |
 | `ALLOWED_GITHUB_ORG` | GitHubログインを許す組織。本番でこれも許可リストも空だとログインできません。 |
 | `ALLOWED_GITHUB_TEAM` | 組織の中のチームまで絞るとき。空なら組織のメンバー全体。 |
-| `ALLOWED_GITHUB_LOGINS` | 組織の外から入れる GitHub ユーザー名。カンマ区切り。 |
+| `ALLOWED_GITHUB_IDS` | 組織の外から入れる GitHub の数値ID。カンマ区切り。 |
 | `GITHUB_TOKEN` | 公開リポジトリを読むアプリ用トークン。OAuth のトークンは保存しません。 |
 | `LLM_API_URL` / `LLM_API_KEY` | 紹介動画の台本を書く LLM。空ならテンプレート。 |
 | `VOICEVOX_URL` | ずんだもんの音声エンジン。空なら音声なしでクレジット文字だけ。 |

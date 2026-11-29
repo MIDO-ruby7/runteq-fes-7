@@ -30,7 +30,7 @@ function Shell({ children }: { children: ReactNode }) {
             <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
           ))}
         </nav>
-        {user ? <span className="text-sm">{user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
+        {user ? <span className="text-sm">{user.login || user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
       </header>
       <main className="site-main flex-1">{children}</main>
       <footer className="site-footer">
@@ -249,7 +249,6 @@ function Apply() {
       <h1 className="paper-sign">応募する</h1>
       <form className="mt-6 grid gap-3" onSubmit={submit}>
         <label>個人<input type="radio" name="entryType" value="individual" defaultChecked /> チーム<input type="radio" name="entryType" value="team" /></label>
-        <input name="displayName" placeholder="名前 / ニックネーム（任意）" className="h-11 border border-[#e6e6e6] px-2" />
         <input name="name" required placeholder="アプリ名" className="h-11 border border-[#e6e6e6] px-2" />
         <input name="appUrl" required placeholder="アプリのURL" className="h-11 border border-[#e6e6e6] px-2" />
         <input name="description" required placeholder="一行の説明" className="h-11 border border-[#e6e6e6] px-2" />
@@ -443,6 +442,32 @@ function OpsVideos() {
   );
 }
 
+function AllowForm() {
+  const [login, setLogin] = useState("");
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    try {
+      const data = await api<{ githubId: string }>("/api/ops/allowlist", { method: "POST", body: JSON.stringify({ login }) });
+      setSaved(data.githubId);
+      setLogin("");
+      setError("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "追加できませんでした。");
+    }
+  }
+  return (
+    <form className="mt-6 grid gap-2" onSubmit={submit}>
+      <p className="text-sm">卒業生の GitHub ユーザー名。数値IDだけを保存します。</p>
+      <input className="h-11 border border-[#e6e6e6] px-2" placeholder="GitHubユーザー名" value={login} onChange={(event) => setLogin(event.target.value)} />
+      <button className={tones.green} type="submit">許可リストに追加</button>
+      {saved ? <p className="text-sm">保存したID: {saved}</p> : null}
+      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+    </form>
+  );
+}
+
 function OpsStamps() {
   const [rows, setRows] = useState<{ id: string; label: string; src: string; hidden: boolean }[]>([]);
   const [label, setLabel] = useState("");
@@ -480,6 +505,7 @@ function OpsStamps() {
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="paper-sign">スタンプ</h1>
       <p className="mt-3 text-sm"><Link to="/ops">紹介動画へ</Link></p>
+      <AllowForm />
       <form className="mt-6 grid gap-3" onSubmit={add}>
         <input className="h-11 border border-[#e6e6e6] px-2" placeholder="表示名" value={label} onChange={(event) => setLabel(event.target.value)} required />
         <input aria-label="スタンプ画像" type="file" accept="image/png,image/gif,image/webp,image/svg+xml" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />

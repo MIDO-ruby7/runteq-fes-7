@@ -13,9 +13,7 @@ describe("personal data deletion", () => {
     await opened.db.insert(users).values({
       id: "person",
       githubId: "100",
-      githubLogin: "student",
-      name: "表示名",
-      avatarUrl: "https://avatars.githubusercontent.com/u/100",
+      role: "user",
       createdAt: now,
     });
     await opened.db.insert(entries).values({
@@ -61,12 +59,10 @@ describe("personal data deletion", () => {
     await opened.db.insert(users).values({
       id: "admin",
       githubId: "2",
-      githubLogin: "festival-admin",
-      name: "運営",
-      avatarUrl: null,
+      role: "admin",
       createdAt: now,
     });
-    const removed = await purgePersonalData(opened.db, ["festival-admin"]);
+    const removed = await purgePersonalData(opened.db);
     expect(removed).toBe(0);
   });
 });

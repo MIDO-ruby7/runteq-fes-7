@@ -110,7 +110,7 @@ describe("reactions", () => {
 describe("admin access", () => {
   it("allows only the admin allowlist", () => {
     expect(adminAccess(null)).toBe("anonymous");
-    expect(adminAccess({ login: "guest-san" })).toBe("forbidden");
-    expect(adminAccess({ login: "Festival-Admin" })).toBe("ok");
+    expect(adminAccess({ role: "user" })).toBe("forbidden");
+    expect(adminAccess({ role: "admin" })).toBe("ok");
   });
 });

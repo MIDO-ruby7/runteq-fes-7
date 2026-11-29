@@ -1,6 +1,6 @@
 import { sessionPassword } from "../../src/lib/config";
 
-export type SessionUser = { userId: string; login: string; name: string; avatarUrl: string | null };
+export type SessionUser = { userId: string; githubId: string };
 
 const encoder = new TextEncoder();
 
@@ -32,8 +32,8 @@ export async function openSession(token: string | undefined): Promise<SessionUse
   try {
     const padded = body.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((body.length + 3) % 4);
     const json = JSON.parse(atob(padded)) as SessionUser & { exp: number };
-    if (!json.userId || !json.login || json.exp < Date.now()) return null;
-    return { userId: json.userId, login: json.login, name: json.name, avatarUrl: json.avatarUrl };
+    if (!json.userId || !json.githubId || json.exp < Date.now()) return null;
+    return { userId: json.userId, githubId: json.githubId };
   } catch {
     return null;
   }

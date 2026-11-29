@@ -1,13 +1,12 @@
 import type { Client } from "@libsql/client";
 import { getMaxVotesPerUser } from "../config";
+import { devGithubId } from "../github-identity";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   github_id TEXT NOT NULL UNIQUE,
-  github_login TEXT NOT NULL UNIQUE,
-  name TEXT NOT NULL,
-  avatar_url TEXT,
+  role TEXT NOT NULL DEFAULT 'user',
   created_at INTEGER NOT NULL
 );
 
@@ -125,7 +124,7 @@ CREATE INDEX IF NOT EXISTS comments_entry_idx ON comments(entry_id);
 CREATE INDEX IF NOT EXISTS reactions_target_idx ON reactions(target_type, target_id);
 
 CREATE TABLE IF NOT EXISTS login_allowlist (
-  github_login TEXT PRIMARY KEY,
+  github_id TEXT PRIMARY KEY,
   note TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 );
@@ -187,9 +186,61 @@ async function addColumn(client: Client, table: string, definition: string) {
   }
 }
 
+async function columnNames(client: Client, table: string): Promise<string[]> {
+  const info = await client.execute(`PRAGMA table_info(${table})`);
+  return info.rows.map((row) => String(Array.isArray(row) ? row[1] : (row as unknown as { name: string }).name));
+}
+
+function cell(row: unknown, index: number, key: string): string {
+  if (Array.isArray(row)) return String(row[index] ?? "");
+  const record = row as Record<string, unknown>;
+  return String(record[key] ?? "");
+}
+
+async function shrinkUsers(client: Client): Promise<void> {
+  const columns = await columnNames(client, "users");
+  if (!columns.includes("github_login")) return;
+  const roleSql = columns.includes("role") ? "role" : "'user' AS role";
+  const people = await client.execute(`SELECT id, github_id, github_login, created_at, ${roleSql} FROM users`);
+  await client.execute("PRAGMA foreign_keys = OFF");
+  await client.execute("DROP TABLE IF EXISTS users_next");
+  await client.execute(`CREATE TABLE users_next (
+    id TEXT PRIMARY KEY,
+    github_id TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL DEFAULT 'user',
+    created_at INTEGER NOT NULL
+  )`);
+  for (const row of people.rows) {
+    const login = cell(row, 2, "github_login");
+    const storedId = cell(row, 1, "github_id");
+    const githubId = /^\d+$/.test(storedId) ? storedId : devGithubId(login);
+    const role = login.toLowerCase() === "festival-admin" || cell(row, 4, "role") === "admin" ? "admin" : "user";
+    await client.execute({
+      sql: "INSERT INTO users_next (id, github_id, role, created_at) VALUES (?, ?, ?, ?)",
+      args: [cell(row, 0, "id"), githubId, role, Number(cell(row, 3, "created_at"))],
+    });
+  }
+  await client.execute("DROP TABLE users");
+  await client.execute("ALTER TABLE users_next RENAME TO users");
+  await client.execute("PRAGMA foreign_keys = ON");
+}
+
+async function shrinkAllowlist(client: Client): Promise<void> {
+  const columns = await columnNames(client, "login_allowlist");
+  if (!columns.includes("github_login")) return;
+  await client.execute("DROP TABLE login_allowlist");
+  await client.execute(`CREATE TABLE login_allowlist (
+    github_id TEXT PRIMARY KEY,
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`);
+}
+
 export async function migrate(client: Client): Promise<void> {
   await client.execute("PRAGMA foreign_keys = ON");
   await client.executeMultiple(SCHEMA);
+  await shrinkUsers(client);
+  await shrinkAllowlist(client);
   for (const definition of ENTRY_COLUMNS) {
     await addColumn(client, "entries", definition);
   }

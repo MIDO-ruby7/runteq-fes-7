@@ -12,6 +12,7 @@ export function createFestivalApi(deps: AuthDeps) {
 
   app.post("/auth/github/complete", async (c) => {
     const body = (await c.req.json()) as {
+      githubId?: string;
       login?: string;
       token?: string;
       org?: string | null;
@@ -20,6 +21,7 @@ export function createFestivalApi(deps: AuthDeps) {
       failClosed?: boolean;
     };
     const decision: AccessDecision = await deps.decide({
+      githubId: body.githubId ?? "",
       login: body.login ?? "",
       token: body.token ?? "",
       org: body.org ?? null,

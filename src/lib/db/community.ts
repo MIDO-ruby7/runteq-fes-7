@@ -6,6 +6,7 @@ import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
 import { festivalCalendar, type FestivalCalendar } from "../phase";
 import { replyParentAllowed } from "../comments";
+import { displayFor } from "../github-identity";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
 export type LiveKind = "vote" | "comment" | "stamp";
@@ -140,8 +141,7 @@ export async function listComments(database: FestivalDb, entryId: string, includ
       hidden: comments.hidden,
       createdAt: comments.createdAt,
       userId: users.id,
-      authorName: users.name,
-      login: users.githubLogin,
+      githubId: users.githubId,
     })
     .from(comments)
     .innerJoin(users, eq(comments.userId, users.id))
@@ -285,7 +285,7 @@ export async function reactionGroups(database: FestivalDb, targetType: "entry" |
       targetId: reactions.targetId,
       stamp: reactions.stamp,
       userId: users.id,
-      name: users.name,
+      githubId: users.githubId,
     })
     .from(reactions)
     .innerJoin(users, eq(reactions.userId, users.id))
@@ -317,9 +317,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     .select({
       id: votes.id,
       createdAt: votes.createdAt,
-      name: users.name,
-      login: users.githubLogin,
-      avatarUrl: users.avatarUrl,
+      githubId: users.githubId,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -336,9 +334,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       id: comments.id,
       body: comments.body,
       createdAt: comments.createdAt,
-      name: users.name,
-      login: users.githubLogin,
-      avatarUrl: users.avatarUrl,
+      githubId: users.githubId,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -354,9 +350,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       id: reactions.id,
       stamp: reactions.stamp,
       createdAt: reactions.createdAt,
-      name: users.name,
-      login: users.githubLogin,
-      avatarUrl: users.avatarUrl,
+      githubId: users.githubId,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -367,14 +361,18 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1), lte(reactions.createdAt, now)))
     .orderBy(desc(reactions.createdAt))
     .limit(limit);
+  const ids = [...new Set([...voteRows, ...commentRows, ...stampRows].map((row) => row.githubId))];
+  const shown = new Map<string, { name: string; login: string; avatarUrl: string | null }>();
+  for (const id of ids) shown.set(id, await displayFor(id));
+  const who = (id: string) => shown.get(id) ?? { name: "参加者", login: "", avatarUrl: null };
   const bare = [
     ...voteRows.map((row) => ({
       id: `vote-${row.id}`,
       kind: "vote" as const,
       createdAt: row.createdAt,
-      name: row.name,
-      login: row.login,
-      avatarUrl: row.avatarUrl,
+      name: who(row.githubId).name,
+      login: who(row.githubId).login,
+      avatarUrl: who(row.githubId).avatarUrl,
       text: `${row.appName}に投票しました`,
       appId: row.appId,
       appName: row.appName,
@@ -384,9 +382,9 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       id: `comment-${row.id}`,
       kind: "comment" as const,
       createdAt: row.createdAt,
-      name: row.name,
-      login: row.login,
-      avatarUrl: row.avatarUrl,
+      name: who(row.githubId).name,
+      login: who(row.githubId).login,
+      avatarUrl: who(row.githubId).avatarUrl,
       text: `コメント: ${row.body}`,
       appId: row.appId,
       appName: row.appName,
@@ -396,9 +394,9 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       id: `stamp-${row.id}`,
       kind: "stamp" as const,
       createdAt: row.createdAt,
-      name: row.name,
-      login: row.login,
-      avatarUrl: row.avatarUrl,
+      name: who(row.githubId).name,
+      login: who(row.githubId).login,
+      avatarUrl: who(row.githubId).avatarUrl,
       text: stampActionText(row.stamp),
       appId: row.appId,
       appName: row.appName,

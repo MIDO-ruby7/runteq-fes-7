@@ -18,22 +18,22 @@ const PERSONAL_ENTRY = {
 };
 
 export async function listAllowlist(database: FestivalDb): Promise<string[]> {
-  const rows = await database.select({ login: loginAllowlist.githubLogin }).from(loginAllowlist);
-  return rows.map((row) => row.login);
+  const rows = await database.select({ githubId: loginAllowlist.githubId }).from(loginAllowlist);
+  return rows.map((row) => row.githubId);
 }
 
-export async function addAllowlist(database: FestivalDb, loginRaw: string, note = ""): Promise<void> {
-  const login = loginRaw.trim().toLowerCase().replace(/^@/, "");
-  if (!login) return;
+export async function addAllowlist(database: FestivalDb, githubIdRaw: string, note = ""): Promise<void> {
+  const githubId = githubIdRaw.trim();
+  if (!/^\d+$/.test(githubId)) return;
   await database
     .insert(loginAllowlist)
-    .values({ githubLogin: login, note: note.slice(0, 80), createdAt: Date.now() })
-    .onConflictDoUpdate({ target: loginAllowlist.githubLogin, set: { note: note.slice(0, 80) } });
+    .values({ githubId, note: note.slice(0, 80), createdAt: Date.now() })
+    .onConflictDoUpdate({ target: loginAllowlist.githubId, set: { note: note.slice(0, 80) } });
 }
 
-export async function removeAllowlist(database: FestivalDb, loginRaw: string): Promise<void> {
-  const login = loginRaw.trim().toLowerCase().replace(/^@/, "");
-  await database.delete(loginAllowlist).where(eq(loginAllowlist.githubLogin, login));
+export async function removeAllowlist(database: FestivalDb, githubIdRaw: string): Promise<void> {
+  const githubId = githubIdRaw.trim();
+  await database.delete(loginAllowlist).where(eq(loginAllowlist.githubId, githubId));
 }
 
 async function tombstone(database: FestivalDb): Promise<void> {
@@ -41,10 +41,8 @@ async function tombstone(database: FestivalDb): Promise<void> {
   if (existing[0]) return;
   await database.insert(users).values({
     id: TOMBSTONE_USER_ID,
-    githubId: "deleted",
-    githubLogin: "deleted",
-    name: "削除済み",
-    avatarUrl: null,
+    githubId: "0",
+    role: "user",
     createdAt: Date.now(),
   });
 }
@@ -63,13 +61,11 @@ export async function deleteUserData(database: FestivalDb, userId: string): Prom
   await database.delete(users).where(eq(users.id, userId));
 }
 
-export async function purgePersonalData(database: FestivalDb, keepLogins: string[]): Promise<number> {
-  const keep = new Set(keepLogins.map((login) => login.trim().toLowerCase()));
-  keep.add("deleted");
-  const people = await database.select({ id: users.id, login: users.githubLogin }).from(users);
+export async function purgePersonalData(database: FestivalDb): Promise<number> {
+  const people = await database.select({ id: users.id, role: users.role }).from(users);
   let removed = 0;
   for (const person of people) {
-    if (keep.has(person.login.toLowerCase())) continue;
+    if (person.id === TOMBSTONE_USER_ID || person.role === "admin") continue;
     await deleteUserData(database, person.id);
     removed += 1;
   }

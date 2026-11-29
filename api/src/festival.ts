@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
-import { isAdminLogin, isDevLoginEnabled, isGithubOAuthConfigured, isProduction } from "../../src/lib/config";
+import { isDevLoginEnabled, isGithubOAuthConfigured, isProduction } from "../../src/lib/config";
+import { displayFor, githubIdForLogin } from "../../src/lib/github-identity";
 import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
@@ -12,7 +13,7 @@ import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSr
 import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/stamp-files";
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
-import { deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
+import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
 import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar } from "../../src/lib/phase";
 import { loadCalendar } from "../../src/lib/settings";
 import { listShots, replaceShots } from "../../src/lib/shot-store";
@@ -37,7 +38,8 @@ async function userFrom(c: { req: { header: (name: string) => string | undefined
   if (!session) return null;
   const row = await findUserById(await db(), session.userId);
   if (!row) return null;
-  return { ...row, isAdmin: isAdminLogin(row.login) };
+  const shown = await displayFor(row.githubId);
+  return { id: row.id, githubId: row.githubId, ...shown, isAdmin: row.role === "admin" };
 }
 
 function originOk(origin: string | undefined, host: string | undefined): boolean {
@@ -107,21 +109,23 @@ export function createApp() {
       reactionCounts(database, "entry", [entry.id]),
       reactionMine(database, viewer?.id ?? "", "entry", [entry.id]),
     ]);
-    const shaped: CommentRow[] = rows.map((row) => {
+    const shaped: CommentRow[] = [];
+    for (const row of rows) {
       const all = counts.get(row.id) ?? [];
-      return {
+      const shown = await displayFor(row.githubId);
+      shaped.push({
         id: row.id,
         parentId: row.parentId,
         body: row.body,
         createdAt: row.createdAt,
-        name: row.authorName,
-        login: row.login,
+        name: shown.name,
+        login: shown.login,
         author: row.userId === entry.ownerId,
         stamps: all.filter((item) => item.stamp !== HEART_STAMP),
         hearts: all.find((item) => item.stamp === HEART_STAMP)?.count ?? 0,
         mine: mine.get(row.id) ?? [],
-      };
-    });
+      });
+    }
     return c.json({
       entry,
       shots,
@@ -133,7 +137,7 @@ export function createApp() {
 
   app.get("/api/vote", async (c) => {
     const user = await userFrom(c);
-    const { entries, used } = await listForVoting(await db(), user ? { id: user.id, login: user.login } : null);
+    const { entries, used } = await listForVoting(await db(), user ? { id: user.id, githubId: user.githubId } : null);
     return c.json({ entries, used });
   });
 
@@ -254,14 +258,9 @@ export function createApp() {
   app.post("/api/auth/dev", async (c) => {
     if (!isDevLoginEnabled()) return c.json({ error: "開発用ログインは無効です。" }, 403);
     const body = (await c.req.json()) as { login?: string; name?: string };
-    const result = await upsertDevUser(await db(), body.login ?? "", body.name);
+    const result = await upsertDevUser(await db(), body.login ?? "");
     if (!result.ok) return c.json({ error: result.error }, 400);
-    const token = await sealSession({
-      userId: result.user.id,
-      login: result.user.login,
-      name: result.user.name,
-      avatarUrl: result.user.avatarUrl,
-    });
+    const token = await sealSession({ userId: result.user.id, githubId: result.user.githubId });
     c.header("Set-Cookie", sessionCookie(token));
     return c.json({ ok: true });
   });
@@ -279,6 +278,7 @@ export function createApp() {
       const database = await db();
       const configured = githubAccessFromEnv();
       const decision = await decideGithubAccess({
+        githubId: profile.githubId,
         login: profile.login,
         token: accessToken,
         org: configured.org,
@@ -287,8 +287,8 @@ export function createApp() {
         failClosed: configured.failClosed || isProduction(),
       });
       if (!decision.ok) return c.json({ error: decision.reason }, 403);
-      const user = await upsertGithubUser(database, profile);
-      const token = await sealSession({ userId: user.id, login: user.login, name: user.name, avatarUrl: user.avatarUrl });
+      const user = await upsertGithubUser(database, { githubId: profile.githubId, login: profile.login });
+      const token = await sealSession({ userId: user.id, githubId: user.githubId });
       c.header("Set-Cookie", sessionCookie(token));
       return c.redirect("/");
     } catch {
@@ -315,6 +315,16 @@ export function createApp() {
     const entry = await findOwnedEntry(await db(), user.id);
     if (!entry) return c.json({ entry: null, shots: [] });
     return c.json({ entry, shots: await listShots(await db(), entry.id) });
+  });
+
+  app.post("/api/ops/allowlist", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { login?: string };
+    const githubId = await githubIdForLogin(body.login ?? "");
+    if (!githubId) return c.json({ error: "GitHubのユーザー名から数値IDを取れませんでした。" }, 400);
+    await addAllowlist(await db(), githubId);
+    return c.json({ githubId });
   });
 
   app.get("/api/ops/summary", async (c) => {
@@ -473,7 +483,7 @@ export function createApp() {
     if (!user?.isAdmin) return c.json({ error: "運営だけが実行できます。" }, 403);
     const { now, calendar } = await clock(null);
     if (getPhase(now, calendar) !== "after") return c.json({ error: "祭が終わってから実行できます。" }, 409);
-    const removed = await purgePersonalData(await db(), []);
+    const removed = await purgePersonalData(await db());
     return c.json({ ok: true, removed });
   });
 

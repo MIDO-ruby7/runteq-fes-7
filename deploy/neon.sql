@@ -4,9 +4,7 @@
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   github_id TEXT NOT NULL UNIQUE,
-  github_login TEXT NOT NULL UNIQUE,
-  name TEXT NOT NULL,
-  avatar_url TEXT,
+  role TEXT NOT NULL DEFAULT 'user',
   created_at BIGINT NOT NULL
 );
 
@@ -106,7 +104,7 @@ CREATE TABLE IF NOT EXISTS video_jobs (
 );
 
 CREATE TABLE IF NOT EXISTS login_allowlist (
-  github_login TEXT PRIMARY KEY,
+  github_id TEXT PRIMARY KEY,
   note TEXT NOT NULL DEFAULT '',
   created_at BIGINT NOT NULL
 );
@@ -137,3 +135,23 @@ CREATE TABLE IF NOT EXISTS answers (
   text_value TEXT,
   created_at BIGINT NOT NULL
 );
+
+ALTER TABLE users DROP COLUMN IF EXISTS github_login;
+ALTER TABLE users DROP COLUMN IF EXISTS name;
+ALTER TABLE users DROP COLUMN IF EXISTS avatar_url;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user';
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'login_allowlist' AND column_name = 'github_login'
+  ) THEN
+    DROP TABLE login_allowlist;
+    CREATE TABLE login_allowlist (
+      github_id TEXT PRIMARY KEY,
+      note TEXT NOT NULL DEFAULT '',
+      created_at BIGINT NOT NULL
+    );
+  END IF;
+END $$;

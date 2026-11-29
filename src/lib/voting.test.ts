@@ -5,7 +5,8 @@ import { migrate } from "./db/migrate";
 import { castVote, withdrawVote } from "./db/queries";
 import { entries, users, votes } from "./db/schema";
 import { seedIfEmpty } from "./db/seed";
-import { seedEntries, seedUsers, seedVotes } from "./db/seed-data";
+import { seedEntries, seedHandles, seedUsers, seedVotes } from "./db/seed-data";
+import { rememberLogin } from "./github-identity";
 import { evaluateVote } from "./vote-rules";
 import type { FestivalDb } from "./db/client";
 
@@ -25,26 +26,20 @@ describe("vote storage", () => {
     await database.insert(users).values([
       {
         id: "owner",
-        githubId: "dev:owner",
-        githubLogin: "owner-san",
-        name: "オーナー",
-        avatarUrl: null,
+        githubId: "101",
+        role: "user",
         createdAt: now,
       },
       {
         id: "mate",
-        githubId: "dev:mate",
-        githubLogin: "mate-san",
-        name: "メイト",
-        avatarUrl: null,
+        githubId: "102",
+        role: "user",
         createdAt: now,
       },
       {
         id: "guest",
-        githubId: "dev:guest",
-        githubLogin: "guest-san",
-        name: "ゲスト",
-        avatarUrl: null,
+        githubId: "103",
+        role: "user",
         createdAt: now,
       },
     ]);
@@ -73,6 +68,7 @@ describe("vote storage", () => {
     expect(await castVote(database, { now: during, voterId: "owner", entryId: "app", maxVotes: 3 })).toMatchObject({
       reason: "self",
     });
+    rememberLogin("102", "mate-san");
     expect(await castVote(database, { now: during, voterId: "mate", entryId: "app", maxVotes: 3 })).toMatchObject({
       reason: "team",
     });
@@ -149,11 +145,11 @@ describe("vote storage", () => {
         const owner = usersById.get(entry!.ownerId);
         const decision = evaluateVote({
           now: new Date(vote.createdAt),
-          voter: { id: voter!.id, githubLogin: voter!.githubLogin },
+          voter: { id: voter!.id, githubLogin: seedHandles[voter!.id] ?? "" },
           entry: {
             id: entry!.id,
             ownerId: entry!.ownerId,
-            ownerGithubLogin: owner!.githubLogin,
+            ownerGithubLogin: seedHandles[owner!.id] ?? "",
             teamGithubLogins: entry!.teamGithubLogins.split(",").filter(Boolean),
             hidden: entry!.hidden === 1,
           },

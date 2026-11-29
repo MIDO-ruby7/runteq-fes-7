@@ -3,9 +3,7 @@ import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   githubId: text("github_id").notNull().unique(),
-  githubLogin: text("github_login").notNull().unique(),
-  name: text("name").notNull(),
-  avatarUrl: text("avatar_url"),
+  role: text("role").notNull().default("user"),
   createdAt: integer("created_at").notNull(),
 });
 
@@ -111,7 +109,7 @@ export const entryShots = sqliteTable("entry_shots", {
 });
 
 export const loginAllowlist = sqliteTable("login_allowlist", {
-  githubLogin: text("github_login").primaryKey(),
+  githubId: text("github_id").primaryKey(),
   note: text("note").notNull().default(""),
   createdAt: integer("created_at").notNull(),
 });

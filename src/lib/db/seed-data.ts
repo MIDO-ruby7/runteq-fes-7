@@ -1,18 +1,35 @@
+import { devGithubId } from "../github-identity";
+
 const at = (iso: string) => new Date(iso).getTime();
 
+export const seedHandles: Record<string, string> = {
+  user_tanaka: "tanaka-yui",
+  user_sato: "sato-ren",
+  user_suzuki: "suzuki-mio",
+  user_takahashi: "takahashi-ken",
+  user_watanabe: "watanabe-aoi",
+  user_nakamura: "nakamura-sora",
+  user_yamamoto: "yamamoto-haru",
+  user_kobayashi: "kobayashi-rin",
+  user_ito: "ito-mei",
+  user_fujita: "fujita-natsu",
+  user_hayashi: "hayashi-ren",
+  user_admin: "festival-admin",
+};
+
 export const seedUsers = [
-  { id: "user_tanaka", githubId: "dev:tanaka-yui", githubLogin: "tanaka-yui", name: "田中ゆい", avatarUrl: null, createdAt: at("2026-11-20T10:00:00+09:00") },
-  { id: "user_sato", githubId: "dev:sato-ren", githubLogin: "sato-ren", name: "佐藤れん", avatarUrl: null, createdAt: at("2026-11-20T10:05:00+09:00") },
-  { id: "user_suzuki", githubId: "dev:suzuki-mio", githubLogin: "suzuki-mio", name: "鈴木みお", avatarUrl: null, createdAt: at("2026-11-21T10:00:00+09:00") },
-  { id: "user_takahashi", githubId: "dev:takahashi-ken", githubLogin: "takahashi-ken", name: "高橋けん", avatarUrl: null, createdAt: at("2026-11-21T11:00:00+09:00") },
-  { id: "user_watanabe", githubId: "dev:watanabe-aoi", githubLogin: "watanabe-aoi", name: "渡辺あおい", avatarUrl: null, createdAt: at("2026-11-21T11:05:00+09:00") },
-  { id: "user_nakamura", githubId: "dev:nakamura-sora", githubLogin: "nakamura-sora", name: "中村そら", avatarUrl: null, createdAt: at("2026-11-22T10:00:00+09:00") },
-  { id: "user_yamamoto", githubId: "dev:yamamoto-haru", githubLogin: "yamamoto-haru", name: "山本はる", avatarUrl: null, createdAt: at("2026-11-22T12:00:00+09:00") },
-  { id: "user_kobayashi", githubId: "dev:kobayashi-rin", githubLogin: "kobayashi-rin", name: "小林りん", avatarUrl: null, createdAt: at("2026-11-23T10:00:00+09:00") },
-  { id: "user_ito", githubId: "dev:ito-mei", githubLogin: "ito-mei", name: "伊藤めい", avatarUrl: null, createdAt: at("2026-11-23T15:00:00+09:00") },
-  { id: "user_fujita", githubId: "dev:fujita-natsu", githubLogin: "fujita-natsu", name: "藤田なつ", avatarUrl: null, createdAt: at("2026-11-24T10:00:00+09:00") },
-  { id: "user_hayashi", githubId: "dev:hayashi-ren", githubLogin: "hayashi-ren", name: "林れん", avatarUrl: null, createdAt: at("2026-11-24T10:05:00+09:00") },
-  { id: "user_admin", githubId: "dev:festival-admin", githubLogin: "festival-admin", name: "祭の運営", avatarUrl: null, createdAt: at("2026-11-18T09:00:00+09:00") },
+  { id: "user_tanaka", githubId: devGithubId("tanaka-yui"), role: "user", createdAt: at("2026-11-20T10:00:00+09:00") },
+  { id: "user_sato", githubId: devGithubId("sato-ren"), role: "user", createdAt: at("2026-11-20T10:05:00+09:00") },
+  { id: "user_suzuki", githubId: devGithubId("suzuki-mio"), role: "user", createdAt: at("2026-11-21T10:00:00+09:00") },
+  { id: "user_takahashi", githubId: devGithubId("takahashi-ken"), role: "user", createdAt: at("2026-11-21T11:00:00+09:00") },
+  { id: "user_watanabe", githubId: devGithubId("watanabe-aoi"), role: "user", createdAt: at("2026-11-21T11:05:00+09:00") },
+  { id: "user_nakamura", githubId: devGithubId("nakamura-sora"), role: "user", createdAt: at("2026-11-22T10:00:00+09:00") },
+  { id: "user_yamamoto", githubId: devGithubId("yamamoto-haru"), role: "user", createdAt: at("2026-11-22T12:00:00+09:00") },
+  { id: "user_kobayashi", githubId: devGithubId("kobayashi-rin"), role: "user", createdAt: at("2026-11-23T10:00:00+09:00") },
+  { id: "user_ito", githubId: devGithubId("ito-mei"), role: "user", createdAt: at("2026-11-23T15:00:00+09:00") },
+  { id: "user_fujita", githubId: devGithubId("fujita-natsu"), role: "user", createdAt: at("2026-11-24T10:00:00+09:00") },
+  { id: "user_hayashi", githubId: devGithubId("hayashi-ren"), role: "user", createdAt: at("2026-11-24T10:05:00+09:00") },
+  { id: "user_admin", githubId: devGithubId("festival-admin"), role: "admin", createdAt: at("2026-11-18T09:00:00+09:00") },
 ] as const;
 
 export const seedRoster = [

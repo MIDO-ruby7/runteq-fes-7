@@ -3,6 +3,8 @@ import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
+import { getAdminLogins } from "../config";
+import { devGithubId, loginFor, rememberLogin } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import type { FestivalDb } from "./client";
 import { entries, users, votes } from "./schema";
@@ -10,9 +12,7 @@ import { entries, users, votes } from "./schema";
 export type DbUser = {
   id: string;
   githubId: string;
-  login: string;
-  name: string;
-  avatarUrl: string | null;
+  role: "admin" | "user";
 };
 
 type EntryRow = {
@@ -46,8 +46,7 @@ type EntryRow = {
   clipPath: string | null;
   clipMime: string | null;
   createdAt: number;
-  ownerName: string;
-  ownerLogin: string;
+  ownerGithubId: string;
 };
 
 function publicTimes(row: EntryRow): string | null {
@@ -75,8 +74,8 @@ function toPublic(row: EntryRow): PublicEntry {
     entryType: row.entryType === "team" ? "team" : "individual",
     teamMemberNames: row.teamMemberNames,
     category: row.category,
-    ownerName: row.ownerName,
-    ownerLogin: row.ownerLogin,
+    ownerName: "",
+    ownerLogin: "",
     createdAt: row.createdAt,
     displayName: row.displayName,
     xUrl: row.xUrl,
@@ -139,102 +138,60 @@ const entryColumns = {
   clipPath: entries.clipPath,
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
-  ownerName: users.name,
-  ownerLogin: users.githubLogin,
+  ownerGithubId: users.githubId,
 };
 
 export async function findUserById(database: FestivalDb, id: string): Promise<DbUser | null> {
   const rows = await database.select().from(users).where(eq(users.id, id)).limit(1);
   const row = rows[0];
   if (!row) return null;
-  return {
-    id: row.id,
-    githubId: row.githubId,
-    login: row.githubLogin,
-    name: row.name,
-    avatarUrl: row.avatarUrl,
-  };
+  return { id: row.id, githubId: row.githubId, role: row.role === "admin" ? "admin" : "user" };
+}
+
+function roleFor(login: string): "admin" | "user" {
+  return getAdminLogins().includes(login.trim().toLowerCase()) ? "admin" : "user";
 }
 
 export async function upsertDevUser(
   database: FestivalDb,
   loginRaw: string,
-  nameRaw?: string,
 ): Promise<{ ok: true; user: DbUser } | { ok: false; error: string }> {
   const login = loginRaw.trim().toLowerCase();
   if (!isGithubLogin(login)) {
     return { ok: false, error: "GitHubのユーザー名の形ではありません。" };
   }
-  const found = await database.select().from(users).where(eq(users.githubLogin, login)).limit(1);
+  const githubId = devGithubId(login);
+  rememberLogin(githubId, login);
+  const found = await database.select().from(users).where(eq(users.githubId, githubId)).limit(1);
+  const role = roleFor(login);
   if (found[0]) {
-    return {
-      ok: true,
-      user: {
-        id: found[0].id,
-        githubId: found[0].githubId,
-        login: found[0].githubLogin,
-        name: found[0].name,
-        avatarUrl: found[0].avatarUrl,
-      },
-    };
+    if (found[0].role !== role) {
+      await database.update(users).set({ role }).where(eq(users.id, found[0].id));
+    }
+    return { ok: true, user: { id: found[0].id, githubId, role } };
   }
-  const name = (nameRaw ?? "").trim().slice(0, 40) || login;
   const id = crypto.randomUUID();
-  const user: DbUser = { id, githubId: `dev:${login}`, login, name, avatarUrl: null };
-  await database.insert(users).values({
-    id,
-    githubId: user.githubId,
-    githubLogin: login,
-    name,
-    avatarUrl: null,
-    createdAt: Date.now(),
-  });
-  return { ok: true, user };
+  await database.insert(users).values({ id, githubId, role, createdAt: Date.now() });
+  return { ok: true, user: { id, githubId, role } };
 }
 
 export async function upsertGithubUser(
   database: FestivalDb,
-  profile: { githubId: string; login: string; name: string; avatarUrl: string | null },
+  profile: { githubId: string; login: string },
 ): Promise<DbUser> {
   const login = profile.login.trim().toLowerCase();
-  const name = profile.name.trim().slice(0, 40) || login;
+  rememberLogin(profile.githubId, login);
+  const role = roleFor(login);
   const byGithub = await database.select().from(users).where(eq(users.githubId, profile.githubId)).limit(1);
   if (byGithub[0]) {
-    await database
-      .update(users)
-      .set({ githubLogin: login, name, avatarUrl: profile.avatarUrl })
-      .where(eq(users.id, byGithub[0].id));
-    return { id: byGithub[0].id, githubId: profile.githubId, login, name, avatarUrl: profile.avatarUrl };
-  }
-
-  const byLogin = await database.select().from(users).where(eq(users.githubLogin, login)).limit(1);
-  if (byLogin[0]) {
-    if (!byLogin[0].githubId.startsWith("dev:")) {
-      throw new Error("このGitHubユーザー名は別のアカウントで使われています。");
+    if (byGithub[0].role !== role) {
+      await database.update(users).set({ role }).where(eq(users.id, byGithub[0].id));
     }
-    await database
-      .update(users)
-      .set({ githubId: profile.githubId, name: name || byLogin[0].name, avatarUrl: profile.avatarUrl })
-      .where(eq(users.id, byLogin[0].id));
-    return {
-      id: byLogin[0].id,
-      githubId: profile.githubId,
-      login,
-      name: name || byLogin[0].name,
-      avatarUrl: profile.avatarUrl,
-    };
+    return { id: byGithub[0].id, githubId: profile.githubId, role };
   }
-
   const id = crypto.randomUUID();
-  await database.insert(users).values({
-    id,
-    githubId: profile.githubId,
-    githubLogin: login,
-    name,
-    avatarUrl: profile.avatarUrl,
-    createdAt: Date.now(),
-  });
-  return { id, githubId: profile.githubId, login, name, avatarUrl: profile.avatarUrl };
+  await database.insert(users).values({ id, githubId: profile.githubId, role, createdAt: Date.now() });
+  return { id, githubId: profile.githubId, role };
 }
 
 export type EntryFilters = {
@@ -264,7 +221,6 @@ async function selectEntries(database: FestivalDb, filters: EntryFilters): Promi
         like(entries.description, term),
         like(entries.techStack, term),
         like(entries.category, term),
-        like(users.name, term),
       ),
     );
   }
@@ -292,13 +248,18 @@ export async function listCategories(database: FestivalDb): Promise<string[]> {
 
 export async function listForVoting(
   database: FestivalDb,
-  viewer: { id: string; login: string } | null,
+  viewer: { id: string; githubId: string } | null,
 ): Promise<{ entries: VotingEntry[]; used: number }> {
   const rows = await selectEntries(database, {});
   let voted = new Set<string>();
+  const viewerLogin = viewer ? (await loginFor(viewer.githubId)) ?? "" : "";
   if (viewer) {
     const mine = await database.select({ entryId: votes.entryId }).from(votes).where(eq(votes.userId, viewer.id));
     voted = new Set(mine.map((row) => row.entryId));
+  }
+  const ownerLogins = new Map<string, string>();
+  for (const row of rows) {
+    if (!ownerLogins.has(row.ownerGithubId)) ownerLogins.set(row.ownerGithubId, (await loginFor(row.ownerGithubId)) ?? "");
   }
   return {
     used: voted.size,
@@ -307,10 +268,10 @@ export async function listForVoting(
       votedByMe: voted.has(row.id),
       block: viewer
         ? ownershipBlock(
-            { id: viewer.id, githubLogin: viewer.login },
+            { id: viewer.id, githubLogin: viewerLogin },
             {
               ownerId: row.ownerId,
-              ownerGithubLogin: row.ownerLogin,
+              ownerGithubLogin: ownerLogins.get(row.ownerGithubId) ?? "",
               teamGithubLogins: splitLogins(row.teamGithubLogins),
             },
           )
@@ -370,7 +331,7 @@ export async function findOwnedEntry(database: FestivalDb, ownerId: string): Pro
 
 export async function saveEntry(
   database: FestivalDb,
-  input: { owner: DbUser; now: Date; raw: Record<string, string>; calendar?: FestivalCalendar },
+  input: { owner: { id: string }; now: Date; raw: Record<string, string>; calendar?: FestivalCalendar },
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!canEditEntry(input.now, input.calendar)) {
     return { ok: false, error: "応募期間のあいだだけ、出品と編集ができます。" };
@@ -443,7 +404,7 @@ async function loadVoteContext(database: FestivalDb, voterId: string, entryId: s
       hidden: entries.hidden,
       verified: entries.verified,
       teamGithubLogins: entries.teamGithubLogins,
-      ownerLogin: users.githubLogin,
+      ownerGithubId: users.githubId,
     })
     .from(entries)
     .innerJoin(users, eq(entries.ownerId, users.id))
@@ -465,13 +426,13 @@ export async function castVote(
       const decision = evaluateVote({
         now: input.now,
         maxVotes: input.maxVotes,
-        voter: { id: voter.id, githubLogin: voter.githubLogin },
+        voter: { id: voter.id, githubLogin: await loginFor(voter.githubId) ?? "" },
         existingEntryIds: existing.map((row) => row.entryId),
         entry: entry
           ? {
               id: entry.id,
               ownerId: entry.ownerId,
-              ownerGithubLogin: entry.ownerLogin,
+              ownerGithubLogin: await loginFor(entry.ownerGithubId) ?? "",
               teamGithubLogins: splitLogins(entry.teamGithubLogins),
               hidden: entry.hidden === 1 || entry.verified === 0,
             }
@@ -552,7 +513,7 @@ export async function votesCsvRows(database: FestivalDb) {
     .select({
       id: votes.id,
       createdAt: votes.createdAt,
-      voterLogin: voter.githubLogin,
+      voterGithubId: voter.githubId,
       entryId: entries.id,
       entryName: entries.name,
       appUrl: entries.appUrl,

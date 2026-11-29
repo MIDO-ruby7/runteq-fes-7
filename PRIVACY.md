@@ -7,7 +7,7 @@
 GitHubログインそのものには、学校の在籍チェックはありませんでした。今は次のどれかを満たすアカウントだけが入れます。
 
 - `ALLOWED_GITHUB_ORG` の GitHub 組織の、状態が active のメンバー。`ALLOWED_GITHUB_TEAM` を足すと、そのチームだけに絞ります。確認には OAuth の `read:org` を使い、アクセストークンはセッションにもデータベースにも保存しません。
-- 運営が追加した許可リスト（`login_allowlist` テーブル、または `ALLOWED_GITHUB_LOGINS`）。組織を離れた卒業生はこちらです。
+- 運営が追加した許可リスト（`login_allowlist` の GitHub 数値ID、または `ALLOWED_GITHUB_IDS`）。追加するときだけユーザー名を GitHub の公開APIで数値IDに変え、保存するのは数値IDだけです。組織を離れた卒業生はこちらです。
 - 本番で組織も許可リストも空のときは、誰も入れません。開発中で両方空のときだけ、動作確認のため GitHub ログインを開けます。
 
 組織チェックは、組織に残っている人には楽です。卒業して組織を出た人は落ちるので、許可リストが必要です。`read:org` はプロフィールより広い権限ですが、トークンを捨てることで保存はしません。チームまで絞ると、組織の全員は入れなくなります。
@@ -21,13 +21,11 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 | 列 | 内容 | 個人情報 |
 | --- | --- | --- |
 | id | このアプリ内のID | はい（他の表と結びつく） |
-| github_id | GitHubの数値ID | はい |
-| github_login | GitHubのユーザー名 | はい |
-| name | 表示名。GitHubの名前か、開発用ログインで付けた名前 | はい |
-| avatar_url | アイコンのURL。空でもよい | はい（アカウントに結びつく） |
+| github_id | GitHubの数値IDだけ | はい |
+| role | `user` か `admin` | いいえ |
 | created_at | 作った時刻 | いいえ |
 
-メールアドレスは保存しません。GitHubのアクセストークンも保存しません。
+ユーザー名、表示名、メール、アイコンURL、OAuthトークンは保存しません。画面のアイコンは `https://avatars.githubusercontent.com/u/{github_id}` をその場で使います。ユーザー名は GitHub の公開APIで引き、数分だけメモリに置きます。データベースには書きません。引けないときは「参加者」と出します。セッションクッキーは内部IDと GitHub 数値IDだけで、名前は入りません。
 
 ### entries（応募）
 
@@ -38,7 +36,7 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 | repo_url, repo_public, repo_none | リポジトリ | URLにユーザー名が含まれることがある |
 | image_url, highlights, clip_path, clip_mime | サムネイル、説明、作者クリップ | 映像に顔や名前が映ればはい |
 | entry_type, team_name | 個人かチームか、チーム名 | チーム名はグループの呼び名 |
-| display_name, cohort, team_member_names, member_line, rep_name | ニックネーム、入学期、メンバーの名前 | はい。すべて任意 |
+| display_name, cohort, team_member_names, member_line, rep_name | 以前の任意欄。応募フォームではもう聞きません | 残っていればはい。新規は空 |
 | x_url, times_url, member_times, show_times | X と Times の連絡先 | はい。すべて任意 |
 | team_github_logins | 投票から外す GitHub ユーザー名 | はい |
 | organizer_note | 運営だけが見るメモ | 書いた内容による |
@@ -67,7 +65,7 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 | hidden | 非表示フラグ | いいえ |
 | created_at | 時刻 | いいえ |
 
-作品ページのコメントは、ライブと同じく表示名と GitHub ユーザー名を出します。メールアドレスは出しません。非表示にしたコメントと、その返信は公開しません。
+作品ページのコメントとライブは、その場で引いた GitHub ユーザー名か「参加者」を出します。メールアドレスは出しません。非表示にしたコメントと、その返信は公開しません。
 
 ### reactions（スタンプ）
 
@@ -90,7 +88,7 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 
 | 列 | 内容 | 個人情報 |
 | --- | --- | --- |
-| github_login | 許可する GitHub ユーザー名 | はい |
+| github_id | 許可する GitHub の数値ID | はい |
 | note | 運営の短いメモ | 名前を書くと、はい |
 | created_at | 時刻 | いいえ |
 
