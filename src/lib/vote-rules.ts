@@ -10,7 +10,7 @@ export type VoteDenial =
   | "limit"
   | "missing";
 
-export type VoteDecision = { ok: true } | { ok: false; reason: VoteDenial };
+export type VoteDecision = { ok: true; updated?: boolean } | { ok: false; reason: VoteDenial };
 
 export type Voter = {
   id: string;

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { parseContactFields, type ContactInput } from "./contacts";
+import { ENTRY_CATEGORIES } from "./entry-categories";
 import { normalizeHttpUrl, normalizeRepoUrl, parseGithubLogins } from "./urls";
 
-export const ENTRY_CATEGORIES = ["ポートフォリオ", "ミニアプリ", "現役エンジニア", "卒業生"] as const;
+export { ENTRY_CATEGORIES };
 
 export const entryFields = z.object({
   name: z.string().trim().min(1, "アプリ名を書いてください。").max(32, "アプリ名は32字までです。"),

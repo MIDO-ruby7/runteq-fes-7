@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
-import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
+import { appUrl, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
-import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
+import { addComment, commentCounts, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
-import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
+import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
@@ -20,13 +20,13 @@ import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
 import { squareWebp } from "#image-fit";
-import { coverPaths, listShots, replaceShots } from "../../src/lib/shot-store";
+import { coverPaths, galleryPaths, listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
 import { currentVideoQueue } from "../../src/lib/runtime";
 import { kickVideoQueue } from "../../src/lib/video/queue";
-import { appUrl } from "../../src/lib/config";
+import { sanitizeVoteComment } from "../../src/lib/vote-comment";
 import { eq } from "drizzle-orm";
 import { gateCookie, openGate, openSession, openState, readCookie, sealGate, sealSession, sealState, sessionCookie, stateCookie } from "./session";
 
@@ -146,18 +146,27 @@ export function createApp() {
       sort: c.req.query("sort"),
     });
     const ids = entries.map((entry) => entry.id);
-    const [counts, covers] = await Promise.all([
+    const viewer = await userFrom(c);
+    const [counts, covers, galleries, mine, commentsByEntry] = await Promise.all([
       reactionCounts(database, "entry", ids),
       coverPaths(database, ids),
+      galleryPaths(database, ids),
+      reactionMine(database, viewer?.id ?? "", "entry", ids),
+      commentCounts(database, ids),
     ]);
     return c.json({
-      entries: entries.map((entry) =>
-        publicEntry({
+      entries: entries.map((entry) => {
+        const images = galleries.get(entry.id) ?? [];
+        const imageUrl = covers.get(entry.id) ?? entry.imageUrl;
+        return publicEntry({
           ...entry,
-          imageUrl: covers.get(entry.id) ?? entry.imageUrl,
+          imageUrl,
+          images: images.length > 0 ? images : imageUrl ? [imageUrl] : [],
           stamps: counts.get(entry.id) ?? [],
-        }),
-      ),
+          mine: mine.get(entry.id) ?? [],
+          commentCount: commentsByEntry.get(entry.id) ?? 0,
+        });
+      }),
     });
   });
 
@@ -270,11 +279,17 @@ export function createApp() {
   app.post("/api/votes", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
-    const body = (await c.req.json()) as { entryId?: string; preview?: string };
+    const body = (await c.req.json()) as { entryId?: string; preview?: string; comment?: unknown };
+    let comment: string | null | undefined;
+    if (Object.prototype.hasOwnProperty.call(body, "comment")) {
+      const parsed = sanitizeVoteComment(body.comment);
+      if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+      comment = parsed.comment;
+    }
     const { now } = await clock(typeof body.preview === "string" ? body.preview : null);
-    const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3 });
+    const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3, comment });
     if (!result.ok) return c.json({ error: "投票できません。" }, 400);
-    return c.json({ ok: true });
+    return c.json({ ok: true, updated: result.updated === true });
   });
 
   app.delete("/api/votes/:entryId", async (c) => {
@@ -434,10 +449,35 @@ export function createApp() {
     return c.json({ ok: true });
   });
 
+  app.get("/api/me/vote-notes", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    if (!revealVotesToAuthors()) return c.json({ notes: [] });
+    const owned = await listOwnedEntries(await db(), user.id);
+    if (owned.length === 0) return c.json({ notes: [] });
+    const ids = new Set(owned.map((entry) => entry.id));
+    const notes = (await listVoteNotes(await db())).filter((note) => ids.has(note.entryId));
+    return c.json({ notes });
+  });
+
+  app.get("/api/ops/vote-notes", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json({ notes: await listVoteNotes(await db()) });
+  });
+
+  app.get("/api/me/entries", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ entries: [] });
+    return c.json({ entries: await listOwnedEntries(await db(), user.id) });
+  });
+
   app.get("/api/me/entry", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ entry: null, shots: [] });
-    const entry = await findOwnedEntry(await db(), user.id);
+    const id = c.req.query("id") ?? "";
+    if (!id) return c.json({ entry: null, shots: [], contact: null });
+    const entry = await findOwnedEntry(await db(), user.id, id);
     if (!entry) return c.json({ entry: null, shots: [], contact: null });
     const database = await db();
     return c.json({ entry, contact: await loadContact(database, entry.id), shots: await listShots(database, entry.id) });

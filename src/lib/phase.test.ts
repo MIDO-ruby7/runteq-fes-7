@@ -3,6 +3,7 @@ import {
   applicationsOpenNote,
   canEditEntry,
   countdownTarget,
+  phaseMessage,
   festivalCalendar,
   getPhase,
   isVotingOpen,
@@ -66,6 +67,10 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(applicationsOpenNote()).toContain("12/26");
     expect(emptyListNotice()).toBe("応募は12/1から受け付けます。応募締切（12/26）までは、アプリの内容が更新されることがあります。");
     expect(listUpdateNotice()).toBe("応募締切（12/26）までは、アプリの内容が更新されることがあります。");
+    for (const phase of ["before", "applications", "voting", "waiting", "event", "after"] as const) {
+      expect(phaseMessage(phase)).not.toMatch(/\d{1,2}:\d{2}/);
+    }
+    expect(phaseMessage("event")).toContain("2027年1月9日（土）開催");
   });
 
   it("treats event day as 15:00 inclusive and 16:00 exclusive", () => {

@@ -24,6 +24,7 @@ const ENTRY_COLUMNS = [
   "team_member_names TEXT NOT NULL DEFAULT ''",
   "team_github_logins TEXT NOT NULL DEFAULT ''",
   "dev_style TEXT NOT NULL DEFAULT 'solo'",
+  "og_image TEXT",
 ];
 
 async function addColumn(client: SqlClient, table: string, definition: string) {

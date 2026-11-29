@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS entries (
   app_url TEXT NOT NULL UNIQUE,
   repo_url TEXT,
   image_url TEXT,
+  og_image TEXT,
   tech_stack TEXT NOT NULL,
   entry_type TEXT NOT NULL,
   team_member_names TEXT NOT NULL DEFAULT '',
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS votes (
   user_id TEXT NOT NULL REFERENCES users(id),
   entry_id TEXT NOT NULL REFERENCES entries(id),
   created_at BIGINT NOT NULL,
+  comment TEXT,
   UNIQUE (user_id, entry_id)
 );
 
@@ -216,3 +218,7 @@ CREATE TABLE IF NOT EXISTS login_approvals (
   requested_at BIGINT NOT NULL,
   decided_at BIGINT
 );
+
+ALTER TABLE votes ADD COLUMN IF NOT EXISTS comment TEXT;
+
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS og_image TEXT;

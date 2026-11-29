@@ -34,9 +34,11 @@ export function userLabel(nickname: string | null | undefined, login: string | n
 }
 
 const ICON_KEY = /^icons\/[0-9a-f-]{36}\.webp$/;
+const SEED_ICON = /^seed\/avatars\/[a-z0-9-]+\.svg$/;
 
 export function userIcon(iconKey: string | null | undefined, githubId: string): string | null {
   if (iconKey && ICON_KEY.test(iconKey)) return `/api/media/${iconKey}`;
+  if (iconKey && SEED_ICON.test(iconKey)) return `/${iconKey}`;
   return avatarFor(githubId);
 }
 

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "./db/client";
 import { migrate } from "./db/migrate";
-import { castVote, withdrawVote } from "./db/queries";
+import { castVote, listForVoting, listVoteNotes, withdrawVote } from "./db/queries";
 import { entries, users, votes } from "./db/schema";
 import { seedIfEmpty } from "./db/seed";
 import { seedEntries, seedHandles, seedUsers, seedVotes } from "./db/seed-data";
@@ -112,6 +112,46 @@ describe("vote storage", () => {
 
     const stored = await database.select().from(votes).where(eq(votes.userId, "guest"));
     expect(stored.map((row) => row.entryId)).toEqual(["other"]);
+  });
+
+  it("keeps an optional 推しポイント on the vote and shows it only to that voter", async () => {
+    const database = await memoryDb();
+    const now = Date.now();
+    await database.insert(users).values([
+      { id: "owner", githubId: "201", role: "user", nickname: "作者", createdAt: now },
+      { id: "guest", githubId: "202", role: "user", nickname: "みお", createdAt: now },
+      { id: "other", githubId: "203", role: "user", nickname: "ゆい", createdAt: now },
+    ]);
+    await database.insert(entries).values({
+      id: "app",
+      ownerId: "owner",
+      name: "テストアプリ",
+      description: "推しポイントの確認用です。",
+      appUrl: "https://oshi.example.com",
+      repoUrl: null,
+      imageUrl: null,
+      techStack: "Vitest",
+      entryType: "individual",
+      teamMemberNames: "",
+      teamGithubLogins: "",
+      category: "",
+      acknowledged: 1,
+      hidden: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    rememberLogin("201", "owner");
+    rememberLogin("202", "mio");
+    rememberLogin("203", "yui");
+    expect(await castVote(database, { now: during, voterId: "guest", entryId: "app", maxVotes: 3, comment: "くじが公平。" })).toEqual({ ok: true });
+    expect(await castVote(database, { now: during, voterId: "guest", entryId: "app", maxVotes: 3, comment: "朝の当番が偏らない。" })).toEqual({ ok: true, updated: true });
+    const mine = await listForVoting(database, { id: "guest", githubId: "202" });
+    expect(mine.entries.find((entry) => entry.id === "app")).toMatchObject({ votedByMe: true, myComment: "朝の当番が偏らない。" });
+    const stranger = await listForVoting(database, { id: "other", githubId: "203" });
+    expect(stranger.entries.find((entry) => entry.id === "app")).toMatchObject({ votedByMe: false, myComment: null });
+    expect(await listVoteNotes(database)).toEqual([{ entryId: "app", entryName: "テストアプリ", voter: "みお", comment: "朝の当番が偏らない。" }]);
+    expect(await withdrawVote(database, { now: during, voterId: "guest", entryId: "app" })).toEqual({ ok: true });
+    expect(await listVoteNotes(database)).toEqual([]);
   });
 
   it("seeds example apps whose votes could have been cast legally", async () => {

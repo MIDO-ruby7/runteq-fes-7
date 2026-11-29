@@ -21,6 +21,8 @@ describe("github identity cache", () => {
     expect(userLabel(null, "suzuki-mio")).toBe("suzuki-mio");
     expect(userLabel(null, null)).toBe("参加者");
     expect(userIcon("icons/11111111-1111-1111-1111-111111111111.webp", "7")).toBe("/api/media/icons/11111111-1111-1111-1111-111111111111.webp");
+    expect(userIcon("seed/avatars/tanaka-yui.svg", "7")).toBe("/seed/avatars/tanaka-yui.svg");
+    expect(userIcon("seed/avatars/../secret.svg", "7")).toBe("https://avatars.githubusercontent.com/u/7");
     expect(userIcon("nope", "7")).toBe("https://avatars.githubusercontent.com/u/7");
   });
 });

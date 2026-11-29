@@ -19,6 +19,22 @@ export async function listShots(database: FestivalDb, entryId: string): Promise<
   }));
 }
 
+export async function galleryPaths(database: FestivalDb, entryIds: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (entryIds.length === 0) return map;
+  const rows = await database
+    .select()
+    .from(entryShots)
+    .where(inArray(entryShots.entryId, entryIds))
+    .orderBy(asc(entryShots.sortOrder));
+  for (const row of rows) {
+    const list = map.get(row.entryId) ?? [];
+    list.push(row.path);
+    map.set(row.entryId, list);
+  }
+  return map;
+}
+
 export async function coverPaths(database: FestivalDb, entryIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (entryIds.length === 0) return map;
@@ -58,12 +74,41 @@ export async function ensureDevGallery(database: FestivalDb): Promise<void> {
   const existing = await database.select({ id: entryShots.id }).from(entryShots).limit(1);
   if (existing.length === 0) {
     const now = Date.now();
-    await database.insert(entryShots).values([
-      { id: "shot_asa_1", entryId: "entry_asagohan", path: "/seed/asagohan.svg", alt: "朝ごはん当番の画面", sortOrder: 0, cover: 1, createdAt: now },
-      { id: "shot_asa_2", entryId: "entry_asagohan", path: "/seed/recipe.svg", alt: "別の画面", sortOrder: 1, cover: 0, createdAt: now },
-      { id: "shot_asa_3", entryId: "entry_asagohan", path: "/seed/register.svg", alt: "", sortOrder: 2, cover: 0, createdAt: now },
-      { id: "shot_key_1", entryId: "entry_key", path: "/seed/key.svg", alt: "部室の鍵当番", sortOrder: 0, cover: 1, createdAt: now },
-    ]);
+    const screens: { id: string; entryId: string; path: string; alt: string; sortOrder: number; cover: number; createdAt: number }[] = [
+      ["habit-1", "entry_asagohan", "朝ごはん当番の当番表"],
+      ["habit-2", "entry_asagohan", "朝ごはん当番のくじ"],
+      ["habit-3", "entry_asagohan", "朝ごはん当番の週の表"],
+      ["chat-1", "entry_piano", "駅ピアノ日記の会話"],
+      ["chat-2", "entry_piano", "駅ピアノ日記の記録"],
+      ["chat-3", "entry_piano", "駅ピアノ日記の机上画面"],
+      ["budget-1", "entry_register", "模擬店のレジの売上"],
+      ["budget-2", "entry_register", "模擬店のレジのグラフ"],
+      ["budget-3", "entry_register", "模擬店のレジの会計"],
+      ["plant-1", "entry_plant", "植物のカルテ"],
+      ["plant-2", "entry_plant", "植物のカルテの記録"],
+      ["plant-3", "entry_plant", "植物のカルテの一覧"],
+      ["quiz-1", "entry_news", "こども新聞の見出しクイズ"],
+      ["quiz-2", "entry_news", "こども新聞の紙面"],
+      ["quiz-3", "entry_news", "こども新聞の見出し選び"],
+      ["map-1", "entry_walk", "さんぽルートくじの地図"],
+      ["map-2", "entry_walk", "さんぽルートくじのルート"],
+      ["map-3", "entry_walk", "さんぽルートくじの机上画面"],
+      ["silly-1", "entry_key", "部室の鍵当番"],
+      ["silly-2", "entry_key", "部室の鍵当番の所持"],
+      ["silly-3", "entry_key", "部室の鍵当番の机上画面"],
+      ["recipe-1", "entry_recipe", "レシピの置き手紙"],
+      ["recipe-2", "entry_recipe", "レシピの置き手紙の手順"],
+      ["recipe-3", "entry_recipe", "レシピの置き手紙の一覧"],
+    ].map(([file, entryId, alt], index, all) => ({
+      id: `shot_${file.replace("-", "_")}`,
+      entryId,
+      path: `/seed/screens/${file}.png`,
+      alt,
+      sortOrder: all.filter((item) => item[1] === entryId).findIndex((item) => item[0] === file),
+      cover: all.filter((item) => item[1] === entryId)[0][0] === file ? 1 : 0,
+      createdAt: now,
+    }));
+    await database.insert(entryShots).values(screens);
   }
   const jobs = await database.select({ id: videoJobs.id }).from(videoJobs).where(eq(videoJobs.id, "job_asa_demo")).limit(1);
   if (jobs.length > 0) return;

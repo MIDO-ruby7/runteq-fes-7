@@ -9,6 +9,7 @@ export type PublicEntry = {
   appUrl: string;
   repoUrl: string | null;
   imageUrl: string | null;
+  ogImage: string | null;
   techStack: string;
   entryType: EntryType;
   teamMemberNames: string;
@@ -19,6 +20,7 @@ export type PublicEntry = {
   displayName: string;
   devStyle: "solo" | "team";
   iconUrl: string;
+  authorIcon: string;
   nameReading: string;
   appReading: string;
   xUrl: string | null;
@@ -33,6 +35,7 @@ export type PublicEntry = {
 
 export type VotingEntry = PublicEntry & {
   votedByMe: boolean;
+  myComment: string | null;
   block: "self" | "team" | null;
 };
 
