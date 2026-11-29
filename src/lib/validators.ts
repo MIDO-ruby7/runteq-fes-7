@@ -75,6 +75,17 @@ export type ParsedEntry = {
   clipId: string;
 };
 
+function optionalGithubRepo(raw: string): { ok: true; url: string | null } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, url: null };
+  const repo = normalizeRepoUrl(trimmed);
+  const path = repo ? new URL(repo).pathname.replace(/^\/+|\/+$/g, "") : "";
+  if (!repo || !repo.startsWith("https://") || path.split("/").filter(Boolean).length < 2) {
+    return { ok: false, error: "リポジトリは https://github.com/ からはじまるURLにしてください。" };
+  }
+  return { ok: true, url: repo };
+}
+
 function optionalHttp(value: string, label: string): { ok: true; url: string | null } | { ok: false; error: string } {
   if (!value) return { ok: true, url: null };
   const url = normalizeHttpUrl(value);
@@ -104,14 +115,10 @@ export function parseEntryForm(
   const appUrl = normalizeHttpUrl(data.appUrl);
   if (!appUrl) return { ok: false, error: "アプリのURLは http か https で書いてください。" };
 
-  const repoNone = data.repoNone === "1" || data.repoNone === "on";
-  let repoUrl: string | null = null;
-  if (!repoNone) {
-    if (!data.repoUrl) return { ok: false, error: "GitHubのURLを書くか、不要を選んでください。" };
-    const repo = normalizeRepoUrl(data.repoUrl);
-    if (!repo) return { ok: false, error: "リポジトリは github.com のURLにしてください。" };
-    repoUrl = repo;
-  }
+  const repo = optionalGithubRepo(data.repoUrl);
+  if (!repo.ok) return repo;
+  const repoUrl = repo.url;
+  const repoNone = repoUrl === null;
 
   const x = optionalHttp(data.xUrl, "XのURL");
   if (!x.ok) return x;
@@ -142,7 +149,7 @@ export function parseEntryForm(
     appUrl,
     repoUrl,
     repoNone,
-    repoPublic: !repoNone && (data.repoPublic === "1" || data.repoPublic === "on"),
+    repoPublic: repoUrl !== null,
     imageUrl,
     imageProvided,
     techStack: data.category,

@@ -1067,6 +1067,8 @@ a.x-share-icon:hover { color: #ea580c; }
 .photo-post h2 a { color: inherit; text-decoration: none; }
 .photo-post h2 a.x-share-icon { color: #111; }
 .photo-desc { margin: 4px 0 0; color: #3a3632; line-height: 1.6; }
+.photo-repo { margin: 0.55rem 0 0; }
+.photo-repo a { color: #1c1c1c; font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
 .stamp-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
 .stamp-circle, .stamp-plus { position: relative; width: 44px; height: 44px; border: 0; padding: 0; }
 .stamp-circle { border-radius: 999px; background: #f3f3f3; display: grid; place-items: center; }

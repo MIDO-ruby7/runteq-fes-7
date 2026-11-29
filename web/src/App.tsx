@@ -269,10 +269,13 @@ function HomeStory({ guide }: { guide: Guide }) {
               <dt>募集要項</dt>
               <dd>
                 <ul className="story-bullets">
-                  <li>デプロイ済みのアプリのURL、アプリ名、一行の説明、個人開発かチーム開発か。</li>
-                  <li>GitHubのリポジトリは任意です。</li>
-                  <li>言語もフレームワークも自由で、AIもチーム開発も使えます。</li>
-                  <li>過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</li>
+                  <li>デプロイ済みのアプリであること</li>
+                  <li>個人開発でもチーム開発でもOK</li>
+                  <li>言語、フレームワーク自由</li>
+                  <li>AI利用OK</li>
+                  <li>AI禁止縛りプレイOK</li>
+                  <li>過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあればOK</li>
+                  <li>GitHubリポジトリの提出は任意</li>
                 </ul>
               </dd>
             </div>
@@ -503,14 +506,14 @@ function Detail() {
   const [params] = useSearchParams();
   const xVariant = xShareVariant(params.get("xshare"));
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -546,6 +549,7 @@ function Detail() {
           stamps,
           mine,
           commentCount: comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0),
+          repoUrl: entry.repoUrl,
         }}
       />
       {entry.highlights ? <p className="photo-highlights">{entry.highlights}</p> : null}
@@ -739,6 +743,7 @@ type ApplyDraft = {
   description: string;
   highlights: string;
   appUrl: string;
+  repoUrl: string;
   displayName: string;
   devStyle: string;
   nameReading: string;
@@ -755,6 +760,7 @@ const emptyDraft: ApplyDraft = {
   description: "",
   highlights: "",
   appUrl: "",
+  repoUrl: "",
   displayName: "",
   devStyle: "",
   nameReading: "",
@@ -798,6 +804,7 @@ function Apply() {
             realName: data.contact?.realName ?? "",
             contact: data.contact?.contact ?? "",
             cohort: data.contact?.cohort ?? "",
+            repoUrl: data.entry.repoUrl ?? "",
             iconSource: data.entry.iconSource === "upload" ? "upload" : "github",
             devStyle: data.entry.devStyle === "team" ? "team" : data.entry.devStyle === "solo" ? "solo" : "",
           });
@@ -843,7 +850,6 @@ function Apply() {
       <form className="apply-form mt-6" onSubmit={submit}>
         {editing ? <input type="hidden" name="id" value={editId} /> : null}
         <input type="hidden" name="entryType" value="individual" />
-        <input type="hidden" name="repoNone" value="1" />
         <input type="hidden" name="category" value="ミニアプリ" />
         <input type="hidden" name="iconSource" value={draft.iconSource} />
         <input type="hidden" name="iconPath" value={draft.iconPath} />
@@ -861,6 +867,9 @@ function Apply() {
         </label>
         <label>アプリのURL
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
+        </label>
+        <label>GitHubリポジトリ（任意）
+          <input name="repoUrl" type="url" inputMode="url" maxLength={300} value={draft.repoUrl} onChange={(event) => set("repoUrl", event.target.value)} placeholder="https://github.com/…" />
         </label>
         <ShotGrid shots={shots} setShots={setShots} />
         <fieldset>

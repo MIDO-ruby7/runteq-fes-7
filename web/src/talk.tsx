@@ -257,6 +257,7 @@ export function PhotoPost({
     stamps: StampCount[];
     mine: string[];
     commentCount: number;
+    repoUrl?: string | null;
   };
   user: SessionUser;
   large?: boolean;
@@ -323,6 +324,9 @@ export function PhotoPost({
         {large && xVariant === "icon" ? <EntryXShare name={entry.name} url={`${location.origin}/apps/${entry.id}`} variant="icon" /> : null}
       </h2>
       <p className="photo-desc">{entry.description}</p>
+      {large && entry.repoUrl && entry.repoUrl.startsWith("https://github.com/") ? (
+        <p className="photo-repo"><a href={entry.repoUrl} target="_blank" rel="noreferrer">{entry.repoUrl}</a></p>
+      ) : null}
       <StampRow counts={counts} mine={mine} onToggle={press} user={user} />
       <div className="photo-actions">
         <Link to={`/apps/${entry.id}#comments`}>コメント {entry.commentCount}</Link>
