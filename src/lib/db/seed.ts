@@ -12,6 +12,13 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
     if (again.length > 0) return;
     await tx.insert(users).values([...seedUsers]);
     await tx.update(users).set({ nickname: "みお" }).where(eq(users.id, "user_suzuki"));
+    await tx.update(users).set({ nickname: "ゆい" }).where(eq(users.id, "user_tanaka"));
+    await tx.update(users).set({ nickname: "はる" }).where(eq(users.id, "user_yamamoto"));
+    await tx.update(users).set({ nickname: "めい" }).where(eq(users.id, "user_ito"));
+    await tx.update(users).set({ nickname: "なつ" }).where(eq(users.id, "user_fujita"));
+    await tx.update(users).set({ nickname: "りん" }).where(eq(users.id, "user_kobayashi"));
+    await tx.update(users).set({ nickname: "けん" }).where(eq(users.id, "user_takahashi"));
+    await tx.update(users).set({ nickname: "そら" }).where(eq(users.id, "user_nakamura"));
     await tx.insert(entries).values([...seedEntries]);
     const nicknames: Record<string, string> = {
       entry_asagohan: "ゆい",

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
-import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
+import { addComment, commentCounts, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
@@ -20,7 +20,7 @@ import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
 import { squareWebp } from "#image-fit";
-import { coverPaths, listShots, replaceShots } from "../../src/lib/shot-store";
+import { coverPaths, galleryPaths, listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
@@ -146,18 +146,27 @@ export function createApp() {
       sort: c.req.query("sort"),
     });
     const ids = entries.map((entry) => entry.id);
-    const [counts, covers] = await Promise.all([
+    const viewer = await userFrom(c);
+    const [counts, covers, galleries, mine, commentsByEntry] = await Promise.all([
       reactionCounts(database, "entry", ids),
       coverPaths(database, ids),
+      galleryPaths(database, ids),
+      reactionMine(database, viewer?.id ?? "", "entry", ids),
+      commentCounts(database, ids),
     ]);
     return c.json({
-      entries: entries.map((entry) =>
-        publicEntry({
+      entries: entries.map((entry) => {
+        const images = galleries.get(entry.id) ?? [];
+        const imageUrl = covers.get(entry.id) ?? entry.imageUrl;
+        return publicEntry({
           ...entry,
-          imageUrl: covers.get(entry.id) ?? entry.imageUrl,
+          imageUrl,
+          images: images.length > 0 ? images : imageUrl ? [imageUrl] : [],
           stamps: counts.get(entry.id) ?? [],
-        }),
-      ),
+          mine: mine.get(entry.id) ?? [],
+          commentCount: commentsByEntry.get(entry.id) ?? 0,
+        });
+      }),
     });
   });
 

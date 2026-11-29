@@ -6,7 +6,7 @@ import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles"
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { api, type SessionUser, type Shot } from "./api";
-import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
+import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
@@ -259,7 +259,20 @@ function Home() {
   );
 }
 
-type EntryCard = { id: string; name: string; description: string; displayName: string; devStyle?: string; iconUrl: string; imageUrl: string | null; stamps: StampCount[] };
+type EntryCard = {
+  id: string;
+  name: string;
+  description: string;
+  displayName: string;
+  devStyle?: string;
+  iconUrl: string;
+  imageUrl: string | null;
+  images?: string[];
+  stamps: StampCount[];
+  mine?: string[];
+  commentCount?: number;
+  createdAt: number;
+};
 
 function DevBadge({ style }: { style?: string }) {
   return <span className="dev-badge">{style === "team" ? "チーム" : "個人"}</span>;
@@ -267,12 +280,13 @@ function DevBadge({ style }: { style?: string }) {
 
 function Apps() {
   const guide = useGuide();
+  const { user } = useSession();
   const [entries, setEntries] = useState<EntryCard[] | null>(null);
   useEffect(() => {
     api<{ entries: EntryCard[] }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
   }, []);
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-16">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10">
       <h1 className="paper-sign">作品一覧</h1>
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
         <div>
@@ -283,28 +297,18 @@ function Apps() {
       ) : (
         <>
           <p className="update-note">{guide.entryNotice}</p>
-          <GuideSections guide={guide} />
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          <div className="photo-feed">
             {entries.map((entry) => (
-              <article key={entry.id} className="polaroid">
-                <img className="shot" src={mediaSrc(entry.imageUrl || "/seed/key.svg")} alt="" />
-                <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
-                <p className="mt-2 text-sm leading-7">{entry.description}</p>
-                <p className="entry-by">
-              {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={40} height={40} /> : null}
-              <span>{entry.displayName || "名前は非公開"}<DevBadge style={entry.devStyle} /></span>
-            </p>
-                {entry.stamps?.length ? (
-                  <ul className="stamp-counts">
-                    {entry.stamps.slice(0, 6).map((item) => (
-                      <li key={item.stamp}>
-                        <StampArt id={item.stamp} size={36} />
-                        <span>{item.count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </article>
+              <PhotoPost
+                key={entry.id}
+                user={user}
+                entry={{
+                  ...entry,
+                  images: (entry.images && entry.images.length > 0 ? entry.images : [entry.imageUrl || "/seed/key.svg"]).map((src) => mediaSrc(src)),
+                  mine: entry.mine ?? [],
+                  commentCount: entry.commentCount ?? 0,
+                }}
+              />
             ))}
           </div>
         </>
@@ -339,14 +343,14 @@ function Gallery({ shots }: { shots: Shot[] }) {
 function Detail() {
   const { id } = useParams();
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -362,23 +366,27 @@ function Detail() {
       .catch(() => setEntry(null));
   }, [id]);
   if (!entry || !id) return <p className="px-6 py-16">読み込んでいます…</p>;
+  const images = (shots.length > 0 ? shots.map((shot) => shot.path) : [entry.imageUrl || "/seed/key.svg"]).map((src) => mediaSrc(src));
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="paper-sign">{entry.name}</h1>
-      <p className="entry-by mt-4">
-        {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={48} height={48} /> : null}
-        <span>
-          <strong>{entry.displayName || "名前は非公開"}</strong>
-          <DevBadge style={entry.devStyle} />
-          {entry.nameReading ? <span className="reading"> {entry.nameReading}</span> : null}
-        </span>
-      </p>
-      <p className="mt-3">{entry.description}</p>
-      {entry.appReading ? <p className="reading">読み: {entry.appReading}</p> : null}
-      <Gallery shots={shots} />
-      <h2 className="mt-8 text-sm font-bold">スタンプ</h2>
-      <StampPicker targetType="entry" targetId={id} counts={stamps} mine={mine} user={user} />
-      {entry.highlights ? <p className="mt-6 whitespace-pre-wrap text-sm">{entry.highlights}</p> : null}
+    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <PhotoPost
+        large
+        user={user}
+        entry={{
+          id,
+          name: entry.name,
+          description: entry.description,
+          displayName: entry.displayName,
+          devStyle: entry.devStyle,
+          iconUrl: entry.iconUrl,
+          createdAt: entry.createdAt ?? Date.now(),
+          images,
+          stamps,
+          mine,
+          commentCount: comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0),
+        }}
+      />
+      {entry.highlights ? <p className="photo-highlights">{entry.highlights}</p> : null}
       <CommentSection entryId={id} ownerId={entry.ownerId} initial={comments} />
     </div>
   );

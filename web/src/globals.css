@@ -945,6 +945,38 @@
   .site-main { padding-bottom: 4.2rem; }
   .site-nav, .desktop-nav { display: none !important; }
 }
+.photo-feed { max-width: 560px; margin: 1.5rem auto 0; display: grid; gap: 2rem; }
+.photo-post-large { max-width: 640px; margin-inline: auto; }
+.photo-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.photo-head img, .photo-fallback { width: 40px; height: 40px; border-radius: 999px; object-fit: cover; background: #fff1e6; display: grid; place-items: center; font-weight: 700; color: #ea580c; }
+.photo-head strong { display: block; font-size: 15px; }
+.photo-head time, .photo-style { color: #6b645c; font-size: 12px; margin-right: 8px; }
+.photo-stage { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 12px; background: #f4f4f4; }
+.photo-stage img { flex: 0 0 100%; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; scroll-snap-align: start; }
+.photo-post h2 { margin: 12px 0 0; font-size: 1.25rem; font-weight: 700; }
+.photo-post h2 a { color: inherit; text-decoration: none; }
+.photo-desc { margin: 4px 0 0; color: #3a3632; line-height: 1.6; }
+.stamp-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+.stamp-circle, .stamp-plus { position: relative; width: 44px; height: 44px; border: 0; padding: 0; }
+.stamp-circle { border-radius: 999px; background: #f3f3f3; display: grid; place-items: center; }
+.stamp-circle.on { box-shadow: 0 0 0 2px #ea580c; }
+.stamp-circle img { width: 32px; height: 32px; object-fit: contain; }
+.stamp-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #fff; color: #1c1c1c; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.stamp-plus { border-radius: 12px; background: #e6e6e6; color: #5c5c5c; font-size: 16px; font-weight: 700; }
+.stamp-plus:hover, .stamp-circle:hover { filter: brightness(0.96); }
+.stamp-plus:active, .stamp-circle:active { transform: scale(0.96); }
+.stamp-sheet-back { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
+.stamp-sheet { width: min(520px, 100%); max-height: 72vh; overflow: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 16px 16px 28px; }
+.stamp-sheet-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.stamp-sheet-grid button { aspect-ratio: 1; border: 0; border-radius: 12px; background: #f4f4f4; display: grid; place-items: center; }
+.stamp-sheet-grid button:hover { background: #fff1e6; }
+.stamp-sheet-grid button:active { background: #ffe0cc; }
+.stamp-sheet-grid img { width: 44px; height: 44px; object-fit: contain; }
+.photo-actions { display: flex; align-items: center; gap: 18px; margin-top: 12px; color: #3a3632; }
+.photo-actions a, .photo-actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: none; min-height: 36px; padding: 0; }
+.photo-like.on { color: #ea580c; }
+.photo-actions a:hover, .photo-actions button:hover { color: #ea580c; }
+.photo-highlights { max-width: 640px; margin: 1rem auto 0; white-space: pre-wrap; line-height: 1.7; }
 @keyframes timeline-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .highlights p { margin-top: 0.6rem; line-height: 1.8; }
 .highlights ul { margin-top: 0.6rem; padding-left: 1.2rem; }

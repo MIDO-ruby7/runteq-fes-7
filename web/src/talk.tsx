@@ -131,6 +131,168 @@ function bump(counts: StampCount[], stamp: string, added: boolean): StampCount[]
     .filter((item) => item.count > 0);
 }
 
+function Face({ src, name }: { src?: string | null; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) return <span className="photo-fallback">{name.slice(0, 1) || "?"}</span>;
+  return <img src={src} alt="" width={40} height={40} onError={() => setBroken(true)} />;
+}
+
+export function whenAgo(ts: number) {
+  const minutes = Math.round((Date.now() - ts) / 60000);
+  if (minutes < 0) {
+    const date = new Date(ts);
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+  return shortTime(ts);
+}
+
+function HeartIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+export function StampRow({
+  counts,
+  mine,
+  onToggle,
+  user,
+}: {
+  counts: StampCount[];
+  mine: string[];
+  onToggle: (stamp: string) => void;
+  user: SessionUser;
+}) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const stamps = usePickerStamps();
+  const used = counts.filter((item) => item.stamp !== HEART_STAMP && item.count > 0);
+  return (
+    <div className="stamp-row">
+      {used.map((item) => (
+        <button
+          key={item.stamp}
+          type="button"
+          className={mine.includes(item.stamp) ? "stamp-circle on" : "stamp-circle"}
+          title={stampById(item.stamp)?.label ?? item.stamp}
+          onClick={() => onToggle(item.stamp)}
+        >
+          <StampArt id={item.stamp} size={44} />
+          <span className="stamp-badge">{item.count}</span>
+        </button>
+      ))}
+      <button
+        type="button"
+        className="stamp-plus"
+        aria-label="スタンプを追加"
+        onClick={() => (user ? setOpen(true) : navigate("/login"))}
+      >
+        <span aria-hidden="true">☺＋</span>
+      </button>
+      {open ? (
+        <div className="stamp-sheet-back" onClick={() => setOpen(false)}>
+          <div className="stamp-sheet" role="dialog" aria-label="スタンプ" onClick={(event) => event.stopPropagation()}>
+            <div className="stamp-sheet-grid">
+              {stamps.map((stamp) => (
+                <button key={stamp.id} type="button" title={stamp.label} onClick={() => { onToggle(stamp.id); setOpen(false); }}>
+                  <StampArt id={stamp.id} size={48} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function PhotoPost({
+  entry,
+  user,
+  large = false,
+}: {
+  entry: {
+    id: string;
+    name: string;
+    description: string;
+    displayName: string;
+    devStyle?: string;
+    iconUrl?: string;
+    createdAt: number;
+    images: string[];
+    stamps: StampCount[];
+    mine: string[];
+    commentCount: number;
+  };
+  user: SessionUser;
+  large?: boolean;
+}) {
+  const navigate = useNavigate();
+  const [counts, setCounts] = useState(entry.stamps);
+  const [mine, setMine] = useState(entry.mine);
+  useEffect(() => setCounts(entry.stamps), [entry.stamps]);
+  useEffect(() => setMine(entry.mine), [entry.mine]);
+
+  async function press(stamp: string) {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    const added = !mine.includes(stamp);
+    const previousCounts = counts;
+    const previousMine = mine;
+    setCounts(bump(counts, stamp, added));
+    setMine(added ? [...mine, stamp] : mine.filter((item) => item !== stamp));
+    try {
+      await api("/api/reactions", { method: "POST", body: JSON.stringify({ targetType: "entry", targetId: entry.id, stamp }) });
+    } catch {
+      setCounts(previousCounts);
+      setMine(previousMine);
+    }
+  }
+
+  async function share() {
+    const url = `${location.origin}/apps/${entry.id}`;
+    if (navigator.share) {
+      await navigator.share({ title: entry.name, url }).catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+  }
+
+  const likes = counts.find((item) => item.stamp === HEART_STAMP)?.count ?? 0;
+  const liked = mine.includes(HEART_STAMP);
+  const images = entry.images.length > 0 ? entry.images : [];
+  return (
+    <article className={large ? "photo-post photo-post-large" : "photo-post"}>
+      <header className="photo-head">
+        <Face src={entry.iconUrl} name={entry.displayName || "名"} />
+        <div>
+          <strong>{entry.displayName || "名前は非公開"}</strong>
+          <span className="photo-style">{entry.devStyle === "team" ? "チーム" : "個人"}</span>
+          <time dateTime={new Date(entry.createdAt).toISOString()}>{whenAgo(entry.createdAt)}</time>
+        </div>
+      </header>
+      <div className="photo-stage">
+        {images.map((src) => <img key={src} src={src.startsWith("/") || src.startsWith("http") ? src : `/api/media/${src}`} alt="" />)}
+      </div>
+      <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
+      <p className="photo-desc">{entry.description}</p>
+      <StampRow counts={counts} mine={mine} onToggle={press} user={user} />
+      <div className="photo-actions">
+        <Link to={`/apps/${entry.id}#comments`}>コメント {entry.commentCount}</Link>
+        <button type="button" className={liked ? "photo-like on" : "photo-like"} onClick={() => press(HEART_STAMP)}>
+          <HeartIcon on={liked} />
+          <span>{likes}</span>
+        </button>
+        <button type="button" className="photo-share" onClick={() => share()}>共有</button>
+      </div>
+    </article>
+  );
+}
+
 export function StampPicker({
   targetType,
   targetId,
@@ -267,11 +429,8 @@ function CommentRow({
   const [hearts, setHearts] = useState(comment.hearts);
   const [mine, setMine] = useState(comment.mine);
   const [stamps, setStamps] = useState(comment.stamps);
-  const [picker, setPicker] = useState(false);
-  const pickerStamps = usePickerStamps();
   const navigate = useNavigate();
   const liked = mine.includes(HEART_STAMP);
-  const catalog = useStampCatalog();
 
   async function react(stamp: string) {
     if (!user) {
@@ -294,7 +453,7 @@ function CommentRow({
 
   return (
     <article className={depth === "reply" ? "talk-row talk-reply" : "talk-row"}>
-      {comment.avatarUrl ? <img className="talk-avatar" src={comment.avatarUrl} alt="" /> : <span className="talk-avatar" aria-hidden="true">{comment.name.slice(0, 1)}</span>}
+      <Face src={comment.avatarUrl} name={comment.name} />
       <div>
         <p className="talk-name">
           <strong>{comment.name}</strong>
@@ -302,32 +461,18 @@ function CommentRow({
           <time dateTime={new Date(comment.createdAt).toISOString()}>{shortTime(comment.createdAt)}</time>
         </p>
         <p className="talk-body">{comment.body}</p>
-        <div className="talk-actions">
+        <StampRow counts={stamps} mine={mine} onToggle={react} user={user} />
+        <div className="photo-actions">
           {depth === "top" ? (
             <button type="button" onClick={() => { setOpen(true); setReplying(true); }}>
-              返信{comment.replies.length > 0 ? ` ${comment.replies.length}` : ""}
+              返信 {comment.replies.length}
             </button>
           ) : null}
-          {stamps.map((item) => (
-            <button key={item.stamp} type="button" className={mine.includes(item.stamp) ? "on" : undefined} title={catalog.find((stamp) => stamp.id === item.stamp)?.label ?? stampById(item.stamp)?.label ?? item.stamp} onClick={() => react(item.stamp)}>
-              <StampArt id={item.stamp} size={28} />
-              <span>{item.count}</span>
-            </button>
-          ))}
-          <button type="button" title="スタンプ" onClick={() => (user ? setPicker((value) => !value) : navigate("/login"))}>＋</button>
-          <button type="button" className={liked ? "talk-heart on" : "talk-heart"} aria-label="いいね" onClick={() => react(HEART_STAMP)}>
-            ♥ {hearts > 0 ? hearts : ""}
+          <button type="button" className={liked ? "photo-like on" : "photo-like"} onClick={() => react(HEART_STAMP)}>
+            <HeartIcon on={liked} />
+            <span>{hearts}</span>
           </button>
         </div>
-        {picker ? (
-          <div className="talk-mini-picker">
-            {pickerStamps.map((stamp) => (
-              <button key={stamp.id} type="button" title={stamp.label} onClick={() => react(stamp.id)}>
-                <StampArt id={stamp.id} size={36} />
-              </button>
-            ))}
-          </div>
-        ) : null}
         {replying && user ? (
           <Composer user={user} placeholder={`${comment.name}さんに返信`} onSubmit={async (body) => { await onReply(comment.id, body); setReplying(false); setOpen(true); }} />
         ) : null}
@@ -410,7 +555,7 @@ export function CommentSection({
   }
 
   return (
-    <section className="talk" aria-label="コメント">
+    <section className="talk" id="comments" aria-label="コメント">
       <h2>コメント</h2>
       {burst ? <p className="comment-burst">届いた</p> : null}
       {ready && user ? (
