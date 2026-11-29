@@ -250,7 +250,39 @@ function HomeStory({ guide }: { guide: Guide }) {
           <Link to="/vote" className={tones.red}>投票する</Link>
         </div>
       </section>
+      <HowTo />
     </div>
+  );
+}
+
+const HOWTO = [
+  ["01-login.webp", 1180, 568, "GitHubでログインします。"],
+  ["02-list.webp", 1180, 760, "作品一覧で、応募されたアプリを見ます。"],
+  ["03-detail.webp", 1180, 1080, "作品を開くと、画面と説明が見られます。"],
+  ["04-stamps.webp", 1180, 780, "スタンプやいいねで、反応を送れます。"],
+  ["05-comments.webp", 1180, 753, "コメントで、使ってみた感想を書けます。"],
+  ["06-vote.webp", 1180, 780, "投票するときに、推しポイントを書けます。"],
+  ["07-apply.webp", 1180, 760, "応募するで、アプリの内容を入力します。"],
+  ["08-mypage.webp", 1180, 818, "マイページで、自分の応募を確認できます。"],
+] as const;
+
+function HowTo() {
+  return (
+    <section className="story-block">
+      <div className="story-inner" data-reveal>
+        <p className="story-no">05</p>
+        <h2>使い方</h2>
+        <p className="story-lead">このサイトでの流れです。</p>
+        <ol className="howto">
+          {HOWTO.map(([file, width, height, line], index) => (
+            <li key={file}>
+              <p><span>{index + 1}</span>{line}</p>
+              <img src={`/illust/howto/${file}`} alt="" width={width} height={height} />
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
