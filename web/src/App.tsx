@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, eventHoldLine, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -124,7 +124,7 @@ function Home() {
           </div>
         </div>
         <div className="fv-foot">
-          <p className="fv-meta">2027.1.9 SAT<br />15:00–16:00<br />RUNTEQコミュニティ</p>
+          <p className="fv-meta">{eventHoldLine()}</p>
           <div className="fv-scene-wrap">
             <picture>
               <source type="image/avif" srcSet="/illust/hero-festival-780.avif 780w, /illust/hero-festival-2560.avif 2560w" sizes="100vw" />
@@ -487,6 +487,7 @@ const emptyDraft: ApplyDraft = {
 
 function Apply() {
   const { user } = useSession();
+  const guide = useGuide();
   const [shots, setShots] = useState<Shot[]>([]);
   const [draft, setDraft] = useState<ApplyDraft>(emptyDraft);
   const [editing, setEditing] = useState(false);
@@ -550,7 +551,7 @@ function Apply() {
   return (
     <div className="mx-auto max-w-xl px-6 py-12">
       <h1 className="paper-sign">{editing ? "応募を更新する" : "応募する"}</h1>
-      <p className="mt-3 text-sm leading-7">締切（12/26）までは、表示名・アイコン・アプリの内容・連絡先を更新できます。</p>
+      <p className="mt-3 text-sm leading-7">{guide.updateNotice}</p>
       <form className="apply-form mt-6" onSubmit={submit}>
         <input type="hidden" name="entryType" value="individual" />
         <input type="hidden" name="repoNone" value="1" />

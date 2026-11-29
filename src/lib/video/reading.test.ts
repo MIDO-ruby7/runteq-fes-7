@@ -17,6 +17,7 @@ describe("VOICEVOX readings", () => {
       async () => new Response("missing", { status: 404 }),
     );
     expect(script.narration.join("\n")).toContain("RUNTEQ祭");
+    expect(script.narration.join("\n")).not.toMatch(/\d{1,2}:\d{2}/);
     expect(script.readings.join("\n")).toContain("ランテックさい");
     expect(script.readings.join("\n")).not.toMatch(/[A-Za-z]/);
     const named = await buildIntroScript(

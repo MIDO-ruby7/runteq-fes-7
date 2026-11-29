@@ -114,6 +114,18 @@ export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalend
   ];
 }
 
+/**
+ * The only date line for pictures, video, and the hero caption.
+ * No start or end time, and no venue. Hours stay in `scheduleFromCalendar`.
+ */
+export function eventHoldLine(calendar: FestivalCalendar = festivalCalendar): string {
+  const parts = tokyoParts(calendar.event.start);
+  const weekday = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "short" })
+    .format(calendar.event.start)
+    .replace("曜日", "");
+  return `${parts.year}年${parts.month}月${parts.day}日（${weekday}）開催`;
+}
+
 export function updateNotice(calendar: FestivalCalendar = festivalCalendar): string {
   const deadline = monthDay(inclusiveEnd(calendar.applications));
   return `応募締切（${deadline}）までは、応募されたアプリの内容が更新されることがあります。`;
