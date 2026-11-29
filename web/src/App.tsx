@@ -261,12 +261,22 @@ function HomeStory({ guide }: { guide: Guide }) {
       <section className="story-block">
         <div className="story-inner" data-reveal>
           <p className="story-no">03</p>
-          <h2>募集要項</h2>
+          <h2>アプリを応募して楽しもう！</h2>
           <p className="story-lead">在校生も卒業生も参加できます。</p>
           <dl className="story-dl">
-            <div><dt>参加できる人</dt><dd>在校生も卒業生も。ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</dd></div>
-            <div><dt>出すもの</dt><dd>デプロイ済みのアプリのURL、アプリ名、一行の説明、個人開発かチーム開発か。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</dd></div>
-            <div><dt>応募期間</dt><dd>{guide.openNote}</dd></div>
+            <div><dt>参加できる人</dt><dd>在校生も卒業生も。<span className="story-note">※ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</span></dd></div>
+            <div>
+              <dt>募集要項</dt>
+              <dd>
+                <ul className="story-bullets">
+                  <li>デプロイ済みのアプリのURL、アプリ名、一行の説明、個人開発かチーム開発か。</li>
+                  <li>GitHubのリポジトリは任意です。</li>
+                  <li>言語もフレームワークも自由で、AIもチーム開発も使えます。</li>
+                  <li>過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</li>
+                </ul>
+              </dd>
+            </div>
+            <div><dt>応募期間</dt><dd>{guide.schedule.find((row) => row.title === "応募")?.range}</dd></div>
             <div><dt>作品数</dt><dd>何作品でも応募できます。</dd></div>
             <div><dt>開催日</dt><dd>{guide.schedule.find((row) => row.title === "開催日")?.range}</dd></div>
           </dl>
@@ -292,16 +302,34 @@ function HomeStory({ guide }: { guide: Guide }) {
   );
 }
 
-const HOWTO = [
-  ["01-login.webp", 1180, 568, "GitHubでログインします。"],
-  ["02-list.webp", 1180, 760, "作品一覧で、応募されたアプリを見ます。"],
-  ["03-detail.webp", 1180, 1080, "作品を開くと、画面と説明が見られます。"],
-  ["04-stamps.webp", 1180, 780, "スタンプやいいねで、反応を送れます。"],
-  ["05-comments.webp", 1180, 753, "コメントで、使ってみた感想を書けます。"],
-  ["06-vote.webp", 1180, 780, "投票するときに、推しポイントを書けます。"],
-  ["07-apply.webp", 1180, 760, "応募するで、アプリの内容を入力します。"],
-  ["08-mypage.webp", 1180, 818, "マイページで、自分の応募を確認できます。"],
+const HOWTO_W = 780;
+const HOWTO_H = 1560;
+const HOWTO_APPLY = [
+  ["01-login.webp", "GitHubでログインします。"],
+  ["07-apply.webp", "応募するで、アプリの内容を入力します。"],
+  ["08-mypage.webp", "マイページで、自分の応募を確認できます。"],
 ] as const;
+const HOWTO_VOTE = [
+  ["01-login.webp", "GitHubでログインします。"],
+  ["02-list.webp", "作品一覧で、応募されたアプリを見ます。"],
+  ["03-detail.webp", "作品を開くと、画面と説明が見られます。"],
+  ["04-stamps.webp", "スタンプやいいねで、反応を送れます。"],
+  ["05-comments.webp", "コメントで、使ってみた感想を書けます。"],
+  ["06-vote.webp", "投票するときに、推しポイントを書けます。"],
+] as const;
+
+function HowToSteps({ steps }: { steps: readonly (readonly [string, string])[] }) {
+  return (
+    <ol className="howto">
+      {steps.map(([file, line], index) => (
+        <li key={`${file}-${line}`}>
+          <p><span>{index + 1}</span>{line}</p>
+          <img src={`/illust/howto/${file}`} alt="" width={HOWTO_W} height={HOWTO_H} />
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function HowTo() {
   return (
@@ -309,15 +337,10 @@ function HowTo() {
       <div className="story-inner" data-reveal>
         <p className="story-no">05</p>
         <h2>使い方</h2>
-        <p className="story-lead">このサイトでの流れです。</p>
-        <ol className="howto">
-          {HOWTO.map(([file, width, height, line], index) => (
-            <li key={file}>
-              <p><span>{index + 1}</span>{line}</p>
-              <img src={`/illust/howto/${file}`} alt="" width={width} height={height} />
-            </li>
-          ))}
-        </ol>
+        <h3 className="howto-group">応募するとき</h3>
+        <HowToSteps steps={HOWTO_APPLY} />
+        <h3 className="howto-group">投票するとき</h3>
+        <HowToSteps steps={HOWTO_VOTE} />
       </div>
     </section>
   );
