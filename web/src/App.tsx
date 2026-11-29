@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { accessDeniedMessage } from "../../src/lib/github-access";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
@@ -371,6 +372,8 @@ function Live() {
 
 function Login() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const denied = params.get("denied");
   const people = [
     ["tanaka-yui", "田中ゆい"],
     ["festival-admin", "祭の運営"],
@@ -378,12 +381,32 @@ function Login() {
   return (
     <div className="mx-auto max-w-xl px-6 py-16">
       <h1 className="paper-sign">ログイン</h1>
-      <p className="mt-3 text-sm">RUNTEQのGitHub組織か、運営の許可リストに入っているアカウントだけが入れます。</p>
-      <div className="mt-6 grid gap-2">
+      <div className="mt-6">
+        <a className={tones.red} href="/api/auth/github">GitHubでログイン</a>
+      </div>
+      <aside className="mt-6 border-2 border-[#2a2118] bg-[#fff6e8] p-4 text-base leading-8">
+        <p>ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
+        <p className="mt-3">ログインのためにデータベースに保存する個人情報は、GitHubのID（数字のID）だけです。名前・メールアドレス・アイコン画像などは保存しません。</p>
+        <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
+      </aside>
+      {denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
+      <div className="mt-8 grid gap-2">
         {people.map(([login, name]) => (
           <button key={login} className={tones.green} type="button" onClick={() => api("/api/auth/dev", { method: "POST", body: JSON.stringify({ login, name }) }).then(() => navigate("/me"))}>{name} として入る</button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function Privacy() {
+  return (
+    <div className="mx-auto max-w-xl px-6 py-16 text-base leading-8">
+      <h1 className="paper-sign">個人情報の扱い</h1>
+      <p className="mt-4">ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
+      <p className="mt-3">ログインのためにデータベースに保存する個人情報は、GitHubのID（数字のID）だけです。名前・メールアドレス・アイコン画像などは保存しません。</p>
+      <p className="mt-3">画面のアイコンとユーザー名は、その場でGitHubから取り、データベースには書きません。OAuthのトークンも保存しません。</p>
+      <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
   );
 }
@@ -539,6 +562,7 @@ export function App() {
         <Route path="/vote" element={<Vote />} />
         <Route path="/live" element={<Live />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/me" element={<Me />} />
         <Route path="/ops" element={<OpsVideos />} />
         <Route path="/ops/videos" element={<OpsVideos />} />

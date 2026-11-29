@@ -61,6 +61,13 @@ export function shouldSeedOnEmpty(): boolean {
   return !isProduction();
 }
 
+export function getAdminIds(): string[] {
+  return (process.env.ADMIN_GITHUB_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^\d+$/.test(id));
+}
+
 export function getAdminLogins(): string[] {
   const raw = process.env.ADMIN_GITHUB_LOGINS;
   if (raw === undefined) {

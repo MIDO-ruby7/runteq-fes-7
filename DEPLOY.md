@@ -9,8 +9,10 @@
 - データベース: Neon Postgres。Worker からは [Neon serverless driver](https://neon.tech/docs/serverless/serverless-driver) か、Cloudflare Hyperdrive 経由でつなぐ。ローカルとテストは SQLite（libSQL）のまま。
 - 画像と動画: Cloudflare R2。`R2_*` が揃うと `objectStore()` が R2 を使う。
 - 紹介動画: Cloudflare Queues にジョブを積み、Cloudflare Containers で ffmpeg と VOICEVOX を動かす。
-- 運営: `admin.fes.example.com` を同じ Worker のカスタムドメインにする。`ADMIN_HOST` をそのホストにする。
-- DNS: Cloudflare。`fes` と `admin.fes` を Worker に向ける。
+- 公開ドメイン: `https://runteq-fes.kanzen-ni-rikaishita.com`。ゾーン `kanzen-ni-rikaishita.com` は同じ Cloudflare アカウント。Worker のカスタムドメインにする。
+- 運営画面は同じドメインの `/ops`。別ホストには分けない。
+- GitHub のコールバックは `https://runteq-fes.kanzen-ni-rikaishita.com/api/auth/callback`。
+- ログインできる組織は `runteq`。運営の GitHub 数値 ID は `111557292`。
 
 D1 は SQLite 互換で安く、今のローカルスキーマに近い。ただし紹介動画のワーカーや複数箇所からの接続、バックアップは Neon の方が楽なので、応募と投票の本体は Neon を推奨する。D1 は読み取りの多い公開一覧だけに分けるなら検討できる。
 
@@ -53,31 +55,30 @@ VOICEVOX は Workers では動きません。Containers をジョブのときだ
 
 ## 5. 渡してもらうもの
 
-このリポジトリには秘密を置きません。デプロイする人は次を用意します。
-
-1. Cloudflare アカウントと、Workers と R2 と Queues と Containers が使える API トークン。`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`。
-2. Neon の接続文字列 `DATABASE_URL`。Hyperdrive を作って Worker に結び、その接続先を Worker の変数にする。
-3. GitHub OAuth App の Client ID と Client secret。コールバックは `https://<本番ドメイン>/api/auth/callback`。
-4. `ALLOWED_GITHUB_ORG` か `ALLOWED_GITHUB_TEAM` か `ALLOWED_GITHUB_IDS`。本番で全部空だと誰もログインできません。
-5. `SESSION_PASSWORD`（32文字以上）。
-6. 本番ドメイン。`APP_URL` と、運営用なら `ADMIN_HOST`。DNS は Cloudflare で Worker に向けます。
-7. 任意で台本用の `LLM_API_URL`、`LLM_API_KEY`、`LLM_MODEL`（既定は `gpt-4o-mini`）。
-
-## 6. コマンド
-
-秘密を環境変数に置いてから、次の1コマンドです。この作業では実行していません。
+公開してよい値は `wrangler.jsonc` に入っています。秘密はリポジトリに置きません。実行する人が環境変数で渡します。
 
 ```bash
+export CLOUDFLARE_API_TOKEN='（CloudflareのAPIトークン）'
+export NEON_DATABASE_URL='（Neonの接続文字列）'
+export GITHUB_CLIENT_SECRET='（OAuthのclient secret）'
+export SESSION_PASSWORD='（32文字以上）'
 bash deploy/deploy.sh
 ```
 
-中では `npm ci`、`npm run build:web`、`npx wrangler deploy` だけを行います。
+`deploy.sh` は値を表示せず、`wrangler secret put` で `DATABASE_URL`、`GITHUB_CLIENT_SECRET`、`SESSION_PASSWORD` を入れます。そのあと `wrangler deploy` です。この作業では実行していません。
+
+公開設定は次のとおりです。
+
+- `APP_URL` は `https://runteq-fes.kanzen-ni-rikaishita.com`
+- `GITHUB_CLIENT_ID` は `Ov23li6c2YYax3Qb5ZPD`
+- `ALLOWED_GITHUB_ORG` は `runteq`
+- `ADMIN_GITHUB_IDS` は `111557292`
 
 ## 5a. 環境変数
 
 `.env.example` を見る。本番で必須なのは `SESSION_PASSWORD`（32文字以上）、`APP_URL`、`DATABASE_URL`（Neon）、`GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`ALLOWED_GITHUB_ORG`、`ADMIN_GITHUB_LOGINS`、`COOKIE_DOMAIN=.example.com`（サブドメインでセッションを共有するとき）。
 
-GitHub のコールバックは `https://fes.example.com/api/auth/callback`。
+GitHub のコールバックは `https://runteq-fes.kanzen-ni-rikaishita.com/api/auth/callback`。
 
 ## 6. まだデプロイしない
 

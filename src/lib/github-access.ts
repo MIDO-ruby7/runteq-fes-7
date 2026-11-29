@@ -1,8 +1,17 @@
 export type AccessVia = "allowlist" | "team" | "org" | "dev-open";
 
+export type AccessDenial = "no-rule" | "not-member" | "needs-approval";
+
 export type AccessDecision =
   | { ok: true; via: AccessVia }
-  | { ok: false; reason: "no-rule" | "not-member" };
+  | { ok: false; reason: AccessDenial };
+
+export function accessDeniedMessage(reason: string): string {
+  if (reason === "needs-approval") {
+    return "RUNTEQのGitHub Organizationが、このOAuthアプリのアクセスを制限しています。Organizationの管理者に、アプリの承認を依頼してください。";
+  }
+  return "ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。";
+}
 
 export type GithubAccessInput = {
   githubId: string;
@@ -16,6 +25,7 @@ export type GithubAccessInput = {
 };
 
 type Membership = { state?: string };
+type MembershipResult = "active" | "missing" | "restricted";
 
 function normalize(login: string): string {
   return login.trim().toLowerCase().replace(/^@/, "");
@@ -26,18 +36,33 @@ export function onAllowlist(githubId: string, allowlist: string[]): boolean {
   return allowlist.some((item) => item.trim() === target);
 }
 
-async function membershipActive(url: string, token: string, fetchImpl: typeof fetch): Promise<boolean> {
-  const response = await fetchImpl(url, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "User-Agent": "runteq-fes",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-  });
-  if (!response.ok) return false;
-  const body = (await response.json()) as Membership;
-  return body.state === "active";
+function orgRestrictsApp(status: number, body: string): boolean {
+  return status === 403 && /oauth app access restrictions|restricting access to your organization/i.test(body);
+}
+
+async function membershipStatus(url: string, token: string, fetchImpl: typeof fetch): Promise<MembershipResult> {
+  let response: Response;
+  try {
+    response = await fetchImpl(url, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "User-Agent": "runteq-fes",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+  } catch {
+    return "missing";
+  }
+  const text = await response.text();
+  if (orgRestrictsApp(response.status, text)) return "restricted";
+  if (!response.ok) return "missing";
+  try {
+    const body = JSON.parse(text) as Membership;
+    return body.state === "active" ? "active" : "missing";
+  } catch {
+    return "missing";
+  }
 }
 
 /** Org or team membership is checked with the OAuth token. The token is not stored. */
@@ -56,13 +81,15 @@ export async function decideGithubAccess(input: GithubAccessInput): Promise<Acce
 
   if (team) {
     const teamUrl = `https://api.github.com/orgs/${encodeURIComponent(org)}/teams/${encodeURIComponent(team)}/memberships/${encodeURIComponent(login)}`;
-    const inTeam = await membershipActive(teamUrl, input.token, fetchImpl);
-    return inTeam ? { ok: true, via: "team" } : { ok: false, reason: "not-member" };
+    const inTeam = await membershipStatus(teamUrl, input.token, fetchImpl);
+    if (inTeam === "active") return { ok: true, via: "team" };
+    return { ok: false, reason: inTeam === "restricted" ? "needs-approval" : "not-member" };
   }
 
   const orgUrl = `https://api.github.com/user/memberships/orgs/${encodeURIComponent(org)}`;
-  const inOrg = await membershipActive(orgUrl, input.token, fetchImpl);
-  return inOrg ? { ok: true, via: "org" } : { ok: false, reason: "not-member" };
+  const inOrg = await membershipStatus(orgUrl, input.token, fetchImpl);
+  if (inOrg === "active") return { ok: true, via: "org" };
+  return { ok: false, reason: inOrg === "restricted" ? "needs-approval" : "not-member" };
 }
 
 export function githubAccessFromEnv(env: NodeJS.ProcessEnv = process.env): {

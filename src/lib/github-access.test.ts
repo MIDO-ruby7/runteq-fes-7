@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideGithubAccess, onAllowlist } from "./github-access";
+import { accessDeniedMessage, decideGithubAccess, onAllowlist } from "./github-access";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -52,6 +52,26 @@ describe("github access", () => {
       fetchImpl: async () => jsonResponse(200, { state: "active" }),
     });
     expect(allowed).toEqual({ ok: true, via: "team" });
+  });
+
+  it("tells an org admin to approve the app when OAuth access is restricted", async () => {
+    const decision = await decideGithubAccess({
+      githubId: "11",
+      login: "student",
+      token: "secret-token",
+      org: "runteq",
+      team: null,
+      allowlist: [],
+      failClosed: true,
+      fetchImpl: async () =>
+        jsonResponse(403, {
+          message: "Although you appear to have the correct authorization credentials, the `runteq` organization has enabled OAuth App access restrictions.",
+        }),
+    });
+    expect(decision).toEqual({ ok: false, reason: "needs-approval" });
+    expect(accessDeniedMessage("needs-approval")).toContain("管理者");
+    expect(accessDeniedMessage("not-member")).toContain("Organizationに所属しているメンバー");
+    expect(accessDeniedMessage("needs-approval")).not.toBe(accessDeniedMessage("not-member"));
   });
 
   it("fails closed in production when no org or allowlist is configured", async () => {

@@ -286,7 +286,7 @@ export function createApp() {
         allowlist: [...configured.allowlist, ...(await listAllowlist(database))],
         failClosed: configured.failClosed || isProduction(),
       });
-      if (!decision.ok) return c.json({ error: decision.reason }, 403);
+      if (!decision.ok) return c.redirect(`/login?denied=${decision.reason}`);
       const user = await upsertGithubUser(database, { githubId: profile.githubId, login: profile.login });
       const token = await sealSession({ userId: user.id, githubId: user.githubId });
       c.header("Set-Cookie", sessionCookie(token));

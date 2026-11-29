@@ -3,7 +3,7 @@ import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
-import { getAdminLogins } from "../config";
+import { getAdminIds, getAdminLogins } from "../config";
 import { devGithubId, loginFor, rememberLogin } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import type { FestivalDb } from "./client";
@@ -148,7 +148,8 @@ export async function findUserById(database: FestivalDb, id: string): Promise<Db
   return { id: row.id, githubId: row.githubId, role: row.role === "admin" ? "admin" : "user" };
 }
 
-function roleFor(login: string): "admin" | "user" {
+function roleFor(login: string, githubId: string): "admin" | "user" {
+  if (getAdminIds().includes(githubId.trim())) return "admin";
   return getAdminLogins().includes(login.trim().toLowerCase()) ? "admin" : "user";
 }
 
@@ -163,7 +164,7 @@ export async function upsertDevUser(
   const githubId = devGithubId(login);
   rememberLogin(githubId, login);
   const found = await database.select().from(users).where(eq(users.githubId, githubId)).limit(1);
-  const role = roleFor(login);
+  const role = roleFor(login, githubId);
   if (found[0]) {
     if (found[0].role !== role) {
       await database.update(users).set({ role }).where(eq(users.id, found[0].id));
@@ -181,7 +182,7 @@ export async function upsertGithubUser(
 ): Promise<DbUser> {
   const login = profile.login.trim().toLowerCase();
   rememberLogin(profile.githubId, login);
-  const role = roleFor(login);
+  const role = roleFor(login, profile.githubId);
   const byGithub = await database.select().from(users).where(eq(users.githubId, profile.githubId)).limit(1);
   if (byGithub[0]) {
     if (byGithub[0].role !== role) {
