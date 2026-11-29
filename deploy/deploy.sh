@@ -32,10 +32,13 @@ put_secret() {
   echo "secret を設定しました: ${name}"
 }
 
-unset DEV_LOGIN VITE_DEV_LOGIN ENABLE_DEV_LOGIN SEED_ON_EMPTY
-export NODE_ENV=production
-npm ci
+unset DEV_LOGIN VITE_DEV_LOGIN ENABLE_DEV_LOGIN SEED_ON_EMPTY ENABLE_PHASE_PREVIEW
+npm ci --include=dev
 npm run build:web
+export NODE_ENV=production
+node deploy/apply-neon.mjs
+npx wrangler r2 bucket create runteq-fes-media >/dev/null 2>&1 || true
+npx wrangler queues create runteq-fes-video >/dev/null 2>&1 || true
 put_secret DATABASE_URL "$NEON_DATABASE_URL"
 put_secret GITHUB_CLIENT_SECRET "$GITHUB_CLIENT_SECRET"
 put_secret SESSION_PASSWORD "$SESSION_PASSWORD"

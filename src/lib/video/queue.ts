@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { db } from "../db/client";
+import { db, type FestivalDb } from "../db/client";
 import { entries, videoJobs } from "../db/schema";
 import { listShots } from "../shot-store";
 import { resolveIntroRenderer } from "./render";
@@ -18,7 +18,17 @@ function resolveShotFile(shotPath: string): string | null {
 
 let pumping = false;
 
+export const RENDER_WAITING = "レンダー用のコンテナはまだ接続されていません。画像のアップロードとサイトはそのまま使えます。動画はキューに残しています。";
+
+export async function markRenderWaiting(database: FestivalDb, jobId: string) {
+  await database
+    .update(videoJobs)
+    .set({ status: "queued", error: RENDER_WAITING, updatedAt: Date.now() })
+    .where(eq(videoJobs.id, jobId));
+}
+
 export function kickVideoQueue() {
+  if (process.env.CF_WORKER === "1") return;
   if (pumping) return;
   pumping = true;
   void pump().finally(() => {

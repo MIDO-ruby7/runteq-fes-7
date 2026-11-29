@@ -2,6 +2,12 @@
   "name": "runteq-fes",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#db-local": {
+      "workerd": "./src/lib/db/local-stub.ts",
+      "default": "./src/lib/db/local-pglite.ts"
+    }
+  },
   "scripts": {
     "dev": "tsx api/src/server.ts",
     "dev:web": "vite --config web/vite.config.ts",
@@ -14,11 +20,13 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@fontsource/dela-gothic-one": "^5.3.0",
     "@fontsource/rocknroll-one": "^5.3.1",
     "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "@libsql/client": "^0.18.0",
+    "@neondatabase/serverless": "^1.2.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",

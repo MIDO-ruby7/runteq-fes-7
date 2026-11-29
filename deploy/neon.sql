@@ -1,5 +1,5 @@
--- Neon Postgres schema for 第7回 RUNTEQ祭.
--- Local development keeps using SQLite. Apply this in the Neon SQL editor.
+-- Postgres schema for 第7回 RUNTEQ祭.
+-- Production applies this from deploy.sh. Local tests use the same file through PGlite.
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

@@ -11,6 +11,7 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
+    "NODE_ENV": "production",
     "APP_URL": "https://runteq-fes.kanzen-ni-rikaishita.com",
     "ALLOWED_GITHUB_ORG": "runteq",
     "GITHUB_CLIENT_ID": "Ov23li6c2YYax3Qb5ZPD",
@@ -20,7 +21,8 @@
     { "binding": "MEDIA", "bucket_name": "runteq-fes-media" }
   ],
   "queues": {
-    "producers": [{ "binding": "VIDEO_QUEUE", "queue": "runteq-fes-video" }]
+    "producers": [{ "binding": "VIDEO_QUEUE", "queue": "runteq-fes-video" }],
+    "consumers": [{ "queue": "runteq-fes-video", "max_batch_size": 5 }]
   },
   "routes": [
     { "pattern": "runteq-fes.kanzen-ni-rikaishita.com", "custom_domain": true }

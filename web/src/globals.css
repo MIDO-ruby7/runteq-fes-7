@@ -565,6 +565,10 @@
 .stamp-counts li { display: flex; align-items: center; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; }
 .stamp-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
 .stamp-form { position: relative; }
+.github-login { display: inline-flex; align-items: center; gap: 0.65rem; min-height: 44px; padding: 0 1.15rem; background: #24292f; color: #fff; font-weight: 700; text-decoration: none; border-radius: 6px; border: 1px solid #24292f; }
+.github-login svg { width: 20px; height: 20px; fill: currentColor; }
+.github-login:hover { background: #1b1f23; }
+.github-login:focus-visible { outline: 3px solid #24292f; outline-offset: 3px; }
 .stamp-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: 0 0 auto; border: 0; background: #fff; padding: 0.15rem 0.35rem; overflow: visible; }
 .stamp-button.on { background: #ffe3ea; }
 .stamp-who { display: none; position: absolute; left: 0; top: 100%; z-index: 5; background: #222; color: #fff; padding: 0.25rem 0.4rem; font-size: 0.75rem; white-space: nowrap; }

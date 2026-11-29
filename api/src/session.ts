@@ -48,6 +48,31 @@ export function readCookie(header: string | undefined, name: string): string | u
   return undefined;
 }
 
+export async function sealState(state: string): Promise<string> {
+  const body = b64urlJson({ state, exp: Date.now() + 1000 * 60 * 10 });
+  return `${body}.${await sign(body)}`;
+}
+
+export async function openState(token: string | undefined): Promise<string | null> {
+  if (!token) return null;
+  const [body, sig] = token.split(".");
+  if (!body || !sig || (await sign(body)) !== sig) return null;
+  try {
+    const padded = body.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((body.length + 3) % 4);
+    const json = JSON.parse(atob(padded)) as { state?: string; exp: number };
+    if (!json.state || json.exp < Date.now()) return null;
+    return json.state;
+  } catch {
+    return null;
+  }
+}
+
+export function stateCookie(token: string, clear = false): string {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  if (clear) return `runteq_oauth_state=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  return `runteq_oauth_state=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=600; SameSite=Lax${secure}`;
+}
+
 export function sessionCookie(token: string, clear = false): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   const domain = process.env.COOKIE_DOMAIN ? `; Domain=${process.env.COOKIE_DOMAIN}` : "";

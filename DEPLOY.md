@@ -6,7 +6,7 @@
 
 - 画面: Vite でビルドした React SPA。Workers Static Assets（`web-dist`）から配る。
 - API: Hono。同じ Worker の `/api/*`。`nodejs_compat` を付ける。セッションは Web Crypto の HMAC で、Node 専用の API には依存しない。
-- データベース: Neon Postgres。Worker からは [Neon serverless driver](https://neon.tech/docs/serverless/serverless-driver) か、Cloudflare Hyperdrive 経由でつなぐ。ローカルとテストは SQLite（libSQL）のまま。
+- データベース: Neon Postgres。Worker は `@neondatabase/serverless` の Pool でつなぐ。ローカルとテストは同じ SQL を PGlite で実行する。
 - 画像と動画: Cloudflare R2。`R2_*` が揃うと `objectStore()` が R2 を使う。
 - 紹介動画: Cloudflare Queues にジョブを積み、Cloudflare Containers で ffmpeg と VOICEVOX を動かす。
 - 公開ドメイン: `https://runteq-fes.kanzen-ni-rikaishita.com`。ゾーン `kanzen-ni-rikaishita.com` は同じ Cloudflare アカウント。Worker のカスタムドメインにする。
@@ -49,7 +49,7 @@ npm run cf:dev
 
 `wrangler queues create runteq-fes-video`。
 
-VOICEVOX は Workers では動きません。Containers をジョブのときだけ起こし、`voicevox/voicevox_engine` の CPU 版と、ffmpeg 入りの Node コンテナを使います。`VOICEVOX_URL` が空、またはエンジンに届かないときは、ジョブが `needs_voice` になり、無音の MP4 は完成になりません。ずんだもんの立ち絵は入れません。終わりのカードに作品名、`RUNTEQ祭で投票してね`、`VOICEVOX:ずんだもん` を入れます。公開前の承認は運営画面のままです。
+画像は Worker の R2 バインディング `MEDIA`（バケット `runteq-fes-media`）に置きます。S3 のアクセスキーは使いません。紹介動画のジョブはキュー `runteq-fes-video` に入ります。レンダー用コンテナはまだ接続していないので、コンシューマはジョブを `queued` のままにし、「コンテナはまだ接続されていません」と残します。アップロードとサイトのほかの機能は止まりません。VOICEVOX は Workers では動きません。
 
 費用の比較は [COSTS.md](COSTS.md)。50〜200本なら、常時起動より都度起動の方が安いです。
 
@@ -65,7 +65,7 @@ export SESSION_PASSWORD='（32文字以上）'
 bash deploy/deploy.sh
 ```
 
-`deploy.sh` は値を表示せず、`wrangler secret put` で `DATABASE_URL`、`GITHUB_CLIENT_SECRET`、`SESSION_PASSWORD` を入れます。そのあと `wrangler deploy` です。この作業では実行していません。
+`deploy.sh` は値を表示せず、`deploy/neon.sql` を Neon に適用し、`runteq-fes-media` と `runteq-fes-video` がなければ作り、`wrangler secret put` で `DATABASE_URL`、`GITHUB_CLIENT_SECRET`、`SESSION_PASSWORD` を入れます。そのあと `wrangler deploy` です。`npm ci` は devDependencies を含め、ビルドが終わってから `NODE_ENV=production` にします。この作業では実行していません。
 
 公開設定は次のとおりです。
 
@@ -80,6 +80,6 @@ bash deploy/deploy.sh
 
 GitHub のコールバックは `https://runteq-fes.kanzen-ni-rikaishita.com/api/auth/callback`。
 
-## 6. まだデプロイしない
+## 6. 実行は手元で
 
-`wrangler deploy` は打たない。設定とローカルビルドの確認まで。
+デプロイは `bash deploy/deploy.sh` だけです。秘密は上の4つの環境変数です。

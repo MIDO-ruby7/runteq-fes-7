@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
-import { isDevLoginEnabled, isGithubOAuthConfigured, isProduction } from "../../src/lib/config";
+import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
 import { displayFor, githubIdForLogin } from "../../src/lib/github-identity";
 import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
@@ -20,16 +20,17 @@ import { listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
+import { currentVideoQueue } from "../../src/lib/runtime";
 import { kickVideoQueue } from "../../src/lib/video/queue";
 import { appUrl } from "../../src/lib/config";
 import { eq } from "drizzle-orm";
-import { openSession, readCookie, sealSession, sessionCookie } from "./session";
+import { openSession, openState, readCookie, sealSession, sealState, sessionCookie, stateCookie } from "./session";
 
 async function clock(preview: string | null) {
   const database = await db();
   const calendar = await loadCalendar(database).catch(() => festivalCalendar);
   const realNow = new Date();
-  const now = isPreviewId(preview) && process.env.NODE_ENV !== "production" ? resolveNow(preview, realNow) : realNow;
+  const now = isPreviewId(preview) && isPhasePreviewEnabled() ? resolveNow(preview, realNow) : realNow;
   return { now, calendar, database };
 }
 
@@ -157,8 +158,10 @@ export function createApp() {
       if (!shots.ok) return c.json({ error: shots.error }, 400);
     }
     const { enqueueIntro } = await import("../../src/lib/db/community");
-    await enqueueIntro(database, saved.id);
-    kickVideoQueue();
+    const jobId = await enqueueIntro(database, saved.id);
+    const queue = currentVideoQueue();
+    if (queue) await queue.send({ jobId });
+    else kickVideoQueue();
     return c.json({ id: saved.id });
   });
 
@@ -265,14 +268,19 @@ export function createApp() {
     return c.json({ ok: true });
   });
 
-  app.get("/api/auth/github", (c) => {
+  app.get("/api/auth/github", async (c) => {
     if (!isGithubOAuthConfigured()) return c.json({ error: "github_config" }, 400);
-    return c.redirect(githubAuthorizeUrl(crypto.randomUUID()));
+    const state = crypto.randomUUID();
+    c.header("Set-Cookie", stateCookie(await sealState(state)));
+    return c.redirect(githubAuthorizeUrl(state));
   });
 
   app.get("/api/auth/callback", async (c) => {
     const code = c.req.query("code");
-    if (!code) return c.json({ error: "state" }, 400);
+    const state = c.req.query("state");
+    const expected = await openState(readCookie(c.req.header("cookie"), "runteq_oauth_state"));
+    c.header("Set-Cookie", stateCookie("", true));
+    if (!code || !state || !expected || state !== expected) return c.json({ error: "state" }, 400);
     try {
       const { profile, accessToken } = await exchangeGithubCode(code);
       const database = await db();
@@ -355,7 +363,9 @@ export function createApp() {
     const { enqueueIntro } = await import("../../src/lib/db/community");
     const id = await enqueueIntro(database, entry.id);
     await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, id));
-    kickVideoQueue();
+    const queue = currentVideoQueue();
+    if (queue) await queue.send({ jobId: id });
+    else kickVideoQueue();
     return c.json({ id, script });
   });
 

@@ -94,7 +94,35 @@ function r2Store(): ObjectStore {
   };
 }
 
+export type MediaBucket = {
+  put(key: string, value: Uint8Array | ArrayBuffer, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer>; httpMetadata?: { contentType?: string } } | null>;
+};
+
+let mediaBucket: MediaBucket | null = null;
+
+export function setMediaBucket(bucket: MediaBucket | null) {
+  mediaBucket = bucket;
+}
+
+function bindingStore(bucket: MediaBucket): ObjectStore {
+  return {
+    async put(key, body, contentType) {
+      await bucket.put(key, new Uint8Array(body), { httpMetadata: { contentType } });
+    },
+    async get(key) {
+      const object = await bucket.get(key);
+      if (!object) return null;
+      return {
+        body: Buffer.from(await object.arrayBuffer()),
+        contentType: object.httpMetadata?.contentType ?? "application/octet-stream",
+      };
+    },
+  };
+}
+
 export function objectStore(): ObjectStore {
+  if (mediaBucket) return bindingStore(mediaBucket);
   if (process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET) {
     return r2Store();
   }

@@ -1,13 +1,15 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
 
-export const users = sqliteTable("users", {
+const ts = (name: string) => bigint(name, { mode: "number" });
+
+export const users = pgTable("users", {
   id: text("id").primaryKey(),
   githubId: text("github_id").notNull().unique(),
   role: text("role").notNull().default("user"),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const entries = sqliteTable("entries", {
+export const entries = pgTable("entries", {
   id: text("id").primaryKey(),
   ownerId: text("owner_id").notNull(),
   name: text("name").notNull(),
@@ -38,55 +40,55 @@ export const entries = sqliteTable("entries", {
   organizerNote: text("organizer_note").notNull().default(""),
   clipPath: text("clip_path"),
   clipMime: text("clip_mime"),
-  createdAt: integer("created_at").notNull(),
-  updatedAt: integer("updated_at").notNull(),
+  createdAt: ts("created_at").notNull(),
+  updatedAt: ts("updated_at").notNull(),
 });
 
-export const votes = sqliteTable("votes", {
+export const votes = pgTable("votes", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   entryId: text("entry_id").notNull(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const settings = sqliteTable("settings", {
+export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
 
-export const voteQuestions = sqliteTable("vote_questions", {
+export const voteQuestions = pgTable("vote_questions", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   kind: text("kind").notNull(),
   required: integer("required").notNull().default(0),
   maxPicks: integer("max_picks").notNull().default(3),
   sortOrder: integer("sort_order").notNull().default(0),
-  opensAt: integer("opens_at"),
-  closesAt: integer("closes_at"),
-  createdAt: integer("created_at").notNull(),
+  opensAt: ts("opens_at"),
+  closesAt: ts("closes_at"),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const answers = sqliteTable("answers", {
+export const answers = pgTable("answers", {
   id: text("id").primaryKey(),
   questionId: text("question_id").notNull(),
   userId: text("user_id").notNull(),
   entryId: text("entry_id"),
   starValue: integer("star_value"),
   textValue: text("text_value"),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const comments = sqliteTable("comments", {
+export const comments = pgTable("comments", {
   id: text("id").primaryKey(),
   entryId: text("entry_id").notNull(),
   userId: text("user_id").notNull(),
   parentId: text("parent_id"),
   body: text("body").notNull(),
   hidden: integer("hidden").notNull().default(0),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const videoJobs = sqliteTable("video_jobs", {
+export const videoJobs = pgTable("video_jobs", {
   id: text("id").primaryKey(),
   entryId: text("entry_id").notNull(),
   status: text("status").notNull(),
@@ -94,41 +96,41 @@ export const videoJobs = sqliteTable("video_jobs", {
   outputPath: text("output_path"),
   error: text("error"),
   script: text("script"),
-  createdAt: integer("created_at").notNull(),
-  updatedAt: integer("updated_at").notNull(),
+  createdAt: ts("created_at").notNull(),
+  updatedAt: ts("updated_at").notNull(),
 });
 
-export const entryShots = sqliteTable("entry_shots", {
+export const entryShots = pgTable("entry_shots", {
   id: text("id").primaryKey(),
   entryId: text("entry_id").notNull(),
   path: text("path").notNull(),
   alt: text("alt").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
   cover: integer("cover").notNull().default(0),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const loginAllowlist = sqliteTable("login_allowlist", {
+export const loginAllowlist = pgTable("login_allowlist", {
   githubId: text("github_id").primaryKey(),
   note: text("note").notNull().default(""),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const stamps = sqliteTable("stamps", {
+export const stamps = pgTable("stamps", {
   id: text("id").primaryKey(),
   label: text("label").notNull(),
   path: text("path").notNull(),
   mime: text("mime").notNull(),
   sortOrder: integer("sort_order").notNull(),
   hidden: integer("hidden").notNull().default(0),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });
 
-export const reactions = sqliteTable("reactions", {
+export const reactions = pgTable("reactions", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
   targetType: text("target_type").notNull(),
   targetId: text("target_id").notNull(),
   stamp: text("stamp").notNull(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: ts("created_at").notNull(),
 });

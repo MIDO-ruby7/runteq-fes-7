@@ -45,18 +45,15 @@ export function isDevLoginEnabled(): boolean {
   return !isProduction() && process.env.DEV_LOGIN === "1";
 }
 
-/** Lets local development preview 応募 / 投票 before those dates. Off in production. */
+/** Preview 応募 / 投票 before those dates. Opt-in only. */
 export function isPhasePreviewEnabled(): boolean {
-  if (process.env.ENABLE_PHASE_PREVIEW === "true") return true;
-  if (process.env.ENABLE_PHASE_PREVIEW === "false") return false;
-  return !isProduction();
+  return process.env.ENABLE_PHASE_PREVIEW === "true" || process.env.ENABLE_PHASE_PREVIEW === "1";
 }
 
-/** Sample apps and votes for local screenshots. Never writes them in production. */
+/** Sample apps and votes. Opt-in, and never in production. */
 export function shouldSeedOnEmpty(): boolean {
   if (isProduction()) return false;
-  if (process.env.SEED_ON_EMPTY === "false" || process.env.SEED_ON_EMPTY === "0") return false;
-  return true;
+  return process.env.SEED_ON_EMPTY === "1" || process.env.SEED_ON_EMPTY === "true";
 }
 
 export function getAdminIds(): string[] {
@@ -67,11 +64,7 @@ export function getAdminIds(): string[] {
 }
 
 export function getAdminLogins(): string[] {
-  const raw = process.env.ADMIN_GITHUB_LOGINS;
-  if (raw === undefined) {
-    return isProduction() ? [] : ["festival-admin"];
-  }
-  return raw
+  return (process.env.ADMIN_GITHUB_LOGINS ?? "")
     .split(",")
     .map((login) => login.trim().toLowerCase())
     .filter(Boolean);
