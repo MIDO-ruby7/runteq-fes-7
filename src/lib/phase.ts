@@ -81,10 +81,6 @@ function tokyoParts(date: Date): TokyoParts {
   return { year: pick("year"), month: pick("month"), day: pick("day"), hour: pick("hour"), minute: pick("minute") };
 }
 
-function clock(parts: TokyoParts): string {
-  return `${parts.hour}:${String(parts.minute).padStart(2, "0")}`;
-}
-
 /** Last instant that is still inside the period. */
 export function inclusiveEnd(period: Period): Date {
   return new Date(period.endExclusive.getTime() - 1);
@@ -160,15 +156,15 @@ export function phaseMessage(phase: Phase, calendar: FestivalCalendar = festival
   const voteEnd = inclusiveEnd(calendar.voting);
   switch (phase) {
     case "before":
-      return `${monthDayLong(calendar.applications.start)} ${clock(tokyoParts(calendar.applications.start))}（日本時間）から応募がはじまります。作品の仕上げをどうぞ。`;
+      return `応募は${monthDayLong(calendar.applications.start)}から受け付けます。作品の仕上げをどうぞ。`;
     case "applications":
-      return `応募を受け付けています。${monthDayLong(appEnd)} ${clock(tokyoParts(appEnd))}（日本時間）までに、公開したアプリのURLを出してください。`;
+      return `応募を受け付けています。締切は${monthDayLong(appEnd)}です。公開したアプリのURLを出してください。`;
     case "voting":
-      return `作品を触って、投票できます。審査は${monthDayLong(voteEnd)} ${clock(tokyoParts(voteEnd))}（日本時間）までです。`;
+      return `作品を触って、投票できます。投票は${monthDay(calendar.voting.start)}–${monthDay(voteEnd)}です。`;
     case "waiting":
       return "審査と投票は締め切りました。当日まで、作品一覧は見られます。";
     case "event":
-      return `いまは第7回RUNTEQ祭の当日です。${clock(tokyoParts(calendar.event.start))}から${clock(tokyoParts(calendar.event.endExclusive))}です。`;
+      return `いまは第7回RUNTEQ祭の当日です。${eventHoldLine(calendar)}。`;
     case "after":
       return "第7回RUNTEQ祭は終わりました。応募作品は一覧から見られます。";
   }

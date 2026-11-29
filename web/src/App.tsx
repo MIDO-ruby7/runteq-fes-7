@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useS
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
+import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
@@ -116,7 +117,6 @@ function Explainer({ guide }: { guide: Guide }) {
       ) : (
         <div className="explainer-empty">
           <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
-          <p>紹介動画は、運営画面で URL または R2 のキーを入れると、ここに再生されます。</p>
         </div>
       )}
       <figcaption>第7回 RUNTEQ祭の紹介</figcaption>
@@ -189,8 +189,7 @@ function StoryVideo({ guide }: { guide: Guide }) {
         <video controls playsInline preload="metadata" poster={poster} src={src} width={1280} height={720} />
       ) : (
         <div className="story-video-empty">
-          <img src={poster} alt="" width={1280} height={716} />
-          <p>紹介動画は、運営画面で URL または R2 のキーを入れると、ここに再生されます。</p>
+          <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
         </div>
       )}
       <figcaption>第7回 RUNTEQ祭の紹介</figcaption>
@@ -219,7 +218,7 @@ function HomeStory({ guide }: { guide: Guide }) {
           <p className="story-lead">アプリを作って参加しよう！</p>
           <ol className="story-steps">
             <li><span>1</span><b>アプリを作る</b><p>デプロイ済みのURLを用意します。</p></li>
-            <li><span>2</span><b>このサイトで応募する</b><p>1アカウントにつき1作品です。</p></li>
+            <li><span>2</span><b>このサイトで応募する</b><p>何作品でも応募できます。</p></li>
             <li><span>3</span><b>みんなで投票する</b><p>アプリを出さなくても、触って投票するだけで参加できます。</p></li>
           </ol>
           <Link to="/apply" className={tones.red}>応募する</Link>
@@ -234,7 +233,7 @@ function HomeStory({ guide }: { guide: Guide }) {
             <div><dt>参加できる人</dt><dd>在校生も卒業生も。ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</dd></div>
             <div><dt>出すもの</dt><dd>デプロイ済みのアプリのURL、アプリ名、一行の説明、個人開発かチーム開発か。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</dd></div>
             <div><dt>応募期間</dt><dd>{guide.openNote}</dd></div>
-            <div><dt>作品数</dt><dd>1アカウントにつき1作品です。</dd></div>
+            <div><dt>作品数</dt><dd>何作品でも応募できます。</dd></div>
             <div><dt>開催日</dt><dd>{eventHoldLine()}</dd></div>
           </dl>
         </div>
@@ -464,6 +463,26 @@ function mediaSrc(path: string) {
   return path.startsWith("/") || path.startsWith("http") ? path : `/api/media/${path}`;
 }
 
+function IconFileButton({ onFile }: { onFile: (file: File | null) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button className="file-pick" type="button" onClick={() => input.current?.click()}>画像を選ぶ</button>
+      <input
+        ref={input}
+        aria-label="アイコン画像"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        hidden
+        onChange={(event) => {
+          onFile(event.target.files?.[0] ?? null);
+          event.currentTarget.value = "";
+        }}
+      />
+    </>
+  );
+}
+
 const SHOT_SLOTS = 8;
 const SHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -655,6 +674,8 @@ const emptyDraft: ApplyDraft = {
 function Apply() {
   const { user } = useSession();
   const guide = useGuide();
+  const [params] = useSearchParams();
+  const editId = params.get("id") ?? "";
   const [shots, setShots] = useState<Shot[]>([]);
   const [draft, setDraft] = useState<ApplyDraft>(emptyDraft);
   const [editing, setEditing] = useState(false);
@@ -664,11 +685,15 @@ function Apply() {
     setDraft((current) => ({ ...current, [key]: value }));
   }
   useEffect(() => {
+    if (!editId) {
+      setReady(true);
+      return;
+    }
     api<{
       entry: ApplyDraft | null;
       contact: { realName: string; contact: string; cohort: string } | null;
       shots: Shot[];
-    }>("/api/me/entry")
+    }>(`/api/me/entry?id=${encodeURIComponent(editId)}`)
       .then((data) => {
         if (data.entry) {
           setEditing(true);
@@ -686,7 +711,7 @@ function Apply() {
       })
       .catch(() => undefined)
       .finally(() => setReady(true));
-  }, []);
+  }, [editId]);
   async function uploadIcon(file: File | null) {
     if (!file) return;
     const body = new FormData();
@@ -721,6 +746,7 @@ function Apply() {
       <h1 className="paper-sign">{editing ? "応募を更新する" : "応募する"}</h1>
       <p className="mt-3 text-sm leading-7">{guide.updateNotice}</p>
       <form className="apply-form mt-6" onSubmit={submit}>
+        {editing ? <input type="hidden" name="id" value={editId} /> : null}
         <input type="hidden" name="entryType" value="individual" />
         <input type="hidden" name="repoNone" value="1" />
         <input type="hidden" name="category" value="ミニアプリ" />
@@ -757,8 +783,8 @@ function Apply() {
           <legend>アイコン</legend>
           <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => setDraft((current) => ({ ...current, iconSource: "github", iconPath: "" }))} /> GitHubのアイコンを使う</label>
           <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource === "upload"} onChange={() => set("iconSource", "upload")} /> 画像をアップロードする</label>
-          {draft.iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
-          {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインすると GitHub のアイコンを選べます。</p>}
+          {draft.iconSource === "upload" ? <IconFileButton onFile={uploadIcon} /> : null}
+          {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインするとGitHubのアイコンを選べます。</p>}
         </fieldset>
         <fieldset className="ops-only">
           <legend>運営だけが見る項目</legend>
@@ -843,6 +869,7 @@ type VoteCard = {
   imageUrl: string | null;
   votedByMe?: boolean;
   myComment?: string | null;
+  block?: Extract<VoteDenial, "self" | "team"> | null;
 };
 
 function VoteFace({ src, name }: { src: string; name: string }) {
@@ -852,6 +879,8 @@ function VoteFace({ src, name }: { src: string; name: string }) {
 }
 
 function Vote() {
+  const guide = useGuide();
+  const voteRange = guide.schedule.find((row) => row.title === "投票")?.range;
   const [entries, setEntries] = useState<VoteCard[]>([]);
   const [used, setUsed] = useState(0);
   const [thanks, setThanks] = useState(false);
@@ -884,7 +913,7 @@ function Vote() {
     <div className="page vote-page">
       <h1 className="paper-sign">投票する</h1>
       <p className="vote-remain">あと{left}票</p>
-      <p className="update-note">投票は12/27–1/6の予定です。</p>
+      <p className="update-note">{voteRange ? `投票は${voteRange}です。` : "投票の期間はトップページに書いてあります。"}</p>
       <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
       {error ? <p className="mt-4 text-sm font-bold text-[#ea580c]">{error}</p> : null}
       <div className="vote-list">
@@ -904,7 +933,9 @@ function Vote() {
               {shot ? <div className="vote-shot"><img src={shot} alt="" /></div> : null}
               <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
               <p className="photo-desc">{entry.description}</p>
-              {entry.votedByMe ? (
+              {entry.block ? (
+                <p className="vote-block">{voteDenialMessage(entry.block)}</p>
+              ) : entry.votedByMe ? (
                 <div className="vote-note">
                   <button className="vote-done" type="button" disabled>投票済み✓</button>
                   {entry.myComment ? <p className="vote-mine">{entry.myComment}</p> : null}
@@ -926,7 +957,7 @@ function Vote() {
                   </label>
                   <div className="vote-note-actions">
                     <button className="vote-with" type="button" onClick={() => vote(entry.id, draft.trim() || null, false)}>この内容で投票する</button>
-                    <button className="vote-skip" type="button" onClick={() => vote(entry.id, null, false)}>コメントなしで投票</button>
+                    <button className="vote-skip" type="button" onClick={() => vote(entry.id, null, false)}>推しポイントなしで投票</button>
                   </div>
                 </div>
               ) : (
@@ -960,7 +991,7 @@ function Login() {
           GitHubでログイン
         </a>
         <aside className="soft-card">
-          <p>RUNTEQのGitHub組織に所属を公開しているメンバー、または運営が承認した人だけログインできます。</p>
+          <p>ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
           <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
           <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
           <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
@@ -1023,7 +1054,7 @@ function Privacy() {
   return (
     <div className="page text-base leading-8">
       <h1 className="paper-sign">個人情報の扱い</h1>
-      <p className="mt-4">ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
+      <p className="mt-4">ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
       <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
@@ -1036,7 +1067,7 @@ function Privacy() {
 
 function Me() {
   const { user, ready } = useSession();
-  const [entry, setEntry] = useState<{ id: string; name: string } | null>(null);
+  const [entries, setEntries] = useState<{ id: string; name: string }[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [nickname, setNickname] = useState("");
   const [iconSource, setIconSource] = useState<"github" | "upload">("github");
@@ -1051,9 +1082,9 @@ function Me() {
     setNickname(user.nickname || user.login);
     setIconSource(user.iconKey ? "upload" : "github");
     setIconKey(user.iconKey ?? "");
-    api<{ entry: { id: string; name: string } | null }>("/api/me/entry")
-      .then((data) => setEntry(data.entry))
-      .catch(() => setEntry(null))
+    api<{ entries: { id: string; name: string }[] }>("/api/me/entries")
+      .then((data) => setEntries(data.entries))
+      .catch(() => setEntries([]))
       .finally(() => setLoaded(true));
   }, [ready, user]);
   async function uploadIcon(file: File | null) {
@@ -1096,20 +1127,31 @@ function Me() {
               <legend>アイコン</legend>
               <label className="choice"><input type="radio" name="iconChoice" checked={iconSource !== "upload"} onChange={() => { setIconSource("github"); setIconKey(""); }} /> GitHubのアイコンを使う</label>
               <label className="choice"><input type="radio" name="iconChoice" checked={iconSource === "upload"} onChange={() => setIconSource("upload")} /> 画像をアップロードする</label>
-              {iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
+              {iconSource === "upload" ? <IconFileButton onFile={uploadIcon} /> : null}
               {preview ? <img className="entry-icon" src={preview} alt="選んだアイコン" width={64} height={64} /> : null}
             </fieldset>
             <button className={tones.red} type="submit">保存する</button>
             {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
           </form>
-          {entry ? <p className="soft-card mine-entry"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></p> : (
+          {entries.length > 0 ? (
+            <ul className="mine-list">
+              {entries.map((item) => (
+                <li key={item.id} className="soft-card mine-entry">
+                  <Link to={`/apps/${item.id}`}>{item.name}</Link>
+                  <Link to={`/apply?id=${item.id}`}>編集する</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
             <div className="mt-6">
               <p>まだ応募していません</p>
-              <Link to="/apply" className={`${tones.red} mt-3`}>応募する</Link>
             </div>
           )}
           <AuthorNotes />
-          <button className="mt-6 text-sm font-bold text-[#ea580c] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+          <div className="me-actions">
+            <Link to="/apply" className={tones.red}>応募する</Link>
+            <button className="me-delete" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+          </div>
         </>
       )}
     </div>

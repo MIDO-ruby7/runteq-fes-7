@@ -374,12 +374,22 @@ export function toDraft(entry: EntryDetail): EntryDraft {
   };
 }
 
-export async function findOwnedEntry(database: FestivalDb, ownerId: string): Promise<EntryDetail | null> {
+export async function listOwnedEntries(database: FestivalDb, ownerId: string): Promise<{ id: string; name: string }[]> {
+  return database
+    .select({ id: entries.id, name: entries.name })
+    .from(entries)
+    .where(eq(entries.ownerId, ownerId))
+    .orderBy(desc(entries.createdAt));
+}
+
+export async function findOwnedEntry(database: FestivalDb, ownerId: string, entryId?: string): Promise<EntryDetail | null> {
+  const filters = [eq(entries.ownerId, ownerId)];
+  if (entryId) filters.push(eq(entries.id, entryId));
   const rows = await database
     .select(entryColumns)
     .from(entries)
     .innerJoin(users, eq(entries.ownerId, users.id))
-    .where(eq(entries.ownerId, ownerId))
+    .where(and(...filters))
     .limit(1);
   return rows[0] ? toDetail(rows[0]) : null;
 }
@@ -394,7 +404,9 @@ export async function saveEntry(
   const parsed = parseEntryForm(input.raw);
   if (!parsed.ok) return parsed;
 
-  const owned = await findOwnedEntry(database, input.owner.id);
+  const editingId = input.raw.id?.trim() ?? "";
+  const owned = editingId ? await findOwnedEntry(database, input.owner.id, editingId) : null;
+  if (editingId && !owned) return { ok: false, error: "この応募は編集できません。" };
   const duplicate = await database
     .select({ id: entries.id })
     .from(entries)

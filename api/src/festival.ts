@@ -6,7 +6,7 @@ import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, use
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, commentCounts, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
-import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
+import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
@@ -453,9 +453,11 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
     if (!revealVotesToAuthors()) return c.json({ notes: [] });
-    const entry = await findOwnedEntry(await db(), user.id);
-    if (!entry) return c.json({ notes: [] });
-    return c.json({ notes: await listVoteNotes(await db(), entry.id) });
+    const owned = await listOwnedEntries(await db(), user.id);
+    if (owned.length === 0) return c.json({ notes: [] });
+    const ids = new Set(owned.map((entry) => entry.id));
+    const notes = (await listVoteNotes(await db())).filter((note) => ids.has(note.entryId));
+    return c.json({ notes });
   });
 
   app.get("/api/ops/vote-notes", async (c) => {
@@ -464,10 +466,18 @@ export function createApp() {
     return c.json({ notes: await listVoteNotes(await db()) });
   });
 
+  app.get("/api/me/entries", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ entries: [] });
+    return c.json({ entries: await listOwnedEntries(await db(), user.id) });
+  });
+
   app.get("/api/me/entry", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ entry: null, shots: [] });
-    const entry = await findOwnedEntry(await db(), user.id);
+    const id = c.req.query("id") ?? "";
+    if (!id) return c.json({ entry: null, shots: [], contact: null });
+    const entry = await findOwnedEntry(await db(), user.id, id);
     if (!entry) return c.json({ entry: null, shots: [], contact: null });
     const database = await db();
     return c.json({ entry, contact: await loadContact(database, entry.id), shots: await listShots(database, entry.id) });
