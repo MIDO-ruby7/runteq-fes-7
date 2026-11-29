@@ -2,12 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
 import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
-import { displayFor, githubIdForLogin, loginFor } from "../../src/lib/github-identity";
+import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
-import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
-import { stamps, videoJobs } from "../../src/lib/db/schema";
+import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
+import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
 import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSrc, visibleStampIds } from "../../src/lib/stamp-catalog";
@@ -43,8 +43,17 @@ async function userFrom(c: { req: { header: (name: string) => string | undefined
   if (!session) return null;
   const row = await findUserById(await db(), session.userId);
   if (!row) return null;
-  const shown = await displayFor(row.githubId);
-  return { id: row.id, githubId: row.githubId, ...shown, isAdmin: row.role === "admin" };
+  const login = await loginFor(row.githubId);
+  return {
+    id: row.id,
+    githubId: row.githubId,
+    name: userLabel(row.nickname, login),
+    login: login ?? "",
+    avatarUrl: userIcon(row.iconKey, row.githubId),
+    nickname: row.nickname,
+    iconKey: row.iconKey,
+    isAdmin: row.role === "admin",
+  };
 }
 
 function originOk(origin: string | undefined, host: string | undefined): boolean {
@@ -168,14 +177,15 @@ export function createApp() {
     const shaped: CommentRow[] = [];
     for (const row of rows) {
       const all = counts.get(row.id) ?? [];
-      const shown = await displayFor(row.githubId);
+      const login = row.nickname?.trim() ? "" : await loginFor(row.githubId);
       shaped.push({
         id: row.id,
         parentId: row.parentId,
         body: row.body,
         createdAt: row.createdAt,
-        name: shown.name,
-        login: shown.login,
+        name: userLabel(row.nickname, login),
+        login: "",
+        avatarUrl: userIcon(row.iconKey, row.githubId),
         author: row.userId === entry.ownerId,
         stamps: all.filter((item) => item.stamp !== HEART_STAMP),
         hearts: all.find((item) => item.stamp === HEART_STAMP)?.count ?? 0,
@@ -298,7 +308,8 @@ export function createApp() {
         body: (body.body ?? "").trim(),
         createdAt: saved.createdAt,
         name: user.name,
-        login: user.login,
+        login: "",
+        avatarUrl: user.avatarUrl,
         author: user.id === entry.ownerId,
         stamps: [],
         hearts: 0,
@@ -401,6 +412,20 @@ export function createApp() {
     return c.json({ ok: true });
   });
 
+  app.post("/api/me/profile", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    const body = (await c.req.json()) as { nickname?: unknown; iconKey?: unknown; iconSource?: unknown };
+    const nickname = sanitizeNickname(typeof body.nickname === "string" ? body.nickname : "");
+    const useUpload = body.iconSource === "upload";
+    const iconKey = useUpload && typeof body.iconKey === "string" ? body.iconKey.trim() : null;
+    if (iconKey && !/^icons\/[0-9a-f-]{36}\.webp$/.test(iconKey)) {
+      return c.json({ error: "アイコン画像を選ぶか、GitHubのアイコンを使ってください。" }, 400);
+    }
+    await saveUserProfile(await db(), user.id, { nickname, iconKey });
+    return c.json({ ok: true });
+  });
+
   app.delete("/api/me", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
@@ -421,9 +446,17 @@ export function createApp() {
   app.get("/api/ops/approvals", async (c) => {
     const user = await userFrom(c);
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
-    const rows = await listApprovalRows(await db());
+    const database = await db();
+    const rows = await listApprovalRows(database);
+    const accounts = await database.select({ githubId: users.githubId, nickname: users.nickname, iconKey: users.iconKey }).from(users);
+    const account = new Map(accounts.map((row) => [row.githubId, row]));
     const visible = rows.filter((row) => row.status === "pending" || row.status === "approved");
-    const shaped = await Promise.all(visible.map(async (row) => approvalView(row, await loginFor(row.githubId))));
+    const shaped = await Promise.all(visible.map(async (row) => {
+      const person = account.get(row.githubId);
+      const view = approvalView(row, person?.nickname?.trim() ? null : await loginFor(row.githubId));
+      if (!person) return view;
+      return { ...view, login: userLabel(person.nickname, view.login), avatarUrl: userIcon(person.iconKey, row.githubId) };
+    }));
     return c.json({
       pending: shaped.filter((row) => row.status === "pending"),
       approved: shaped.filter((row) => row.status === "approved"),

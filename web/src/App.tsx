@@ -20,8 +20,8 @@ function Shell({ children }: { children: ReactNode }) {
   const ops = pathname.startsWith("/ops");
   const links = [
     ["/apps", "一覧"],
-    ["/vote", "投票"],
     ["/apply", "応募"],
+    ["/vote", "投票"],
     ["/me", "マイページ"],
   ];
   if (ops) return <main className="min-h-full bg-white">{children}</main>;
@@ -34,7 +34,7 @@ function Shell({ children }: { children: ReactNode }) {
             <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
           ))}
         </nav>
-        {user ? <span className="text-sm">{user.login || user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
+        {user ? <span className="inline-flex items-center gap-2 text-sm">{user.avatarUrl ? <img className="entry-icon" src={user.avatarUrl} alt="" width={28} height={28} /> : null}{user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
       </header>
       <main className="site-main flex-1">{children}</main>
       <nav className="bottom-nav" aria-label="モバイル">
@@ -850,22 +850,89 @@ function Privacy() {
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
       <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
       <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、2027年1月31日を過ぎたら消します。公開のAPIには出しません。</p>
-      <p className="mt-3">画面のアイコンとユーザー名は、その場でGitHubから取り、データベースには書きません。OAuthのトークンも保存しません。</p>
+      <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
   );
 }
 
 function Me() {
+  const { user, ready } = useSession();
   const [entry, setEntry] = useState<{ id: string; name: string } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [nickname, setNickname] = useState("");
+  const [iconSource, setIconSource] = useState<"github" | "upload">("github");
+  const [iconKey, setIconKey] = useState("");
+  const [message, setMessage] = useState("");
   useEffect(() => {
-    api<{ entry: { id: string; name: string } | null }>("/api/me/entry").then((data) => setEntry(data.entry)).catch(() => setEntry(null));
-  }, []);
+    if (!ready) return;
+    if (!user) {
+      setLoaded(true);
+      return;
+    }
+    setNickname(user.nickname || user.login);
+    setIconSource(user.iconKey ? "upload" : "github");
+    setIconKey(user.iconKey ?? "");
+    api<{ entry: { id: string; name: string } | null }>("/api/me/entry")
+      .then((data) => setEntry(data.entry))
+      .catch(() => setEntry(null))
+      .finally(() => setLoaded(true));
+  }, [ready, user]);
+  async function uploadIcon(file: File | null) {
+    if (!file) return;
+    const body = new FormData();
+    body.set("file", file);
+    try {
+      const saved = await api<{ path: string }>("/api/uploads/icon", { method: "POST", body });
+      setIconKey(saved.path);
+      setIconSource("upload");
+      setMessage("");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "アイコンを送れませんでした。");
+    }
+  }
+  async function saveProfile(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await api("/api/me/profile", { method: "POST", body: JSON.stringify({ nickname, iconSource, iconKey }) });
+      location.reload();
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "保存できませんでした。");
+    }
+  }
+  const preview = iconSource === "upload" && iconKey
+    ? (iconKey.startsWith("/") ? iconKey : `/api/media/${iconKey}`)
+    : (user ? (avatarFor(user.githubId) ?? "") : "");
   return (
     <div className="mx-auto max-w-xl px-6 py-16">
       <h1 className="paper-sign">マイページ</h1>
-      {entry ? <p className="mt-4"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></p> : <p className="mt-4">ログインすると応募が出ます。</p>}
-      <button className="mt-6 text-sm text-[#b11b3d] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+      {!ready || !loaded ? <p className="mt-4">読み込んでいます。</p> : !user ? (
+        <p className="mt-4">ログインすると応募が出ます。</p>
+      ) : (
+        <>
+          <form className="apply-form mt-6" onSubmit={saveProfile}>
+            <label>表示名
+              <input name="nickname" required maxLength={30} value={nickname} onChange={(event) => setNickname(event.target.value)} />
+            </label>
+            <fieldset>
+              <legend>アイコン</legend>
+              <label className="choice"><input type="radio" name="iconChoice" checked={iconSource !== "upload"} onChange={() => { setIconSource("github"); setIconKey(""); }} /> GitHubのアイコンを使う</label>
+              <label className="choice"><input type="radio" name="iconChoice" checked={iconSource === "upload"} onChange={() => setIconSource("upload")} /> 画像をアップロードする</label>
+              {iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
+              {preview ? <img className="entry-icon" src={preview} alt="選んだアイコン" width={64} height={64} /> : null}
+            </fieldset>
+            <button className={tones.red} type="submit">保存する</button>
+            {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
+          </form>
+          {entry ? <p className="mt-6"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></p> : (
+            <div className="mt-6">
+              <p>まだ応募していません</p>
+              <Link to="/apply" className={`${tones.red} mt-3`}>応募する</Link>
+            </div>
+          )}
+          <button className="mt-6 text-sm text-[#b11b3d] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+        </>
+      )}
     </div>
   );
 }

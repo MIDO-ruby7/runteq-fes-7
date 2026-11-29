@@ -12,6 +12,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return data;
 }
 
-export type SessionUser = { id: string; githubId: string; login: string; name: string; avatarUrl: string | null; isAdmin: boolean } | null;
+export type SessionUser = { id: string; githubId: string; login: string; name: string; avatarUrl: string | null; nickname: string | null; iconKey: string | null; isAdmin: boolean } | null;
 
 export type Shot = { id?: string; path: string; alt: string; cover: boolean };

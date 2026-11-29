@@ -5,6 +5,7 @@ export type CommentRow = {
   createdAt: number;
   name: string;
   login: string;
+  avatarUrl?: string | null;
   author: boolean;
   stamps: { stamp: string; count: number }[];
   hearts: number;

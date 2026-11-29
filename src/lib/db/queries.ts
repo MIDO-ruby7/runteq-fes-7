@@ -14,6 +14,8 @@ export type DbUser = {
   id: string;
   githubId: string;
   role: "admin" | "user";
+  nickname: string | null;
+  iconKey: string | null;
 };
 
 type EntryRow = {
@@ -170,7 +172,13 @@ export async function findUserById(database: FestivalDb, id: string): Promise<Db
   const rows = await database.select().from(users).where(eq(users.id, id)).limit(1);
   const row = rows[0];
   if (!row) return null;
-  return { id: row.id, githubId: row.githubId, role: row.role === "admin" ? "admin" : "user" };
+  return {
+    id: row.id,
+    githubId: row.githubId,
+    role: row.role === "admin" ? "admin" : "user",
+    nickname: row.nickname,
+    iconKey: row.iconKey,
+  };
 }
 
 function roleFor(login: string, githubId: string): "admin" | "user" {
@@ -194,11 +202,11 @@ export async function upsertDevUser(
     if (found[0].role !== role) {
       await database.update(users).set({ role }).where(eq(users.id, found[0].id));
     }
-    return { ok: true, user: { id: found[0].id, githubId, role } };
+    return { ok: true, user: { id: found[0].id, githubId, role, nickname: found[0].nickname, iconKey: found[0].iconKey } };
   }
   const id = crypto.randomUUID();
   await database.insert(users).values({ id, githubId, role, createdAt: Date.now() });
-  return { ok: true, user: { id, githubId, role } };
+  return { ok: true, user: { id, githubId, role, nickname: null, iconKey: null } };
 }
 
 export async function upsertGithubUser(
@@ -213,11 +221,19 @@ export async function upsertGithubUser(
     if (byGithub[0].role !== role) {
       await database.update(users).set({ role }).where(eq(users.id, byGithub[0].id));
     }
-    return { id: byGithub[0].id, githubId: profile.githubId, role };
+    return { id: byGithub[0].id, githubId: profile.githubId, role, nickname: byGithub[0].nickname, iconKey: byGithub[0].iconKey };
   }
   const id = crypto.randomUUID();
   await database.insert(users).values({ id, githubId: profile.githubId, role, createdAt: Date.now() });
-  return { id, githubId: profile.githubId, role };
+  return { id, githubId: profile.githubId, role, nickname: null, iconKey: null };
+}
+
+export async function saveUserProfile(
+  database: FestivalDb,
+  userId: string,
+  profile: { nickname: string | null; iconKey: string | null },
+): Promise<void> {
+  await database.update(users).set({ nickname: profile.nickname, iconKey: profile.iconKey }).where(eq(users.id, userId));
 }
 
 export type EntryFilters = {

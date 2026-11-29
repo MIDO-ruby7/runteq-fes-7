@@ -6,7 +6,7 @@ import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
 import { festivalCalendar, type FestivalCalendar } from "../phase";
 import { replyParentAllowed } from "../comments";
-import { displayFor } from "../github-identity";
+import { loginFor, userIcon, userLabel } from "../github-identity";
 import { isStamp, stampActionText, toggleStamp } from "../stamps";
 
 export type LiveKind = "vote" | "comment" | "stamp";
@@ -142,6 +142,8 @@ export async function listComments(database: FestivalDb, entryId: string, includ
       createdAt: comments.createdAt,
       userId: users.id,
       githubId: users.githubId,
+      nickname: users.nickname,
+      iconKey: users.iconKey,
     })
     .from(comments)
     .innerJoin(users, eq(comments.userId, users.id))
@@ -318,6 +320,8 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       id: votes.id,
       createdAt: votes.createdAt,
       githubId: users.githubId,
+      nickname: users.nickname,
+      iconKey: users.iconKey,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -335,6 +339,8 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       body: comments.body,
       createdAt: comments.createdAt,
       githubId: users.githubId,
+      nickname: users.nickname,
+      iconKey: users.iconKey,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -351,6 +357,8 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
       stamp: reactions.stamp,
       createdAt: reactions.createdAt,
       githubId: users.githubId,
+      nickname: users.nickname,
+      iconKey: users.iconKey,
       appId: entries.id,
       appName: entries.name,
       appImage: entries.imageUrl,
@@ -361,10 +369,13 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     .where(and(eq(reactions.targetType, "entry"), eq(entries.hidden, 0), eq(entries.verified, 1), lte(reactions.createdAt, now)))
     .orderBy(desc(reactions.createdAt))
     .limit(limit);
-  const ids = [...new Set([...voteRows, ...commentRows, ...stampRows].map((row) => row.githubId))];
-  const shown = new Map<string, { name: string; login: string; avatarUrl: string | null }>();
-  for (const id of ids) shown.set(id, await displayFor(id));
-  const who = (id: string) => shown.get(id) ?? { name: "参加者", login: "", avatarUrl: null };
+  const people = new Map<string, { name: string; login: string; avatarUrl: string | null }>();
+  for (const row of [...voteRows, ...commentRows, ...stampRows]) {
+    if (people.has(row.githubId)) continue;
+    const login = row.nickname?.trim() ? null : await loginFor(row.githubId);
+    people.set(row.githubId, { name: userLabel(row.nickname, login), login: login ?? "", avatarUrl: userIcon(row.iconKey, row.githubId) });
+  }
+  const who = (id: string) => people.get(id) ?? { name: "参加者", login: "", avatarUrl: null };
   const bare = [
     ...voteRows.map((row) => ({
       id: `vote-${row.id}`,

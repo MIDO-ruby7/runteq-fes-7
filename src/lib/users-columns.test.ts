@@ -6,12 +6,12 @@ import { users } from "./db/schema";
 
 describe("users table", () => {
   it("keeps only the internal id, numeric github id, role, and created at", async () => {
-    expect(Object.keys(getTableColumns(users)).sort()).toEqual(["createdAt", "githubId", "id", "role"]);
+    expect(Object.keys(getTableColumns(users)).sort()).toEqual(["createdAt", "githubId", "iconKey", "id", "nickname", "role"]);
     const opened = await openDatabase(":memory:");
     await migrate(opened.client);
     const info = await opened.client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'users'");
     const columns = info.map((row) => String(row.column_name));
-    expect(columns.sort()).toEqual(["created_at", "github_id", "id", "role"]);
+    expect(columns.sort()).toEqual(["created_at", "github_id", "icon_key", "id", "nickname", "role"]);
     expect(columns).not.toContain("github_login");
     expect(columns).not.toContain("name");
     expect(columns).not.toContain("avatar_url");

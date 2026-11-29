@@ -25,6 +25,27 @@ export function avatarFor(githubId: string): string | null {
   return /^\d+$/.test(githubId) ? `https://avatars.githubusercontent.com/u/${githubId}` : null;
 }
 
+/** Public label. A saved nickname wins. Otherwise the GitHub login, never the numeric id. */
+export function userLabel(nickname: string | null | undefined, login: string | null | undefined): string {
+  const nick = (nickname ?? "").trim();
+  if (nick) return nick;
+  const handle = (login ?? "").trim().replace(/^@/, "");
+  return handle || NEUTRAL_LABEL;
+}
+
+const ICON_KEY = /^icons\/[0-9a-f-]{36}\.webp$/;
+
+export function userIcon(iconKey: string | null | undefined, githubId: string): string | null {
+  if (iconKey && ICON_KEY.test(iconKey)) return `/api/media/${iconKey}`;
+  return avatarFor(githubId);
+}
+
+export function sanitizeNickname(raw: string): string | null {
+  const text = raw.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return [...text].slice(0, 30).join("");
+}
+
 export async function loginFor(githubId: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
   const hit = cache.get(githubId);
   if (hit && hit.exp > Date.now()) return hit.login;

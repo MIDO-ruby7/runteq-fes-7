@@ -12,6 +12,7 @@ export type TalkComment = {
   createdAt: number;
   name: string;
   login: string;
+  avatarUrl?: string | null;
   author: boolean;
   stamps: StampCount[];
   hearts: number;
@@ -216,7 +217,7 @@ function Composer({
 
   return (
     <form className="talk-compose" onSubmit={submit}>
-      <span className="talk-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
+      {user.avatarUrl ? <img className="talk-avatar" src={user.avatarUrl} alt="" /> : <span className="talk-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>}
       <div className="talk-compose-main">
         <textarea
           value={body}
@@ -293,12 +294,11 @@ function CommentRow({
 
   return (
     <article className={depth === "reply" ? "talk-row talk-reply" : "talk-row"}>
-      <span className="talk-avatar" aria-hidden="true">{comment.name.slice(0, 1)}</span>
+      {comment.avatarUrl ? <img className="talk-avatar" src={comment.avatarUrl} alt="" /> : <span className="talk-avatar" aria-hidden="true">{comment.name.slice(0, 1)}</span>}
       <div>
         <p className="talk-name">
           <strong>{comment.name}</strong>
           {comment.author ? <span className="talk-author">作者</span> : null}
-          <span>@{comment.login}</span>
           <time dateTime={new Date(comment.createdAt).toISOString()}>{shortTime(comment.createdAt)}</time>
         </p>
         <p className="talk-body">{comment.body}</p>

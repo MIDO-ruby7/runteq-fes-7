@@ -393,6 +393,9 @@
   height: auto;
   display: block;
 }
+@media (min-width: 1024px) {
+  .fv-scene-wrap { width: 85%; margin-inline: auto; }
+}
 .hero-bubbles { position: absolute; inset: 0; pointer-events: none; }
 .hero-bubble {
   position: absolute;
@@ -851,7 +854,7 @@
 .talk h2 { font-family: "RocknRoll One", sans-serif; font-size: 1.6rem; }
 .talk-compose, .talk-row { display: grid; grid-template-columns: 44px 1fr; gap: 0.75rem; }
 .talk-compose { margin-top: 1rem; }
-.talk-avatar { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: #ffe3ea; color: #b11b3d; font-weight: 700; }
+.talk-avatar { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; background: #ffe3ea; color: #b11b3d; font-weight: 700; object-fit: cover; }
 .talk-compose textarea { width: 100%; min-height: 88px; border: 0; border-bottom: 1px solid #e6e6e6; resize: vertical; padding: 0.4rem 0; font: inherit; }
 .talk-compose textarea:focus { outline: none; border-bottom-color: #b11b3d; }
 .talk-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }

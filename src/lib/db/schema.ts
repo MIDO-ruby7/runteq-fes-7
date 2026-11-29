@@ -6,6 +6,8 @@ export const users = pgTable("users", {
   id: text("id").primaryKey(),
   githubId: text("github_id").notNull().unique(),
   role: text("role").notNull().default("user"),
+  nickname: text("nickname"),
+  iconKey: text("icon_key"),
   createdAt: ts("created_at").notNull(),
 });
 
