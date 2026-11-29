@@ -14,6 +14,7 @@ export const settingKeys = {
   explainerVideo: "explainer_video",
   explainerPoster: "explainer_poster",
   explainerAbout: "explainer_about",
+  votingOpen: "voting_open",
 } as const;
 
 /** Shown under 「RUNTEQ祭とは？」 until ops saves a replacement. Drawn from the explainer narration and the hero copy. */
@@ -97,6 +98,21 @@ export async function loadLinks(database: FestivalDb): Promise<SiteLinks> {
     mattermostUrl: map.get(settingKeys.mattermostUrl) ?? "",
     contactUrl: map.get(settingKeys.contactUrl) ?? "",
   };
+}
+
+/** Unset, empty, or anything other than 1/true means voting stays closed. */
+export function votingSwitchOn(value: string | undefined | null): boolean {
+  const raw = (value ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true";
+}
+
+export async function loadVotingOpen(database: FestivalDb): Promise<boolean> {
+  const map = await readAll(database);
+  return votingSwitchOn(map.get(settingKeys.votingOpen));
+}
+
+export async function setVotingOpen(database: FestivalDb, open: boolean): Promise<void> {
+  await saveSettings(database, { [settingKeys.votingOpen]: open ? "1" : "0" });
 }
 
 export async function saveSettings(database: FestivalDb, values: Record<string, string>) {

@@ -2,6 +2,7 @@ import { DEFAULT_MAX_VOTES_PER_USER } from "./config";
 import { isVotingOpen, type FestivalCalendar } from "./phase";
 
 export type VoteDenial =
+  | "not_started"
   | "outside_period"
   | "hidden"
   | "self"
@@ -63,6 +64,8 @@ export function evaluateVote(input: {
 
 export function voteDenialMessage(reason: VoteDenial, maxVotes = DEFAULT_MAX_VOTES_PER_USER): string {
   switch (reason) {
+    case "not_started":
+      return "投票はまだ始まっていません。";
     case "outside_period":
       return "いまは投票期間ではありません。";
     case "hidden":

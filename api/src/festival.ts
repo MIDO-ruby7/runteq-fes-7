@@ -16,7 +16,7 @@ import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-ac
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
 import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNotice, listUpdateNotice } from "../../src/lib/phase";
-import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from "../../src/lib/settings";
+import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, setVotingOpen, settingKeys } from "../../src/lib/settings";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
 import { squareWebp } from "#image-fit";
@@ -27,6 +27,7 @@ import { buildIntroScript } from "../../src/lib/video/script";
 import { currentVideoQueue } from "../../src/lib/runtime";
 import { kickVideoQueue } from "../../src/lib/video/queue";
 import { sanitizeVoteComment } from "../../src/lib/vote-comment";
+import { voteDenialMessage } from "../../src/lib/vote-rules";
 import { eq } from "drizzle-orm";
 import { gateCookie, openGate, openSession, openState, readCookie, sealGate, sealSession, sealState, sessionCookie, stateCookie } from "./session";
 
@@ -212,8 +213,25 @@ export function createApp() {
 
   app.get("/api/vote", async (c) => {
     const user = await userFrom(c);
-    const { entries, used } = await listForVoting(await db(), user ? { id: user.id, githubId: user.githubId } : null);
-    return c.json({ entries: entries.map((entry) => publicEntry(entry)), used });
+    const database = await db();
+    const { entries, used } = await listForVoting(database, user ? { id: user.id, githubId: user.githubId } : null);
+    return c.json({ entries: entries.map((entry) => publicEntry(entry)), used, open: await loadVotingOpen(database) });
+  });
+
+  app.get("/api/ops/voting", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json({ open: await loadVotingOpen(await db()) });
+  });
+
+  app.post("/api/ops/voting", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    if (!user.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { open?: unknown };
+    if (typeof body.open !== "boolean") return c.json({ error: "投票の状態を指定してください。" }, 400);
+    await setVotingOpen(await db(), body.open);
+    return c.json({ open: body.open });
   });
 
   app.post("/api/entries", async (c) => {
@@ -288,7 +306,7 @@ export function createApp() {
     }
     const { now } = await clock(typeof body.preview === "string" ? body.preview : null);
     const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3, comment });
-    if (!result.ok) return c.json({ error: "投票できません。" }, 400);
+    if (!result.ok) return c.json({ error: voteDenialMessage(result.reason) }, 400);
     return c.json({ ok: true, updated: result.updated === true });
   });
 

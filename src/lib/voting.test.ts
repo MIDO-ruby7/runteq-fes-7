@@ -7,6 +7,7 @@ import { entries, users, votes } from "./db/schema";
 import { seedIfEmpty } from "./db/seed";
 import { seedEntries, seedHandles, seedUsers, seedVotes } from "./db/seed-data";
 import { rememberLogin } from "./github-identity";
+import { setVotingOpen } from "./settings";
 import { evaluateVote } from "./vote-rules";
 import type { FestivalDb } from "./db/client";
 
@@ -62,6 +63,10 @@ describe("vote storage", () => {
       updatedAt: now,
     });
 
+    expect(await castVote(database, { now: during, voterId: "guest", entryId: "app", maxVotes: 3 })).toMatchObject({
+      reason: "not_started",
+    });
+    await setVotingOpen(database, true);
     expect(await castVote(database, { now: closed, voterId: "guest", entryId: "app", maxVotes: 3 })).toMatchObject({
       reason: "outside_period",
     });
@@ -143,6 +148,7 @@ describe("vote storage", () => {
     rememberLogin("201", "owner");
     rememberLogin("202", "mio");
     rememberLogin("203", "yui");
+    await setVotingOpen(database, true);
     expect(await castVote(database, { now: during, voterId: "guest", entryId: "app", maxVotes: 3, comment: "くじが公平。" })).toEqual({ ok: true });
     expect(await castVote(database, { now: during, voterId: "guest", entryId: "app", maxVotes: 3, comment: "朝の当番が偏らない。" })).toEqual({ ok: true, updated: true });
     const mine = await listForVoting(database, { id: "guest", githubId: "202" });

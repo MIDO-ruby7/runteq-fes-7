@@ -202,6 +202,17 @@ function HomeStory({ guide }: { guide: Guide }) {
   const vote = guide.schedule.find((row) => row.title === "投票");
   return (
     <div className="story" ref={ref}>
+      <section className="story-block story-warm">
+        <div className="story-inner" data-reveal>
+          <h2>日程</h2>
+          <dl className="story-dl">
+            {guide.schedule.filter((row) => row.title === "応募" || row.title === "投票").map((row) => (
+              <div key={row.title}><dt>{row.title}</dt><dd>{row.range}</dd></div>
+            ))}
+            <div><dt>開催日</dt><dd>{eventHoldLine()}</dd></div>
+          </dl>
+        </div>
+      </section>
       <section className="story-block">
         <span className="story-shape" aria-hidden="true" />
         <div className="story-inner" data-reveal>
@@ -914,16 +925,18 @@ function Vote() {
   const guide = useGuide();
   const voteRange = guide.schedule.find((row) => row.title === "投票")?.range;
   const [entries, setEntries] = useState<VoteCard[]>([]);
+  const [votingOpen, setVotingOpen] = useState(false);
   const [used, setUsed] = useState(0);
   const [thanks, setThanks] = useState(false);
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
-    api<{ entries: VoteCard[]; used: number }>("/api/vote")
+    api<{ entries: VoteCard[]; used: number; open?: boolean }>("/api/vote")
       .then((data) => {
         setEntries(data.entries);
         setUsed(data.used);
+        setVotingOpen(data.open === true);
       })
       .catch(() => setEntries([]));
   }, []);
@@ -944,9 +957,15 @@ function Vote() {
   return (
     <div className="page vote-page">
       <h1 className="paper-sign">投票する</h1>
-      <p className="vote-remain">あと{left}票</p>
-      <p className="update-note">{voteRange ? `投票は${voteRange}です。` : "投票の期間はトップページに書いてあります。"}</p>
-      <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
+      {votingOpen ? (
+        <>
+          <p className="vote-remain">あと{left}票</p>
+          <p className="update-note">{voteRange ? `投票は${voteRange}です。` : "投票の期間はトップページに書いてあります。"}</p>
+          <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
+        </>
+      ) : (
+        <p className="update-note">投票はまだ始まっていません。</p>
+      )}
       {error ? <p className="mt-4 text-sm font-bold text-[#ea580c]">{error}</p> : null}
       <div className="vote-list">
         {entries.map((entry) => {
@@ -965,7 +984,7 @@ function Vote() {
               {shot ? <div className="vote-shot"><img src={shot} alt="" /></div> : null}
               <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
               <p className="photo-desc">{entry.description}</p>
-              {entry.block ? (
+              {!votingOpen ? null : entry.block ? (
                 <p className="vote-block">{voteDenialMessage(entry.block)}</p>
               ) : entry.votedByMe ? (
                 <div className="vote-note">
@@ -1321,6 +1340,34 @@ function ExplainerForm() {
   );
 }
 
+function OpsVoting() {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ open: boolean }>("/api/ops/voting").then((data) => setOpen(data.open)).catch(() => setError("投票の状態を読めませんでした。"));
+  }, []);
+  async function toggle(next: boolean) {
+    const question = next ? "投票を開始します。" : "投票を締め切ります。";
+    if (!window.confirm(question)) return;
+    setError("");
+    try {
+      const saved = await api<{ open: boolean }>("/api/ops/voting", { method: "POST", body: JSON.stringify({ open: next }) });
+      setOpen(saved.open);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "保存できませんでした。");
+    }
+  }
+  return (
+    <section className="soft-card">
+      <h2 className="section-title">投票</h2>
+      <p className="mt-2 text-sm leading-7">{open === null ? "読み込んでいます。" : open ? "投票は受け付けています。" : "投票は止まっています。"}</p>
+      {open === false ? <button className={`${tones.red} mt-3`} type="button" onClick={() => toggle(true)}>投票を開始する</button> : null}
+      {open === true ? <button className="mt-3 text-sm font-bold text-[#ea580c] underline" type="button" onClick={() => toggle(false)}>投票を締め切る</button> : null}
+      {error ? <p className="mt-2 text-sm font-bold text-[#ea580c]">{error}</p> : null}
+    </section>
+  );
+}
+
 function OpsVoteNotes() {
   const [notes, setNotes] = useState<{ entryName: string; voter: string; comment: string }[]>([]);
   useEffect(() => {
@@ -1353,6 +1400,7 @@ function OpsVideos() {
   return (
     <div className="page page-wide">
       <h1 className="paper-sign">運営</h1>
+      <OpsVoting />
       <OpsApprovals />
       <OpsVoteNotes />
       <OpsContacts />

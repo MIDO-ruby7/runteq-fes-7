@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, isNotNull, like, ne, or } from "drizzle-orm";
 import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
+import { loadVotingOpen } from "../settings";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
@@ -493,6 +494,7 @@ export async function castVote(
   database: FestivalDb,
   input: { now: Date; voterId: string; entryId: string; maxVotes: number; comment?: string | null },
 ): Promise<VoteDecision> {
+  if (!(await loadVotingOpen(database))) return { ok: false, reason: "not_started" };
   try {
     return await withTransaction(database, async (tx) => {
       const { entry, voter, existing } = await loadVoteContext(tx as unknown as FestivalDb, input.voterId, input.entryId);
@@ -543,7 +545,8 @@ export async function castVote(
 export async function withdrawVote(
   database: FestivalDb,
   input: { now: Date; voterId: string; entryId: string },
-): Promise<{ ok: true } | { ok: false; reason: "outside_period" | "missing" }> {
+): Promise<{ ok: true } | { ok: false; reason: "not_started" | "outside_period" | "missing" }> {
+  if (!(await loadVotingOpen(database))) return { ok: false, reason: "not_started" };
   if (!isVotingOpen(input.now)) return { ok: false, reason: "outside_period" };
   const existing = await database
     .select({ id: votes.id })
