@@ -510,13 +510,22 @@
   letter-spacing: 0.22em;
   color: #b11b3d;
 }
-.band h2, .guide-block h2 {
+.band h2 {
   scroll-margin-top: 5.5rem;
   margin-top: 0.8rem;
   font-size: clamp(2rem, 4vw, 3.1rem);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.25;
+}
+.guide-block h2 {
+  margin: 0;
+  scroll-margin-top: 5.5rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  color: #1c1c1c;
 }
 .lede {
   margin-top: 1.4rem;

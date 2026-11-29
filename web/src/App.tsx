@@ -748,6 +748,7 @@ function Vote() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="paper-sign">投票する</h1>
+      <p className="update-note">投票は12/27–1/6の予定です。</p>
       <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
       {error ? <p className="mt-4 text-sm text-[#b11b3d]">{error}</p> : null}
       {entries.map((entry) => (
