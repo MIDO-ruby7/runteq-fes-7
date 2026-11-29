@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
-import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
+import { appUrl, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, commentCounts, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
-import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
+import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
@@ -26,7 +26,7 @@ import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
 import { currentVideoQueue } from "../../src/lib/runtime";
 import { kickVideoQueue } from "../../src/lib/video/queue";
-import { appUrl } from "../../src/lib/config";
+import { sanitizeVoteComment } from "../../src/lib/vote-comment";
 import { eq } from "drizzle-orm";
 import { gateCookie, openGate, openSession, openState, readCookie, sealGate, sealSession, sealState, sessionCookie, stateCookie } from "./session";
 
@@ -279,11 +279,17 @@ export function createApp() {
   app.post("/api/votes", async (c) => {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
-    const body = (await c.req.json()) as { entryId?: string; preview?: string };
+    const body = (await c.req.json()) as { entryId?: string; preview?: string; comment?: unknown };
+    let comment: string | null | undefined;
+    if (Object.prototype.hasOwnProperty.call(body, "comment")) {
+      const parsed = sanitizeVoteComment(body.comment);
+      if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+      comment = parsed.comment;
+    }
     const { now } = await clock(typeof body.preview === "string" ? body.preview : null);
-    const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3 });
+    const result = await castVote(await db(), { now, voterId: user.id, entryId: body.entryId ?? "", maxVotes: 3, comment });
     if (!result.ok) return c.json({ error: "投票できません。" }, 400);
-    return c.json({ ok: true });
+    return c.json({ ok: true, updated: result.updated === true });
   });
 
   app.delete("/api/votes/:entryId", async (c) => {
@@ -441,6 +447,21 @@ export function createApp() {
     await deleteUserData(await db(), user.id);
     c.header("Set-Cookie", sessionCookie("", true));
     return c.json({ ok: true });
+  });
+
+  app.get("/api/me/vote-notes", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    if (!revealVotesToAuthors()) return c.json({ notes: [] });
+    const entry = await findOwnedEntry(await db(), user.id);
+    if (!entry) return c.json({ notes: [] });
+    return c.json({ notes: await listVoteNotes(await db(), entry.id) });
+  });
+
+  app.get("/api/ops/vote-notes", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json({ notes: await listVoteNotes(await db()) });
   });
 
   app.get("/api/me/entry", async (c) => {

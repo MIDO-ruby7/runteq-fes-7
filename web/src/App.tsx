@@ -749,6 +749,7 @@ type VoteCard = {
   authorIcon?: string;
   imageUrl: string | null;
   votedByMe?: boolean;
+  myComment?: string | null;
 };
 
 function VoteFace({ src, name }: { src: string; name: string }) {
@@ -762,6 +763,8 @@ function Vote() {
   const [used, setUsed] = useState(0);
   const [thanks, setThanks] = useState(false);
   const [error, setError] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     api<{ entries: VoteCard[]; used: number }>("/api/vote")
       .then((data) => {
@@ -770,21 +773,22 @@ function Vote() {
       })
       .catch(() => setEntries([]));
   }, []);
-  async function vote(entryId: string) {
+  async function vote(entryId: string, comment: string | null, editing: boolean) {
     setError("");
     const preview = new URLSearchParams(location.search).get("preview");
     try {
-      await api("/api/votes", { method: "POST", body: JSON.stringify({ entryId, preview }) });
-      setEntries((current) => current.map((entry) => (entry.id === entryId ? { ...entry, votedByMe: true } : entry)));
-      setUsed((count) => count + 1);
-      setThanks(true);
+      const saved = await api<{ updated?: boolean }>("/api/votes", { method: "POST", body: JSON.stringify({ entryId, preview, comment }) });
+      setEntries((current) => current.map((entry) => (entry.id === entryId ? { ...entry, votedByMe: true, myComment: comment } : entry)));
+      if (!editing && !saved.updated) setUsed((count) => count + 1);
+      if (!editing) setThanks(true);
+      setOpenId(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "投票できません。");
     }
   }
   const left = Math.max(0, DEFAULT_MAX_VOTES_PER_USER - used);
   return (
-    <div className="page">
+    <div className="page vote-page">
       <h1 className="paper-sign">投票する</h1>
       <p className="vote-remain">あと{left}票</p>
       <p className="update-note">投票は12/27–1/6の予定です。</p>
@@ -793,6 +797,8 @@ function Vote() {
       <div className="vote-list">
         {entries.map((entry) => {
           const shot = entry.imageUrl ? mediaSrc(entry.imageUrl) : "";
+          const draft = drafts[entry.id] ?? "";
+          const writing = openId === entry.id;
           return (
             <article key={entry.id} className={entry.votedByMe ? "vote-card voted" : "vote-card"}>
               <header className="photo-head">
@@ -806,9 +812,32 @@ function Vote() {
               <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
               <p className="photo-desc">{entry.description}</p>
               {entry.votedByMe ? (
-                <button className="vote-done" type="button" disabled>投票済み✓</button>
+                <div className="vote-note">
+                  <button className="vote-done" type="button" disabled>投票済み✓</button>
+                  {entry.myComment ? <p className="vote-mine">{entry.myComment}</p> : null}
+                  {writing ? (
+                    <>
+                      <label>推しポイント（任意）
+                        <input maxLength={200} placeholder="どこが好きだった？" value={draft} onChange={(event) => setDrafts((current) => ({ ...current, [entry.id]: event.target.value }))} />
+                      </label>
+                      <button className="vote-with" type="button" onClick={() => vote(entry.id, draft.trim() || null, true)}>保存する</button>
+                    </>
+                  ) : (
+                    <button className="vote-edit" type="button" onClick={() => { setDrafts((current) => ({ ...current, [entry.id]: entry.myComment ?? "" })); setOpenId(entry.id); }}>{entry.myComment ? "推しポイントを編集" : "推しポイントを書く"}</button>
+                  )}
+                </div>
+              ) : writing ? (
+                <div className="vote-note">
+                  <label>推しポイント（任意）
+                    <input maxLength={200} placeholder="どこが好きだった？" value={draft} onChange={(event) => setDrafts((current) => ({ ...current, [entry.id]: event.target.value }))} />
+                  </label>
+                  <div className="vote-note-actions">
+                    <button className="vote-with" type="button" onClick={() => vote(entry.id, draft.trim() || null, false)}>この内容で投票する</button>
+                    <button className="vote-skip" type="button" onClick={() => vote(entry.id, null, false)}>コメントなしで投票</button>
+                  </div>
+                </div>
               ) : (
-                <button className="vote-go" type="button" onClick={() => vote(entry.id)}>この作品に投票する</button>
+                <button className="vote-go" type="button" onClick={() => setOpenId(entry.id)}>この作品に投票する</button>
               )}
             </article>
           );
@@ -986,10 +1015,27 @@ function Me() {
               <Link to="/apply" className={`${tones.red} mt-3`}>応募する</Link>
             </div>
           )}
+          <AuthorNotes />
           <button className="mt-6 text-sm font-bold text-[#ea580c] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
         </>
       )}
     </div>
+  );
+}
+
+function AuthorNotes() {
+  const [notes, setNotes] = useState<{ voter: string; comment: string }[]>([]);
+  useEffect(() => {
+    api<{ notes: { voter: string; comment: string }[] }>("/api/me/vote-notes")
+      .then((data) => setNotes(data.notes))
+      .catch(() => setNotes([]));
+  }, []);
+  if (notes.length === 0) return null;
+  return (
+    <section className="soft-card">
+      <h2 className="section-title">推しポイント</h2>
+      {notes.map((note) => <p key={`${note.voter}-${note.comment}`}><strong>{note.voter}</strong> {note.comment}</p>)}
+    </section>
   );
 }
 
@@ -1108,6 +1154,30 @@ function ExplainerForm() {
   );
 }
 
+function OpsVoteNotes() {
+  const [notes, setNotes] = useState<{ entryName: string; voter: string; comment: string }[]>([]);
+  useEffect(() => {
+    api<{ notes: { entryName: string; voter: string; comment: string }[] }>("/api/ops/vote-notes")
+      .then((data) => setNotes(data.notes))
+      .catch(() => setNotes([]));
+  }, []);
+  const names = [...new Set(notes.map((note) => note.entryName))];
+  return (
+    <section className="soft-card">
+      <h2 className="section-title">推しポイント</h2>
+      <p className="mt-2 text-sm leading-7">投票した人の自分の分と、運営だけが見ます。</p>
+      {notes.length === 0 ? <p className="mt-3 text-sm">まだありません。</p> : names.map((name) => (
+        <div key={name} className="vote-ops-app">
+          <h3>{name}</h3>
+          {notes.filter((note) => note.entryName === name).map((note) => (
+            <p key={`${note.voter}-${note.comment}`}><strong>{note.voter}</strong> {note.comment}</p>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function OpsVideos() {
   const [jobs, setJobs] = useState<{ id: string; name: string; status: string; approved: number; script: string | null }[]>([]);
   useEffect(() => {
@@ -1117,6 +1187,7 @@ function OpsVideos() {
     <div className="page page-wide">
       <h1 className="paper-sign">運営</h1>
       <OpsApprovals />
+      <OpsVoteNotes />
       <OpsContacts />
       <h2 className="section-title">紹介動画</h2>
       <ExplainerForm />

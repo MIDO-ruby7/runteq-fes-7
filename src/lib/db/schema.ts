@@ -66,6 +66,7 @@ export const votes = pgTable("votes", {
   userId: text("user_id").notNull(),
   entryId: text("entry_id").notNull(),
   createdAt: ts("created_at").notNull(),
+  comment: text("comment"),
 });
 
 export const settings = pgTable("settings", {

@@ -57,6 +57,14 @@ export function isPhasePreviewEnabled(): boolean {
   return process.env.ENABLE_PHASE_PREVIEW === "true" || process.env.ENABLE_PHASE_PREVIEW === "1";
 }
 
+/**
+ * Author view of 推しポイント. Off until announcement day.
+ * Set REVEAL_VOTES_TO_AUTHORS=1 to let each author read comments on their own app.
+ */
+export function revealVotesToAuthors(): boolean {
+  return process.env.REVEAL_VOTES_TO_AUTHORS === "1" || process.env.REVEAL_VOTES_TO_AUTHORS === "true";
+}
+
 /** Sample apps and votes. Opt-in, and never in production. */
 export function shouldSeedOnEmpty(): boolean {
   if (isProduction()) return false;

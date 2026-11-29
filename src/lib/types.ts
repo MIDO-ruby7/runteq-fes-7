@@ -34,6 +34,7 @@ export type PublicEntry = {
 
 export type VotingEntry = PublicEntry & {
   votedByMe: boolean;
+  myComment: string | null;
   block: "self" | "team" | null;
 };
 

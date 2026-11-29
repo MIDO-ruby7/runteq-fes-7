@@ -50,9 +50,25 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
       consentedAt: Date.parse("2026-12-03T09:30:00+09:00"),
     });
     await tx.insert(votes).values([...seedVotes]);
+    for (const [id, comment] of Object.entries(seedOshi)) {
+      await tx.update(votes).set({ comment }).where(eq(votes.id, id));
+    }
   });
   await ensureSeedFaces(database);
+  await ensureSeedOshi(database);
   return true;
+}
+
+/** Local sample only. A comment someone already saved is left alone. */
+const seedOshi: Record<string, string> = {
+  vote_20: "駅の位置と、弾いた曲のメモが一緒に残るところ。",
+  vote_01: "くじが公平で、朝の当番が偏らなくなりそう。",
+};
+
+export async function ensureSeedOshi(database: FestivalDb): Promise<void> {
+  for (const [id, comment] of Object.entries(seedOshi)) {
+    await database.update(votes).set({ comment }).where(and(eq(votes.id, id), isNull(votes.comment)));
+  }
 }
 
 const seedFaces: Record<string, string> = {

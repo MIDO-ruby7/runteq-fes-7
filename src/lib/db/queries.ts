@@ -1,10 +1,10 @@
-import { and, asc, count, desc, eq, like, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, like, ne, or } from "drizzle-orm";
 import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
 import { getAdminIds, getAdminLogins } from "../config";
-import { avatarFor, devGithubId, loginFor, rememberLogin, userIcon } from "../github-identity";
+import { avatarFor, devGithubId, loginFor, rememberLogin, userIcon, userLabel } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import { withTransaction, type FestivalDb } from "./client";
 import { saveContact } from "../contacts";
@@ -297,10 +297,12 @@ export async function listForVoting(
 ): Promise<{ entries: VotingEntry[]; used: number }> {
   const rows = await selectEntries(database, {});
   let voted = new Set<string>();
+  const mineComments = new Map<string, string | null>();
   const viewerLogin = viewer ? (await loginFor(viewer.githubId)) ?? "" : "";
   if (viewer) {
-    const mine = await database.select({ entryId: votes.entryId }).from(votes).where(eq(votes.userId, viewer.id));
+    const mine = await database.select({ entryId: votes.entryId, comment: votes.comment }).from(votes).where(eq(votes.userId, viewer.id));
     voted = new Set(mine.map((row) => row.entryId));
+    for (const row of mine) mineComments.set(row.entryId, row.comment);
   }
   const ownerLogins = new Map<string, string>();
   for (const row of rows) {
@@ -311,6 +313,7 @@ export async function listForVoting(
     entries: rows.map((row) => ({
       ...toPublic(row),
       votedByMe: voted.has(row.id),
+      myComment: mineComments.get(row.id) ?? null,
       block: viewer
         ? ownershipBlock(
             { id: viewer.id, githubLogin: viewerLogin },
@@ -473,7 +476,7 @@ async function loadVoteContext(database: FestivalDb, voterId: string, entryId: s
 
 export async function castVote(
   database: FestivalDb,
-  input: { now: Date; voterId: string; entryId: string; maxVotes: number },
+  input: { now: Date; voterId: string; entryId: string; maxVotes: number; comment?: string | null },
 ): Promise<VoteDecision> {
   try {
     return await withTransaction(database, async (tx) => {
@@ -494,12 +497,22 @@ export async function castVote(
             }
           : null,
       });
-      if (!decision.ok) return decision;
+      if (!decision.ok) {
+        if (decision.reason === "duplicate" && input.comment !== undefined) {
+          await tx
+            .update(votes)
+            .set({ comment: input.comment })
+            .where(and(eq(votes.userId, input.voterId), eq(votes.entryId, input.entryId)));
+          return { ok: true, updated: true };
+        }
+        return decision;
+      }
       await tx.insert(votes).values({
         id: crypto.randomUUID(),
         userId: input.voterId,
         entryId: input.entryId,
         createdAt: Date.now(),
+        comment: input.comment ?? null,
       });
       return { ok: true };
     });
@@ -525,6 +538,35 @@ export async function withdrawVote(
   if (!existing[0]) return { ok: false, reason: "missing" };
   await database.delete(votes).where(eq(votes.id, existing[0].id));
   return { ok: true };
+}
+
+export type VoteNote = { entryId: string; entryName: string; voter: string; comment: string };
+
+/** 推しポイント for admins, or for one app when the author view is explicitly enabled. */
+export async function listVoteNotes(database: FestivalDb, entryId?: string): Promise<VoteNote[]> {
+  const filters = [isNotNull(votes.comment), ne(votes.comment, "")];
+  if (entryId) filters.push(eq(votes.entryId, entryId));
+  const rows = await database
+    .select({
+      entryId: entries.id,
+      entryName: entries.name,
+      comment: votes.comment,
+      nickname: users.nickname,
+      githubId: users.githubId,
+      createdAt: votes.createdAt,
+    })
+    .from(votes)
+    .innerJoin(entries, eq(votes.entryId, entries.id))
+    .innerJoin(users, eq(votes.userId, users.id))
+    .where(and(...filters))
+    .orderBy(asc(entries.name), asc(votes.createdAt));
+  const notes: VoteNote[] = [];
+  for (const row of rows) {
+    if (!row.comment) continue;
+    const login = row.nickname?.trim() ? null : await loginFor(row.githubId);
+    notes.push({ entryId: row.entryId, entryName: row.entryName, voter: userLabel(row.nickname, login), comment: row.comment });
+  }
+  return notes;
 }
 
 export async function voteCountForUser(database: FestivalDb, userId: string): Promise<number> {
