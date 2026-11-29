@@ -213,6 +213,11 @@
   color: #1c1c1c;
   white-space: nowrap;
 }
+@media (max-width: 480px) {
+  .brand-lockup { gap: 8px; }
+  .brand-badge { height: 20px; padding: 0 8px; font-size: 9px; }
+  .brand-name { font-size: 17px; }
+}
 .explainer { margin-top: 1.6rem; }
 .explainer video,
 .explainer img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #eee; }

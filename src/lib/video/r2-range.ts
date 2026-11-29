@@ -80,10 +80,11 @@ export async function serveRangedVideo(request: Request, bucket: VideoBucket, ke
     return new Response(null, { status: 200, headers });
   }
 
-  const object = await bucket.get(key, { range: request.headers });
+  const rangeHeader = request.headers.get("Range");
+  const object = rangeHeader ? await bucket.get(key, { range: request.headers }) : await bucket.get(key);
   if (!object) return new Response(null, { status: 404 });
   const headers = objectHeaders(object);
-  if (object.range) {
+  if (rangeHeader && object.range) {
     const span = contentRange(object);
     headers.set("Content-Range", `bytes ${span.start}-${span.end}/${object.size}`);
     headers.set("Content-Length", String(span.length));

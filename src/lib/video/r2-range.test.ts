@@ -69,9 +69,24 @@ describe("ranged video responses", () => {
     expect(passed.range.get("range")).toBe("bytes=2-5");
   });
 
+  it("returns 200 and the whole file when the request has no Range header", async () => {
+    const media = bucket(object({ range: { offset: 0, length: 10 } }));
+    const response = await serveRangedVideo(new Request("https://fes.example/api/media/videos/fes.mp4"), media, "videos/fes.mp4");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Accept-Ranges")).toBe("bytes");
+    expect(response.headers.get("Content-Range")).toBeNull();
+    expect(response.headers.get("Content-Length")).toBe("10");
+    expect(await response.text()).toBe("0123456789");
+    expect(media.get).toHaveBeenCalledWith("videos/fes.mp4");
+  });
+
   it("uses a suffix range when R2 reports one", async () => {
     const media = bucket(object({ range: { suffix: 3 } }));
-    const response = await serveRangedVideo(new Request("https://fes.example/api/media/videos/fes.mp4"), media, "videos/fes.mp4");
+    const response = await serveRangedVideo(
+      new Request("https://fes.example/api/media/videos/fes.mp4", { headers: { Range: "bytes=-3" } }),
+      media,
+      "videos/fes.mp4",
+    );
     expect(response.status).toBe(206);
     expect(response.headers.get("Content-Range")).toBe("bytes 7-9/10");
     expect(response.headers.get("Content-Length")).toBe("3");
