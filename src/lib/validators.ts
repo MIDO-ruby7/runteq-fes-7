@@ -15,7 +15,8 @@ export const entryFields = z.object({
   imageData: z.string().max(1_200_000).default(""),
   entryType: z.enum(["individual", "team"], "個人開発かチーム開発かを選んでください。"),
   category: z.enum(ENTRY_CATEGORIES, "カテゴリを選んでください。"),
-  displayName: z.string().trim().min(1, "表示名を書いてください。").max(40, "表示名は40字までです。"),
+  displayName: z.string().trim().min(1, "作成者名またはチーム名を書いてください。").max(40, "作成者名またはチーム名は40字までです。"),
+  devStyle: z.enum(["solo", "team"], "開発スタイルを選んでください。"),
   nameReading: z.string().trim().max(60).default(""),
   appReading: z.string().trim().min(1, "アプリ名の読みがなを書いてください。").max(60, "アプリ名の読みがなは60字までです。"),
   iconSource: z.string().default("github"),
@@ -54,6 +55,7 @@ export type ParsedEntry = {
   teamGithubLogins: string[];
   category: string;
   displayName: string;
+  devStyle: "solo" | "team";
   nameReading: string;
   appReading: string;
   iconSource: "github" | "upload";
@@ -150,6 +152,7 @@ export function parseEntryForm(
     organizerNote: data.organizerNote,
     clipId: data.clipId,
     displayName: data.displayName,
+    devStyle: data.devStyle,
     nameReading: data.nameReading,
     appReading: data.appReading,
     iconSource,

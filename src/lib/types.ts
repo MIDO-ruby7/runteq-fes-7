@@ -17,6 +17,7 @@ export type PublicEntry = {
   ownerLogin: string;
   createdAt: number;
   displayName: string;
+  devStyle: "solo" | "team";
   iconUrl: string;
   nameReading: string;
   appReading: string;

@@ -86,6 +86,7 @@ export async function listContactsForOps(database: FestivalDb) {
       consentedAt: entryContacts.consentedAt,
       name: entries.name,
       displayName: entries.displayName,
+      devStyle: entries.devStyle,
     })
     .from(entryContacts)
     .innerJoin(entries, eq(entries.id, entryContacts.entryId));
@@ -93,9 +94,9 @@ export async function listContactsForOps(database: FestivalDb) {
 }
 
 export function contactsCsv(rows: Awaited<ReturnType<typeof listContactsForOps>>): string {
-  const header = ["作品ID", "アプリ名", "表示名", "お名前", "連絡先", "RUNTEQ期", "同意時刻"];
+  const header = ["作品ID", "アプリ名", "作成者名またはチーム名", "開発スタイル", "お名前", "連絡先", "RUNTEQ期", "同意時刻"];
   const lines = rows.map((row) =>
-    [row.entryId, row.name, row.displayName, row.realName, row.contact, row.cohort, new Date(row.consentedAt).toISOString()]
+    [row.entryId, row.name, row.displayName, row.devStyle === "team" ? "チーム" : "個人", row.realName, row.contact, row.cohort, new Date(row.consentedAt).toISOString()]
       .map(csvCell)
       .join(","),
   );

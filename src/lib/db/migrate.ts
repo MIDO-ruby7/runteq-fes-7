@@ -23,6 +23,7 @@ const ENTRY_COLUMNS = [
   "category TEXT NOT NULL DEFAULT ''",
   "team_member_names TEXT NOT NULL DEFAULT ''",
   "team_github_logins TEXT NOT NULL DEFAULT ''",
+  "dev_style TEXT NOT NULL DEFAULT 'solo'",
 ];
 
 async function addColumn(client: SqlClient, table: string, definition: string) {

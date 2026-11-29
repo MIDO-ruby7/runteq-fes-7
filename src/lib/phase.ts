@@ -104,19 +104,25 @@ function monthDayLong(date: Date): string {
 export type ScheduleRow = { title: string; range: string };
 
 /** Dates shown on the top page and the app list. Derived from the calendar, not copied by hand. */
+function weekdayMark(date: Date): string {
+  const label = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "short" })
+    .format(date)
+    .replace("曜日", "");
+  return `（${label}）`;
+}
+
 export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalendar): ScheduleRow[] {
   const event = tokyoParts(calendar.event.start);
-  const eventEnd = tokyoParts(calendar.event.endExclusive);
   return [
     { title: "応募", range: `${monthDay(calendar.applications.start)}–${monthDay(inclusiveEnd(calendar.applications))}` },
     { title: "投票", range: `${monthDay(calendar.voting.start)}–${monthDay(inclusiveEnd(calendar.voting))}` },
-    { title: "当日", range: `${event.year}/${event.month}/${event.day} ${clock(tokyoParts(calendar.event.start))}–${clock(eventEnd)}` },
+    { title: "当日", range: `${event.year}/${event.month}/${event.day}${weekdayMark(calendar.event.start)}` },
   ];
 }
 
 /**
  * The only date line for pictures, video, and the hero caption.
- * No start or end time, and no venue. Hours stay in `scheduleFromCalendar`.
+ * No start or end time, and no venue.
  */
 export function eventHoldLine(calendar: FestivalCalendar = festivalCalendar): string {
   const parts = tokyoParts(calendar.event.start);

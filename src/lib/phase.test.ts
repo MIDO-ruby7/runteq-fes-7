@@ -57,7 +57,7 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(scheduleFromCalendar().map((row) => `${row.title} ${row.range}`)).toEqual([
       "応募 12/1–12/26",
       "投票 12/27–1/6",
-      "当日 2027/1/9 15:00–16:00",
+      "当日 2027/1/9（土）",
     ]);
     expect(eventHoldLine()).toBe("2027年1月9日（土）開催");
     expect(eventHoldLine()).not.toMatch(/\d{1,2}:\d{2}/);

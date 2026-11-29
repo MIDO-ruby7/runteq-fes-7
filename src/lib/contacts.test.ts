@@ -22,6 +22,7 @@ function form(extra: Record<string, string> = {}): Record<string, string> {
     category: "ミニアプリ",
     repoNone: "1",
     displayName: "ゆい",
+    devStyle: "solo",
     appReading: "あさごはんとうばん",
     acknowledged: "1",
     publicConsent: "1",

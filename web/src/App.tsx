@@ -204,15 +204,19 @@ function Home() {
         <div className="band-inner">
           <p className="eyebrow">日程</p>
           <h2>紹介とスケジュール</h2>
-          <Explainer guide={guide} />
           <ScheduleList rows={guide.schedule} />
+          <Explainer guide={guide} />
         </div>
       </section>
     </>
   );
 }
 
-type EntryCard = { id: string; name: string; description: string; displayName: string; iconUrl: string; imageUrl: string | null; stamps: StampCount[] };
+type EntryCard = { id: string; name: string; description: string; displayName: string; devStyle?: string; iconUrl: string; imageUrl: string | null; stamps: StampCount[] };
+
+function DevBadge({ style }: { style?: string }) {
+  return <span className="dev-badge">{style === "team" ? "チーム" : "個人"}</span>;
+}
 
 function Apps() {
   const guide = useGuide();
@@ -226,8 +230,8 @@ function Apps() {
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
         <div>
           <p className="update-note">{guide.emptyNotice}</p>
-          <Explainer guide={guide} />
           <ScheduleList rows={guide.schedule} />
+          <Explainer guide={guide} />
           <p className="empty-state">まだ応募されたアプリはありません。</p>
         </div>
       ) : (
@@ -242,7 +246,7 @@ function Apps() {
                 <p className="mt-2 text-sm leading-7">{entry.description}</p>
                 <p className="entry-by">
               {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={40} height={40} /> : null}
-              <span>{entry.displayName || "名前は非公開"}</span>
+              <span>{entry.displayName || "名前は非公開"}<DevBadge style={entry.devStyle} /></span>
             </p>
                 {entry.stamps?.length ? (
                   <ul className="stamp-counts">
@@ -289,14 +293,14 @@ function Gallery({ shots }: { shots: Shot[] }) {
 function Detail() {
   const { id } = useParams();
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -319,6 +323,7 @@ function Detail() {
         {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={48} height={48} /> : null}
         <span>
           <strong>{entry.displayName || "名前は非公開"}</strong>
+          <DevBadge style={entry.devStyle} />
           {entry.nameReading ? <span className="reading"> {entry.nameReading}</span> : null}
         </span>
       </p>
@@ -499,6 +504,7 @@ type ApplyDraft = {
   highlights: string;
   appUrl: string;
   displayName: string;
+  devStyle: string;
   nameReading: string;
   appReading: string;
   iconSource: string;
@@ -514,6 +520,7 @@ const emptyDraft: ApplyDraft = {
   highlights: "",
   appUrl: "",
   displayName: "",
+  devStyle: "",
   nameReading: "",
   appReading: "",
   iconSource: "github",
@@ -550,6 +557,7 @@ function Apply() {
             contact: data.contact?.contact ?? "",
             cohort: data.contact?.cohort ?? "",
             iconSource: data.entry.iconSource === "upload" ? "upload" : "github",
+            devStyle: data.entry.devStyle === "team" ? "team" : data.entry.devStyle === "solo" ? "solo" : "",
           });
           setShots(data.shots);
         }
@@ -596,12 +604,6 @@ function Apply() {
         <input type="hidden" name="category" value="ミニアプリ" />
         <input type="hidden" name="iconSource" value={draft.iconSource} />
         <input type="hidden" name="iconPath" value={draft.iconPath} />
-        <label>表示名（ニックネームで大丈夫です）
-          <input name="displayName" required maxLength={40} value={draft.displayName} onChange={(event) => set("displayName", event.target.value)} />
-        </label>
-        <label>表示名の読みがな（任意。紹介動画の読み上げに使います）
-          <input name="nameReading" maxLength={60} value={draft.nameReading} onChange={(event) => set("nameReading", event.target.value)} placeholder="ゆい" />
-        </label>
         <fieldset>
           <legend>アイコン</legend>
           <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => setDraft((current) => ({ ...current, iconSource: "github", iconPath: "" }))} /> GitHubのアイコンを使う</label>
@@ -625,6 +627,17 @@ function Apply() {
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
         </label>
         <ShotGrid shots={shots} setShots={setShots} />
+        <fieldset>
+          <legend>開発スタイル</legend>
+          <label className="choice"><input type="radio" name="devStyle" value="solo" required checked={draft.devStyle === "solo"} onChange={() => set("devStyle", "solo")} /> 個人開発</label>
+          <label className="choice"><input type="radio" name="devStyle" value="team" required checked={draft.devStyle === "team"} onChange={() => set("devStyle", "team")} /> チーム開発</label>
+        </fieldset>
+        <label>作成者名またはチーム名
+          <input name="displayName" required maxLength={40} value={draft.displayName} onChange={(event) => set("displayName", event.target.value)} />
+        </label>
+        <label>作成者名またはチーム名の読みがな（任意。紹介動画の読み上げに使います）
+          <input name="nameReading" maxLength={60} value={draft.nameReading} onChange={(event) => set("nameReading", event.target.value)} placeholder="ゆい" />
+        </label>
         <fieldset className="ops-only">
           <legend>運営だけが見る項目</legend>
           <label>お名前（任意）
@@ -639,7 +652,7 @@ function Apply() {
         </fieldset>
         <fieldset id="consent" className="consent">
           <legend>公開と連絡先</legend>
-          <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 表示名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
+          <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 作成者名またはチーム名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
           <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
         </fieldset>
         {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
@@ -753,7 +766,7 @@ function Login() {
       <aside className="mt-6 border-2 border-[#2a2118] bg-[#fff6e8] p-4 text-base leading-8">
         <p>RUNTEQのGitHub組織に所属を公開しているメンバー、または運営が承認した人だけログインできます。</p>
         <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
-        <p className="mt-3">応募フォームでは、表示名・アイコン・連絡先を自分で入力します。表示名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
+        <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
         <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
       </aside>
       {denied === "not-member" ? <AccessGate /> : denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
@@ -816,7 +829,7 @@ function Privacy() {
       <p className="mt-4">ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
-      <p className="mt-3">公開されるもの: 表示名、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
+      <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
       <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、2027年1月31日を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">画面のアイコンとユーザー名は、その場でGitHubから取り、データベースには書きません。OAuthのトークンも保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
@@ -858,7 +871,7 @@ function ScriptView({ script }: { script: string }) {
 }
 
 function OpsContacts() {
-  const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; realName: string; contact: string; cohort: string }[]>([]);
+  const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; devStyle: string; realName: string; contact: string; cohort: string }[]>([]);
   const [note, setNote] = useState("");
   useEffect(() => {
     api<{ contacts: typeof rows }>("/api/ops/contacts").then((data) => setRows(data.contacts)).catch(() => setRows([]));
@@ -887,13 +900,14 @@ function OpsContacts() {
       <div className="mt-4 overflow-x-auto">
         <table className="contact-table">
           <thead>
-            <tr><th>アプリ</th><th>表示名</th><th>お名前</th><th>連絡先</th><th>期</th></tr>
+            <tr><th>アプリ</th><th>作成者名またはチーム名</th><th>開発スタイル</th><th>お名前</th><th>連絡先</th><th>期</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.entryId}>
                 <td>{row.name}</td>
                 <td>{row.displayName}</td>
+                <td>{row.devStyle === "team" ? "チーム" : "個人"}</td>
                 <td>{row.realName}</td>
                 <td>{row.contact}</td>
                 <td>{row.cohort}</td>

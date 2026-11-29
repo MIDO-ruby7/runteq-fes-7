@@ -44,6 +44,7 @@ export const entries = pgTable("entries", {
   iconSource: text("icon_source").notNull().default("github"),
   nameReading: text("name_reading").notNull().default(""),
   appReading: text("app_reading").notNull().default(""),
+  devStyle: text("dev_style").notNull().default("solo"),
   createdAt: ts("created_at").notNull(),
   updatedAt: ts("updated_at").notNull(),
 });

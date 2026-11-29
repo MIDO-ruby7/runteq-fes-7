@@ -50,6 +50,7 @@ type EntryRow = {
   iconSource: string;
   nameReading: string;
   appReading: string;
+  devStyle: string;
   createdAt: number;
   ownerGithubId: string;
 };
@@ -91,6 +92,7 @@ function toPublic(row: EntryRow): PublicEntry {
     ownerLogin: "",
     createdAt: row.createdAt,
     displayName: row.displayName,
+    devStyle: row.devStyle === "team" ? "team" : "solo",
     iconUrl: iconUrl(row),
     nameReading: row.nameReading,
     appReading: row.appReading,
@@ -157,6 +159,7 @@ const entryColumns = {
   iconSource: entries.iconSource,
   nameReading: entries.nameReading,
   appReading: entries.appReading,
+  devStyle: entries.devStyle,
   clipPath: entries.clipPath,
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
@@ -390,6 +393,7 @@ export async function saveEntry(
     teamGithubLogins: parsed.value.teamGithubLogins.join(","),
     category: parsed.value.category,
     displayName: parsed.value.displayName,
+    devStyle: parsed.value.devStyle,
     nameReading: parsed.value.nameReading,
     appReading: parsed.value.appReading,
     iconPath: parsed.value.iconPath,

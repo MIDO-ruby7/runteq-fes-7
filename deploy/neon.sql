@@ -140,6 +140,17 @@ ALTER TABLE entries ADD COLUMN IF NOT EXISTS icon_path TEXT NOT NULL DEFAULT '';
 ALTER TABLE entries ADD COLUMN IF NOT EXISTS icon_source TEXT NOT NULL DEFAULT 'github';
 ALTER TABLE entries ADD COLUMN IF NOT EXISTS name_reading TEXT NOT NULL DEFAULT '';
 ALTER TABLE entries ADD COLUMN IF NOT EXISTS app_reading TEXT NOT NULL DEFAULT '';
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS dev_style TEXT NOT NULL DEFAULT 'solo';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'entries_dev_style_check'
+  ) THEN
+    ALTER TABLE entries
+      ADD CONSTRAINT entries_dev_style_check CHECK (dev_style IN ('solo', 'team'));
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS entry_contacts (
   entry_id TEXT PRIMARY KEY REFERENCES entries(id) ON DELETE CASCADE,
