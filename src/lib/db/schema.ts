@@ -53,6 +53,7 @@ export const entryContacts = pgTable("entry_contacts", {
   realName: text("real_name").notNull().default(""),
   email: text("email").notNull().default(""),
   mattermostId: text("mattermost_id").notNull().default(""),
+  contact: text("contact").notNull().default(""),
   cohort: text("cohort").notNull().default(""),
   consentedAt: ts("consented_at").notNull(),
 });

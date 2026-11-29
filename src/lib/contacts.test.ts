@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { squareWebp } from "#image-fit";
 import { deleteContacts, parseContactFields, saveContact } from "./contacts";
+import { parseEntryForm } from "./validators";
 import { openDatabase } from "./db/client";
 import { migrate } from "./db/migrate";
 import { getEntryDetail, listPublicEntries, saveEntry } from "./db/queries";
@@ -21,21 +22,23 @@ function form(extra: Record<string, string> = {}): Record<string, string> {
     category: "ミニアプリ",
     repoNone: "1",
     displayName: "ゆい",
+    appReading: "あさごはんとうばん",
     acknowledged: "1",
     publicConsent: "1",
     contactConsent: "1",
-    email: "yui@example.com",
+    contact: "yui@example.com",
     ...extra,
   };
 }
 
 describe("applicant contacts", () => {
-  it("requires a checkbox pair and at least one way to reach the person", () => {
-    expect(parseContactFields({ publicConsent: "", contactConsent: "1", email: "a@b.co" }).ok).toBe(false);
+  it("requires consent, a contact line, and an app-name reading", () => {
+    expect(parseContactFields({ publicConsent: "", contactConsent: "1", contact: "yui" }).ok).toBe(false);
     expect(parseContactFields({ publicConsent: "1", contactConsent: "1" }).ok).toBe(false);
-    expect(parseContactFields({ publicConsent: "1", contactConsent: "1", email: "not-an-email" }).ok).toBe(false);
-    const ok = parseContactFields({ publicConsent: "1", contactConsent: "1", mattermostId: "@yui" });
-    expect(ok.ok && ok.value.mattermostId).toBe("yui");
+    const ok = parseContactFields({ publicConsent: "1", contactConsent: "1", contact: "  yui@example.com  " });
+    expect(ok.ok && ok.value.contact).toBe("yui@example.com");
+    const missing = parseEntryForm(form({ appReading: "" }));
+    expect(missing.ok).toBe(false);
   });
 
   it("keeps real name, email, Mattermost, and cohort out of the public entry payloads", async () => {
@@ -47,8 +50,7 @@ describe("applicant contacts", () => {
       now: during,
       raw: form({
         realName: "本名シークレット",
-        email: "leak-me@example.com",
-        mattermostId: "mm-secret",
+        contact: "leak-me@example.com / mm-secret",
         cohort: "期シークレット",
       }),
     });
@@ -64,16 +66,21 @@ describe("applicant contacts", () => {
     expect(body).not.toContain("本名シークレット");
     expect(body).not.toContain("leak-me@example.com");
     expect(body).not.toContain("mm-secret");
+    expect(body).not.toContain("leak-me@example.com / mm-secret");
     expect(body).not.toContain("期シークレット");
     expect(listed[0]).not.toHaveProperty("email");
+    expect(listed[0]).not.toHaveProperty("contact");
     expect(listed[0]).not.toHaveProperty("realName");
     expect(listed[0]).not.toHaveProperty("mattermostId");
     expect(listed[0]).not.toHaveProperty("cohort");
     expect(detail).not.toHaveProperty("email");
+    expect(detail).not.toHaveProperty("contact");
     expect(detail?.cohort).toBe("");
     expect(listed[0]?.displayName).toBe("ゆい");
     const stored = await opened.db.select().from(entryContacts).where(eq(entryContacts.entryId, saved.id));
-    expect(stored[0]?.email).toBe("leak-me@example.com");
+    expect(stored[0]?.contact).toBe("leak-me@example.com / mm-secret");
+    expect(stored[0]?.email).toBe("");
+    expect(stored[0]?.mattermostId).toBe("");
     expect(stored[0]?.cohort).toBe("期シークレット");
     const row = (await opened.db.select().from(entries))[0];
     expect(row?.cohort).toBe("");
@@ -95,12 +102,12 @@ describe("applicant contacts", () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    await saveContact(opened.db, "app", { realName: "名前", email: "a@b.co", mattermostId: "", cohort: "1" }, 1);
+    await saveContact(opened.db, "app", { realName: "名前", contact: "a@b.co", cohort: "1" }, 1);
     expect(await deleteContacts(opened.db, { now: new Date("2027-01-31T23:00:00+09:00") })).toBe(0);
     expect(await opened.db.select().from(entryContacts)).toHaveLength(1);
     expect(await deleteContacts(opened.db, { now: new Date("2027-02-01T00:00:00+09:00") })).toBe(1);
     expect(await opened.db.select().from(entryContacts)).toHaveLength(0);
-    await saveContact(opened.db, "app", { realName: "名前", email: "a@b.co", mattermostId: "", cohort: "" }, 2);
+    await saveContact(opened.db, "app", { realName: "名前", contact: "a@b.co", cohort: "" }, 2);
     expect(await deleteContacts(opened.db, { force: true, now: new Date("2026-12-01T00:00:00+09:00") })).toBe(1);
   });
 

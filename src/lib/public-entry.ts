@@ -6,6 +6,7 @@ const PRIVATE_KEYS = [
   "realName",
   "email",
   "mattermostId",
+  "contact",
   "consentedAt",
   "showTimes",
   "publicTimes",

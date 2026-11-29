@@ -37,8 +37,7 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
     await tx.insert(entryContacts).values({
       entryId: "entry_asagohan",
       realName: "田中ゆい",
-      email: "yui@example.com",
-      mattermostId: "yui",
+      contact: "yui@example.com",
       cohort: "52",
       consentedAt: Date.parse("2026-12-03T09:30:00+09:00"),
     });

@@ -5,18 +5,13 @@ import { entries, entryContacts } from "./db/schema";
 
 export type ContactInput = {
   realName: string;
-  email: string;
-  mattermostId: string;
+  contact: string;
   cohort: string;
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MATTERMOST = /^[a-z0-9][a-z0-9._-]{1,39}$/i;
-
 export function parseContactFields(raw: {
   realName?: string;
-  email?: string;
-  mattermostId?: string;
+  contact?: string;
   cohort?: string;
   publicConsent?: string;
   contactConsent?: string;
@@ -29,15 +24,13 @@ export function parseContactFields(raw: {
     return { ok: false, error: "連絡先の使い方についての確認にチェックを入れてください。" };
   }
   const realName = (raw.realName ?? "").trim();
-  const email = (raw.email ?? "").trim();
-  const mattermostId = (raw.mattermostId ?? "").trim().replace(/^@/, "");
+  const contact = (raw.contact ?? "").trim();
   const cohort = (raw.cohort ?? "").trim();
   if (realName.length > 40) return { ok: false, error: "お名前は40字までです。" };
-  if (email && (email.length > 200 || !EMAIL.test(email))) return { ok: false, error: "メールアドレスの形を確認してください。" };
-  if (mattermostId && !MATTERMOST.test(mattermostId)) return { ok: false, error: "Mattermost IDは英数字と . _ - で書いてください。" };
-  if (!email && !mattermostId) return { ok: false, error: "メールアドレスか Mattermost IDのどちらかを書いてください。" };
+  if (!contact) return { ok: false, error: "連絡先を書いてください。" };
+  if (contact.length > 200) return { ok: false, error: "連絡先は200字までです。" };
   if (cohort.length > 20) return { ok: false, error: "RUNTEQ期は20字までです。" };
-  return { ok: true, value: { realName, email, mattermostId, cohort } };
+  return { ok: true, value: { realName, contact, cohort } };
 }
 
 export async function saveContact(database: FestivalDb, entryId: string, value: ContactInput, consentedAt: number) {
@@ -46,8 +39,7 @@ export async function saveContact(database: FestivalDb, entryId: string, value: 
     .values({
       entryId,
       realName: value.realName,
-      email: value.email,
-      mattermostId: value.mattermostId,
+      contact: value.contact,
       cohort: value.cohort,
       consentedAt,
     })
@@ -55,8 +47,7 @@ export async function saveContact(database: FestivalDb, entryId: string, value: 
       target: entryContacts.entryId,
       set: {
         realName: value.realName,
-        email: value.email,
-        mattermostId: value.mattermostId,
+        contact: value.contact,
         cohort: value.cohort,
         consentedAt,
       },
@@ -90,8 +81,7 @@ export async function listContactsForOps(database: FestivalDb) {
     .select({
       entryId: entryContacts.entryId,
       realName: entryContacts.realName,
-      email: entryContacts.email,
-      mattermostId: entryContacts.mattermostId,
+      contact: entryContacts.contact,
       cohort: entryContacts.cohort,
       consentedAt: entryContacts.consentedAt,
       name: entries.name,
@@ -103,9 +93,9 @@ export async function listContactsForOps(database: FestivalDb) {
 }
 
 export function contactsCsv(rows: Awaited<ReturnType<typeof listContactsForOps>>): string {
-  const header = ["作品ID", "アプリ名", "表示名", "お名前", "メール", "Mattermost ID", "RUNTEQ期", "同意時刻"];
+  const header = ["作品ID", "アプリ名", "表示名", "お名前", "連絡先", "RUNTEQ期", "同意時刻"];
   const lines = rows.map((row) =>
-    [row.entryId, row.name, row.displayName, row.realName, row.email, row.mattermostId, row.cohort, new Date(row.consentedAt).toISOString()]
+    [row.entryId, row.name, row.displayName, row.realName, row.contact, row.cohort, new Date(row.consentedAt).toISOString()]
       .map(csvCell)
       .join(","),
   );

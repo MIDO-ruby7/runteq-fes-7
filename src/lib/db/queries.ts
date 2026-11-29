@@ -4,7 +4,7 @@ import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } fr
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
 import { getAdminIds, getAdminLogins } from "../config";
-import { devGithubId, loginFor, rememberLogin } from "../github-identity";
+import { avatarFor, devGithubId, loginFor, rememberLogin } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import type { FestivalDb } from "./client";
 import { saveContact } from "../contacts";
@@ -59,7 +59,7 @@ function iconUrl(row: EntryRow): string {
     if (row.iconPath.startsWith("/") || row.iconPath.startsWith("https://")) return row.iconPath;
     return `/api/media/${row.iconPath}`;
   }
-  return /^\d+$/.test(row.ownerGithubId) ? `https://avatars.githubusercontent.com/u/${row.ownerGithubId}` : "";
+  return avatarFor(row.ownerGithubId) ?? "";
 }
 
 function publicTimes(row: EntryRow): string | null {

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
+import { avatarFor } from "../../src/lib/github-identity";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { api, type SessionUser, type Shot } from "./api";
@@ -152,7 +153,7 @@ function Home() {
       <section className="fv">
         <Confetti />
         <div className="fv-copy">
-          <h1 className="display"><Wordmark size="hero" /></h1>
+          <h1 className="display">第7回 RUNTEQ祭</h1>
           <p className="fv-yomi">ランテックサイ</p>
           <p className="fv-lead">
             <span>バトランが甲子園なら、RUNTEQ祭は文化祭。</span>
@@ -503,8 +504,7 @@ type ApplyDraft = {
   iconSource: string;
   iconPath: string;
   realName: string;
-  email: string;
-  mattermostId: string;
+  contact: string;
   cohort: string;
 };
 
@@ -519,8 +519,7 @@ const emptyDraft: ApplyDraft = {
   iconSource: "github",
   iconPath: "",
   realName: "",
-  email: "",
-  mattermostId: "",
+  contact: "",
   cohort: "",
 };
 
@@ -538,7 +537,7 @@ function Apply() {
   useEffect(() => {
     api<{
       entry: ApplyDraft | null;
-      contact: { realName: string; email: string; mattermostId: string; cohort: string } | null;
+      contact: { realName: string; contact: string; cohort: string } | null;
       shots: Shot[];
     }>("/api/me/entry")
       .then((data) => {
@@ -548,9 +547,9 @@ function Apply() {
             ...emptyDraft,
             ...data.entry,
             realName: data.contact?.realName ?? "",
-            email: data.contact?.email ?? "",
-            mattermostId: data.contact?.mattermostId ?? "",
+            contact: data.contact?.contact ?? "",
             cohort: data.contact?.cohort ?? "",
+            iconSource: data.entry.iconSource === "upload" ? "upload" : "github",
           });
           setShots(data.shots);
         }
@@ -582,7 +581,7 @@ function Apply() {
       setMessage(reason instanceof Error ? reason.message : "送れませんでした。");
     }
   }
-  const githubIcon = user ? `https://avatars.githubusercontent.com/u/${user.githubId}` : "";
+  const githubIcon = user ? (avatarFor(user.githubId) ?? "") : "";
   const iconPreview = draft.iconSource === "upload" && draft.iconPath
     ? (draft.iconPath.startsWith("/") ? draft.iconPath : `/api/media/${draft.iconPath}`)
     : githubIcon;
@@ -605,7 +604,7 @@ function Apply() {
         </label>
         <fieldset>
           <legend>アイコン</legend>
-          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => set("iconSource", "github")} /> GitHubのアイコンを使う</label>
+          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => setDraft((current) => ({ ...current, iconSource: "github", iconPath: "" }))} /> GitHubのアイコンを使う</label>
           <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource === "upload"} onChange={() => set("iconSource", "upload")} /> 画像をアップロードする</label>
           {draft.iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
           {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインすると GitHub のアイコンを選べます。</p>}
@@ -613,8 +612,8 @@ function Apply() {
         <label>アプリ名
           <input name="name" required maxLength={32} value={draft.name} onChange={(event) => set("name", event.target.value)} />
         </label>
-        <label>アプリ名の読みがな（任意）
-          <input name="appReading" maxLength={60} value={draft.appReading} onChange={(event) => set("appReading", event.target.value)} placeholder="あさごはんとうばん" />
+        <label>アプリ名の読みがな
+          <input name="appReading" required maxLength={60} value={draft.appReading} onChange={(event) => set("appReading", event.target.value)} placeholder="あさごはんとうばん" />
         </label>
         <label>一行のキャッチコピー
           <input name="description" required maxLength={80} value={draft.description} onChange={(event) => set("description", event.target.value)} />
@@ -631,13 +630,9 @@ function Apply() {
           <label>お名前（任意）
             <input name="realName" maxLength={40} value={draft.realName} onChange={(event) => set("realName", event.target.value)} />
           </label>
-          <label>メールアドレス
-            <input name="email" type="email" maxLength={200} value={draft.email} onChange={(event) => set("email", event.target.value)} />
+          <label>連絡先
+            <input name="contact" required maxLength={200} value={draft.contact} onChange={(event) => set("contact", event.target.value)} placeholder="メールアドレス、Mattermost IDなど" />
           </label>
-          <label>Mattermost ID
-            <input name="mattermostId" maxLength={40} value={draft.mattermostId} onChange={(event) => set("mattermostId", event.target.value)} placeholder="@なしでも大丈夫です" />
-          </label>
-          <p className="text-sm">メールアドレスか Mattermost IDのどちらかは必要です。</p>
           <label>RUNTEQ期（任意）
             <input name="cohort" maxLength={20} value={draft.cohort} onChange={(event) => set("cohort", event.target.value)} placeholder="52" />
           </label>
@@ -822,7 +817,7 @@ function ScriptView({ script }: { script: string }) {
 }
 
 function OpsContacts() {
-  const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; realName: string; email: string; mattermostId: string; cohort: string }[]>([]);
+  const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; realName: string; contact: string; cohort: string }[]>([]);
   const [note, setNote] = useState("");
   useEffect(() => {
     api<{ contacts: typeof rows }>("/api/ops/contacts").then((data) => setRows(data.contacts)).catch(() => setRows([]));
@@ -830,7 +825,7 @@ function OpsContacts() {
   return (
     <section className="mt-6">
       <h2 className="text-2xl">応募者の連絡先</h2>
-      <p className="mt-2 text-sm leading-7">お名前、メール、Mattermost ID、RUNTEQ期はここだけです。2027年1月31日を過ぎると、毎日の処理で消えます。</p>
+      <p className="mt-2 text-sm leading-7">お名前、連絡先、RUNTEQ期はここだけです。2027年1月31日を過ぎると、毎日の処理で消えます。</p>
       <p className="mt-3 flex flex-wrap gap-3">
         <a className="underline" href="/api/ops/contacts.csv">CSVを書き出す</a>
         <button
@@ -851,7 +846,7 @@ function OpsContacts() {
       <div className="mt-4 overflow-x-auto">
         <table className="contact-table">
           <thead>
-            <tr><th>アプリ</th><th>表示名</th><th>お名前</th><th>メール</th><th>Mattermost</th><th>期</th></tr>
+            <tr><th>アプリ</th><th>表示名</th><th>お名前</th><th>連絡先</th><th>期</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (
@@ -859,8 +854,7 @@ function OpsContacts() {
                 <td>{row.name}</td>
                 <td>{row.displayName}</td>
                 <td>{row.realName}</td>
-                <td>{row.email}</td>
-                <td>{row.mattermostId}</td>
+                <td>{row.contact}</td>
                 <td>{row.cohort}</td>
               </tr>
             ))}
