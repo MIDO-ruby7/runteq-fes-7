@@ -6,7 +6,7 @@ import { isGithubLogin } from "../urls";
 import { getAdminIds, getAdminLogins } from "../config";
 import { avatarFor, devGithubId, loginFor, rememberLogin } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
-import type { FestivalDb } from "./client";
+import { withTransaction, type FestivalDb } from "./client";
 import { saveContact } from "../contacts";
 import { entries, users, votes } from "./schema";
 
@@ -453,7 +453,7 @@ export async function castVote(
   input: { now: Date; voterId: string; entryId: string; maxVotes: number },
 ): Promise<VoteDecision> {
   try {
-    return await database.transaction(async (tx) => {
+    return await withTransaction(database, async (tx) => {
       const { entry, voter, existing } = await loadVoteContext(tx as unknown as FestivalDb, input.voterId, input.entryId);
       if (!voter) return { ok: false, reason: "missing" };
       const decision = evaluateVote({

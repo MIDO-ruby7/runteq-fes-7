@@ -67,6 +67,33 @@ export async function openState(token: string | undefined): Promise<string | nul
   }
 }
 
+export type GateIdentity = { githubId: string; login: string };
+
+export async function sealGate(identity: GateIdentity): Promise<string> {
+  const body = b64urlJson({ githubId: identity.githubId, login: identity.login, exp: Date.now() + 1000 * 60 * 30 });
+  return `${body}.${await sign(body)}`;
+}
+
+export async function openGate(token: string | undefined): Promise<GateIdentity | null> {
+  if (!token) return null;
+  const [body, sig] = token.split(".");
+  if (!body || !sig || (await sign(body)) !== sig) return null;
+  try {
+    const padded = body.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((body.length + 3) % 4);
+    const json = JSON.parse(atob(padded)) as GateIdentity & { exp: number };
+    if (!/^\d+$/.test(json.githubId) || !json.login || json.exp < Date.now()) return null;
+    return { githubId: json.githubId, login: json.login };
+  } catch {
+    return null;
+  }
+}
+
+export function gateCookie(token: string, clear = false): string {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  if (clear) return `runteq_login_gate=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  return `runteq_login_gate=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=1800; SameSite=Lax${secure}`;
+}
+
 export function stateCookie(token: string, clear = false): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   if (clear) return `runteq_oauth_state=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure}`;

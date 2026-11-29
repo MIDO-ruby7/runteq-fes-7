@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Pool } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
-import { shouldSeedOnEmpty } from "../config";
+import { neon, Pool } from "@neondatabase/serverless";
+import { drizzle as drizzleHttp } from "drizzle-orm/neon-http";
+import { drizzle as drizzleWs } from "drizzle-orm/neon-serverless";
+import { isProduction, shouldSeedOnEmpty } from "../config";
 import { ensureDevTalk } from "../dev-talk";
 import { ensureDevGallery } from "../shot-store";
 import { ensureStampCatalog } from "../stamp-catalog";
@@ -27,9 +28,32 @@ function isPostgres(url: string): boolean {
   return url.startsWith("postgres://") || url.startsWith("postgresql://");
 }
 
-async function openNeon(url: string): Promise<{ client: SqlClient; db: FestivalDb }> {
+/** Production queries go over Neon HTTP so a new isolate skips the websocket handshake. */
+export function usesNeonHttpDriver(url = databaseUrl()): boolean {
+  return isProduction() && isPostgres(url);
+}
+
+function openNeonHttp(url: string): { client: SqlClient; db: FestivalDb } {
+  const sql = neon(url);
+  const db = drizzleHttp(sql, { schema }) as unknown as FestivalDb;
+  return {
+    db,
+    client: {
+      async exec(statement) {
+        await sql.query(statement);
+      },
+      async query(statement, args = []) {
+        const prepared = toPostgres(statement, args);
+        const rows = await sql.query(prepared.text, prepared.args);
+        return rows as Record<string, unknown>[];
+      },
+    },
+  };
+}
+
+function openNeonPool(url: string): { client: SqlClient; db: FestivalDb } {
   const pool = new Pool({ connectionString: url });
-  const db = drizzle(pool, { schema });
+  const db = drizzleWs(pool, { schema });
   return {
     db,
     client: {
@@ -43,6 +67,43 @@ async function openNeon(url: string): Promise<{ client: SqlClient; db: FestivalD
       },
     },
   };
+}
+
+async function openNeon(url: string): Promise<{ client: SqlClient; db: FestivalDb }> {
+  return usesNeonHttpDriver(url) ? openNeonHttp(url) : openNeonPool(url);
+}
+
+/**
+ * Votes still need a transaction. The HTTP driver cannot open one, so production
+ * borrows a websocket pool for that call only.
+ */
+export async function withTransaction<T>(database: FestivalDb, run: (tx: FestivalDb) => Promise<T>): Promise<T> {
+  if (!usesNeonHttpDriver()) {
+    return database.transaction(async (tx) => run(tx as FestivalDb));
+  }
+  const pool = new Pool({ connectionString: databaseUrl() });
+  try {
+    const db = drizzleWs(pool, { schema });
+    return await db.transaction(async (tx) => run(tx as FestivalDb));
+  } finally {
+    await pool.end();
+  }
+}
+
+/** Deploy applies neon.sql. A production isolate must not repeat that work. */
+export async function prepareDatabase(client: SqlClient, database: FestivalDb): Promise<void> {
+  if (isProduction()) {
+    await ensureStampCatalog(database);
+    return;
+  }
+  await migrate(client);
+  await ensureStampCatalog(database);
+  if (shouldSeedOnEmpty()) {
+    const { seedIfEmpty } = await import("./seed");
+    await seedIfEmpty(database);
+    await ensureDevGallery(database);
+    await ensureDevTalk(database);
+  }
 }
 
 export async function openDatabase(url = databaseUrl()): Promise<{ client: SqlClient; db: FestivalDb }> {
@@ -68,14 +129,7 @@ export function getDbBundle(): Bundle {
       const opened = await openDatabase();
       client = opened.client;
       db = opened.db;
-      await migrate(opened.client);
-      await ensureStampCatalog(opened.db);
-      if (shouldSeedOnEmpty()) {
-        const { seedIfEmpty } = await import("./seed");
-        await seedIfEmpty(opened.db);
-        await ensureDevGallery(opened.db);
-        await ensureDevTalk(opened.db);
-      }
+      await prepareDatabase(opened.client, opened.db);
     })();
     globalForDb.festivalDb = {
       ready,

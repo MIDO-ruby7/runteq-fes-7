@@ -2,11 +2,19 @@ type WordmarkProps = {
   size?: "header" | "hero";
 };
 
-/** Festival lockup. Inline so it stays sharp and uses the loaded display face. */
+/** Festival lockup. The header is the chosen badge wordmark. The hero size stays the older mark. */
 export function Wordmark({ size = "header" }: WordmarkProps) {
+  if (size === "header") {
+    return (
+      <span className="brand-lockup">
+        <span className="brand-badge">第7回</span>
+        <span className="brand-name">RUNTEQ祭</span>
+      </span>
+    );
+  }
   return (
     <svg
-      className={size === "hero" ? "wordmark wordmark-hero" : "wordmark"}
+      className="wordmark wordmark-hero"
       viewBox="0 0 640 108"
       role="img"
       aria-label="第7回 RUNTEQ祭"

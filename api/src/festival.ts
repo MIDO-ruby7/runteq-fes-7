@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
 import { isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction } from "../../src/lib/config";
-import { displayFor, githubIdForLogin } from "../../src/lib/github-identity";
+import { displayFor, githubIdForLogin, loginFor } from "../../src/lib/github-identity";
+import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listPublicEntries, saveEntry, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
@@ -27,7 +28,7 @@ import { currentVideoQueue } from "../../src/lib/runtime";
 import { kickVideoQueue } from "../../src/lib/video/queue";
 import { appUrl } from "../../src/lib/config";
 import { eq } from "drizzle-orm";
-import { openSession, openState, readCookie, sealSession, sealState, sessionCookie, stateCookie } from "./session";
+import { gateCookie, openGate, openSession, openState, readCookie, sealGate, sealSession, sealState, sessionCookie, stateCookie } from "./session";
 
 async function clock(preview: string | null) {
   const database = await db();
@@ -351,6 +352,7 @@ export function createApp() {
       const { profile, accessToken } = await exchangeGithubCode(code);
       const database = await db();
       const configured = githubAccessFromEnv();
+      const approved = (await approvalStatus(database, profile.githubId)) === "approved";
       const decision = await decideGithubAccess({
         githubId: profile.githubId,
         login: profile.login,
@@ -358,9 +360,15 @@ export function createApp() {
         org: configured.org,
         team: configured.team,
         allowlist: [...configured.allowlist, ...(await listAllowlist(database))],
+        approved,
         failClosed: configured.failClosed || isProduction(),
       });
-      if (!decision.ok) return c.redirect(`/login?denied=${decision.reason}`);
+      if (!decision.ok) {
+        if (decision.reason === "not-member") {
+          c.header("Set-Cookie", gateCookie(await sealGate({ githubId: profile.githubId, login: profile.login })), { append: true });
+        }
+        return c.redirect(`/login?denied=${decision.reason}`);
+      }
       const user = await upsertGithubUser(database, { githubId: profile.githubId, login: profile.login });
       const token = await sealSession({ userId: user.id, githubId: user.githubId });
       c.header("Set-Cookie", sessionCookie(token));
@@ -368,6 +376,20 @@ export function createApp() {
     } catch {
       return c.json({ error: "github" }, 400);
     }
+  });
+
+  app.get("/api/auth/gate", async (c) => {
+    const gate = await openGate(readCookie(c.req.header("cookie"), "runteq_login_gate"));
+    if (!gate) return c.json({ error: "ログインを確認してください。" }, 401);
+    const status = await approvalStatus(await db(), gate.githubId);
+    return c.json({ login: gate.login, githubId: gate.githubId, status: status ?? "none" });
+  });
+
+  app.post("/api/auth/gate", async (c) => {
+    const gate = await openGate(readCookie(c.req.header("cookie"), "runteq_login_gate"));
+    if (!gate) return c.json({ error: "ログインを確認してください。" }, 401);
+    const status = await requestApproval(await db(), gate.githubId);
+    return c.json({ status: status ?? "none" });
   });
 
   app.post("/api/auth/logout", (c) => {
@@ -390,6 +412,29 @@ export function createApp() {
     if (!entry) return c.json({ entry: null, shots: [], contact: null });
     const database = await db();
     return c.json({ entry, contact: await loadContact(database, entry.id), shots: await listShots(database, entry.id) });
+  });
+
+  app.get("/api/ops/approvals", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const rows = await listApprovalRows(await db());
+    const visible = rows.filter((row) => row.status === "pending" || row.status === "approved");
+    const shaped = await Promise.all(visible.map(async (row) => approvalView(row, await loginFor(row.githubId))));
+    return c.json({
+      pending: shaped.filter((row) => row.status === "pending"),
+      approved: shaped.filter((row) => row.status === "approved"),
+    });
+  });
+
+  app.post("/api/ops/approvals/:githubId", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { event?: string };
+    const event = body.event === "approve" || body.event === "reject" || body.event === "revoke" ? body.event : null;
+    if (!event) return c.json({ error: "操作を確認してください。" }, 400);
+    const ok = await decideApproval(await db(), c.req.param("githubId"), event);
+    if (!ok) return c.json({ error: "申請が見つかりません。" }, 404);
+    return c.json({ ok: true });
   });
 
   app.post("/api/ops/allowlist", async (c) => {

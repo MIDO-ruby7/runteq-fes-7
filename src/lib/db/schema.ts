@@ -130,6 +130,13 @@ export const loginAllowlist = pgTable("login_allowlist", {
   createdAt: ts("created_at").notNull(),
 });
 
+export const loginApprovals = pgTable("login_approvals", {
+  githubId: text("github_id").primaryKey(),
+  status: text("status").notNull(),
+  requestedAt: ts("requested_at").notNull(),
+  decidedAt: ts("decided_at"),
+});
+
 export const stamps = pgTable("stamps", {
   id: text("id").primaryKey(),
   label: text("label").notNull(),

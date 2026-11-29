@@ -751,12 +751,12 @@ function Login() {
         </a>
       </div>
       <aside className="mt-6 border-2 border-[#2a2118] bg-[#fff6e8] p-4 text-base leading-8">
-        <p>ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
+        <p>RUNTEQのGitHub組織に所属を公開しているメンバー、または運営が承認した人だけログインできます。</p>
         <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
         <p className="mt-3">応募フォームでは、表示名・アイコン・連絡先を自分で入力します。表示名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
         <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
       </aside>
-      {denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
+      {denied === "not-member" ? <AccessGate /> : denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
       {import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "1" ? (
         <div className="mt-8 grid gap-2">
           {people.map(([login, name]) => (
@@ -765,6 +765,47 @@ function Login() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function AccessGate() {
+  const [gate, setGate] = useState<{ login: string; status: "none" | "pending" | "approved" | "rejected" } | null>(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    api<{ login: string; status: "none" | "pending" | "approved" | "rejected" }>("/api/auth/gate")
+      .then((data) => {
+        setGate(data);
+        if (data.status === "pending") setNote("申請を受け付けました。運営の確認を待っています。");
+        if (data.status === "rejected") setNote("運営がログインを見送りました。所属を公開すると、申請なしで入れます。");
+      })
+      .catch(() => setGate(null));
+  }, []);
+  const login = gate?.login ?? "";
+  const peopleUrl = `https://github.com/orgs/runteq/people?query=${encodeURIComponent(login)}`;
+  async function request() {
+    const data = await api<{ status: string }>("/api/auth/gate", { method: "POST", body: "{}" });
+    if (data.status === "pending") setNote("申請を受け付けました。運営の確認を待っています。");
+    if (data.status === "rejected") setNote("運営がログインを見送りました。所属を公開すると、申請なしで入れます。");
+    if (data.status === "approved") setNote("承認されています。もう一度ログインしてください。");
+    setGate((current) => current ? { ...current, status: data.status as "none" | "pending" | "approved" | "rejected" } : current);
+  }
+  return (
+    <section className="access-gate">
+      <h2>まだログインできません</h2>
+      <p>ログインできるのは、RUNTEQのメンバーだけです。所属は公開されているか、運営が承認している必要があります。非公開の所属は、このサイトからは確認できません。</p>
+      <ol>
+        <li>GitHubの People を開く</li>
+        <li>自分を探す</li>
+        <li>公開設定を Public に変える</li>
+        <li>下の「もう一度ログインする」を押す</li>
+      </ol>
+      <div className="access-actions">
+        <a className={tones.green} href={peopleUrl} target="_blank" rel="noreferrer">所属の公開設定を開く</a>
+        <a className={tones.red} href="/api/auth/github">もう一度ログインする</a>
+        {gate && gate.status === "none" ? <button className={tones.red} type="button" onClick={() => request().catch(() => setNote("申請を送れませんでした。"))}>運営に申請する</button> : null}
+      </div>
+      {note ? <p className="access-note">{note}</p> : null}
+    </section>
   );
 }
 
@@ -914,6 +955,7 @@ function OpsVideos() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="paper-sign">運営</h1>
+      <OpsApprovals />
       <OpsContacts />
       <h2 className="mt-10 text-2xl">紹介動画</h2>
       <ExplainerForm />
@@ -927,6 +969,53 @@ function OpsVideos() {
         </article>
       ))}
     </div>
+  );
+}
+
+function OpsApprovals() {
+  const [pending, setPending] = useState<{ githubId: string; login: string | null; avatarUrl: string | null; profileUrl: string | null }[]>([]);
+  const [approved, setApproved] = useState<typeof pending>([]);
+  function load() {
+    api<{ pending: typeof pending; approved: typeof pending }>("/api/ops/approvals")
+      .then((data) => {
+        setPending(data.pending);
+        setApproved(data.approved);
+      })
+      .catch(() => {
+        setPending([]);
+        setApproved([]);
+      });
+  }
+  useEffect(load, []);
+  function act(githubId: string, event: "approve" | "reject" | "revoke") {
+    api(`/api/ops/approvals/${githubId}`, { method: "POST", body: JSON.stringify({ event }) }).then(load);
+  }
+  function row(person: (typeof pending)[number], actions: ReactNode) {
+    return (
+      <li key={person.githubId} className="approval-row">
+        {person.avatarUrl ? <img className="entry-icon" src={person.avatarUrl} alt="" width={40} height={40} /> : null}
+        <span>{person.login ?? person.githubId}</span>
+        {person.profileUrl ? <a className="underline" href={person.profileUrl} target="_blank" rel="noreferrer">プロフィール</a> : null}
+        {actions}
+      </li>
+    );
+  }
+  return (
+    <section className="mt-8">
+      <h2 className="text-2xl">ログイン申請</h2>
+      <p className="mt-2 text-sm leading-7">保存するのは GitHub ID だけです。ユーザー名は表示のたびに GitHub から取ります。</p>
+      {pending.length === 0 ? <p className="mt-3 text-sm">保留中の申請はありません。</p> : null}
+      <ul>
+        {pending.map((person) => row(person, <>
+          <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "approve")}>承認</button>
+          <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "reject")}>見送り</button>
+        </>))}
+      </ul>
+      {approved.length > 0 ? <h3 className="mt-6 text-lg">承認済み</h3> : null}
+      <ul>
+        {approved.map((person) => row(person, <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "revoke")}>承認を取り消す</button>))}
+      </ul>
+    </section>
   );
 }
 

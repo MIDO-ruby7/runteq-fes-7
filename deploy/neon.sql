@@ -171,3 +171,35 @@ BEGIN
     );
   END IF;
 END $$;
+
+INSERT INTO stamps (id, label, path, mime, sort_order, hidden, created_at) VALUES
+('sai', '祭', '/stamps/sai.png', 'image/png', 0, 0, 0),
+('thanks', '大感謝', '/stamps/thanks.svg', 'image/svg+xml', 1, 0, 0),
+('sugoi', 'すごい', '/stamps/sugoi.png', 'image/png', 2, 0, 0),
+('use', '使いたい', '/stamps/use.png', 'image/png', 3, 0, 0),
+('wakari', 'わかりみが深い', '/stamps/wakari.png', 'image/png', 4, 0, 0),
+('kusa', '草', '/stamps/kusa.png', 'image/png', 5, 0, 0),
+('tensai-arawaru', '天才現る', '/stamps/tensai-arawaru.png', 'image/png', 6, 0, 0),
+('be-open', 'Be Open', '/stamps/be-open.png', 'image/png', 7, 0, 0),
+('nice-active', 'Nice Active', '/stamps/nice-active.png', 'image/png', 8, 0, 0),
+('give-first', 'Give First', '/stamps/give-first.png', 'image/png', 9, 0, 0),
+('geek-out', 'Geek Out', '/stamps/geek-out.png', 'image/png', 10, 0, 0),
+('take-ownership', 'Take Ownership', '/stamps/take-ownership.png', 'image/png', 11, 0, 0),
+('lgtm', 'LGTM', '/stamps/lgtm.png', 'image/png', 12, 0, 0),
+('move-fast', 'Move Fast', '/stamps/move-fast.png', 'image/png', 13, 0, 0),
+('gorilla', 'ゴリラ', '/stamps/gorilla.gif', 'image/gif', 14, 0, 0),
+('sense-oni', 'センス鬼', '/stamps/sense-oni.png', 'image/png', 15, 0, 0),
+('odoroki-neko', 'びっくり猫', '/stamps/odoroki-neko.gif', 'image/gif', 16, 0, 0),
+('paisen', 'パイセン', '/stamps/paisen.png', 'image/png', 17, 0, 0),
+('kami', '神', '/stamps/kami.gif', 'image/gif', 18, 0, 0),
+('party-parrot', 'パーティーパロット', '/stamps/party-parrot.gif', 'image/gif', 19, 0, 0),
+('sake', '酒', '/stamps/sake.png', 'image/png', 20, 0, 0),
+('bijuyoi', 'ビジュ良', '/stamps/bijuyoi.gif', 'image/gif', 21, 0, 0)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS login_approvals (
+  github_id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  requested_at BIGINT NOT NULL,
+  decided_at BIGINT
+);

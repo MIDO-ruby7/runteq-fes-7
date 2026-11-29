@@ -172,6 +172,47 @@
 }
 .wordmark { display: block; height: 42px; width: auto; }
 .wordmark-hero { height: auto; width: min(100%, 36rem); }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  letter-spacing: 0;
+  font-weight: 400;
+  line-height: 1;
+}
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 26.5px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #b11b3d;
+  color: #fff;
+  font-family: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.access-gate { margin-top: 1.5rem; border: 2px solid #2a2118; background: #fff; padding: 1.1rem 1.2rem; line-height: 1.8; }
+.access-gate h2 { font-size: 1.25rem; font-weight: 700; }
+.access-gate ol { margin: 0.6rem 0 0; padding-left: 1.2rem; }
+.access-gate li { margin-top: 0.2rem; }
+.access-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.access-note { margin-top: 0.9rem; }
+.approval-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; border-top: 1px solid #eee; padding: 0.8rem 0; }
+.brand-name {
+  font-family: "Dela Gothic One", "Zen Kaku Gothic New", sans-serif;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #1c1c1c;
+  white-space: nowrap;
+}
 .explainer { margin-top: 1.6rem; }
 .explainer video,
 .explainer img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #eee; }

@@ -11,7 +11,7 @@ export function githubAuthorizeUrl(state: string): string {
   const params = new URLSearchParams({
     client_id: process.env.GITHUB_CLIENT_ID ?? "",
     redirect_uri: `${appUrl()}/api/auth/callback`,
-    scope: "read:user read:org",
+    scope: "read:user",
     state,
     allow_signup: "true",
   });

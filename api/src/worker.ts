@@ -3,6 +3,7 @@ import { bindWorkerEnv } from "../../src/lib/runtime";
 import { db } from "../../src/lib/db/client";
 import { markRenderWaiting } from "../../src/lib/video/queue";
 import { deleteContacts } from "../../src/lib/contacts";
+import { serveRangedVideo, videoKeyFromPath, type VideoBucket } from "../../src/lib/video/r2-range";
 
 const app = createApp();
 
@@ -14,10 +15,19 @@ function applyEnv(env: WorkerEnv) {
   bindWorkerEnv(env);
 }
 
+function isVideoBucket(value: unknown): value is VideoBucket {
+  return Boolean(value) && typeof value === "object" && typeof (value as VideoBucket).get === "function" && typeof (value as VideoBucket).head === "function";
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv) {
     applyEnv(env);
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/media/videos") && isVideoBucket(env.MEDIA)) {
+      const key = videoKeyFromPath(url.pathname);
+      if (!key) return new Response(null, { status: 404 });
+      return serveRangedVideo(request, env.MEDIA, key);
+    }
     if (url.pathname.startsWith("/api/")) return app.fetch(request);
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response("not found", { status: 404 });
