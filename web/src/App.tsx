@@ -390,11 +390,13 @@ function Login() {
         <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
       </aside>
       {denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
-      <div className="mt-8 grid gap-2">
-        {people.map(([login, name]) => (
-          <button key={login} className={tones.green} type="button" onClick={() => api("/api/auth/dev", { method: "POST", body: JSON.stringify({ login, name }) }).then(() => navigate("/me"))}>{name} として入る</button>
-        ))}
-      </div>
+      {import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "1" ? (
+        <div className="mt-8 grid gap-2">
+          {people.map(([login, name]) => (
+            <button key={login} className={tones.green} type="button" onClick={() => api("/api/auth/dev", { method: "POST", body: JSON.stringify({ login, name }) }).then(() => navigate("/me"))}>{name} として入る</button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

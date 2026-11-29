@@ -32,6 +32,8 @@ put_secret() {
   echo "secret を設定しました: ${name}"
 }
 
+unset DEV_LOGIN VITE_DEV_LOGIN ENABLE_DEV_LOGIN SEED_ON_EMPTY
+export NODE_ENV=production
 npm ci
 npm run build:web
 put_secret DATABASE_URL "$NEON_DATABASE_URL"

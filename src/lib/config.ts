@@ -40,11 +40,9 @@ export function isGithubOAuthConfigured(): boolean {
   return Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
 }
 
-/** Local stand-in for GitHub OAuth. Never on in production unless explicitly enabled. */
+/** Local stand-in for GitHub OAuth. Off unless DEV_LOGIN=1, and never in production. */
 export function isDevLoginEnabled(): boolean {
-  if (process.env.ENABLE_DEV_LOGIN === "true") return true;
-  if (process.env.ENABLE_DEV_LOGIN === "false") return false;
-  return !isProduction() && !process.env.GITHUB_CLIENT_ID;
+  return !isProduction() && process.env.DEV_LOGIN === "1";
 }
 
 /** Lets local development preview 応募 / 投票 before those dates. Off in production. */
@@ -54,11 +52,11 @@ export function isPhasePreviewEnabled(): boolean {
   return !isProduction();
 }
 
-/** Sample apps and votes for local screenshots. Never on in production unless SEED_ON_EMPTY=true. */
+/** Sample apps and votes for local screenshots. Never writes them in production. */
 export function shouldSeedOnEmpty(): boolean {
-  if (process.env.SEED_ON_EMPTY === "true") return true;
-  if (process.env.SEED_ON_EMPTY === "false") return false;
-  return !isProduction();
+  if (isProduction()) return false;
+  if (process.env.SEED_ON_EMPTY === "false" || process.env.SEED_ON_EMPTY === "0") return false;
+  return true;
 }
 
 export function getAdminIds(): string[] {

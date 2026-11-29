@@ -95,7 +95,7 @@ npm test
 | `API_PORT` | API のポート。既定は 43124。 |
 | `ADMIN_GITHUB_LOGINS` | 運営にする GitHub ユーザー名。カンマ区切り。大文字小文字は区別しない。 |
 | `MAX_VOTES_PER_USER` | 1人の投票上限。未設定なら 3。1から20の整数。 |
-| `ENABLE_DEV_LOGIN` | `true` で開発用ログインを許可。本番では設定しない。 |
+| `DEV_LOGIN` | `1` のときだけ開発用ログイン。本番では無効。`wrangler.jsonc` には置かない。 |
 | `ENABLE_PHASE_PREVIEW` | `true` で期間のプレビューを許可。本番では設定しない。 |
 | `SEED_ON_EMPTY` | `true` のとき、空のデータベースに見本データを入れる。 |
 | `ALLOW_DB_RESET` | 本番で `npm run db:reset` するときだけ `true`。 |

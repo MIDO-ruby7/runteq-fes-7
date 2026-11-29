@@ -256,7 +256,7 @@ export function createApp() {
   });
 
   app.post("/api/auth/dev", async (c) => {
-    if (!isDevLoginEnabled()) return c.json({ error: "開発用ログインは無効です。" }, 403);
+    if (!isDevLoginEnabled()) return c.json({ error: "not found" }, 404);
     const body = (await c.req.json()) as { login?: string; name?: string };
     const result = await upsertDevUser(await db(), body.login ?? "");
     if (!result.ok) return c.json({ error: result.error }, 400);
