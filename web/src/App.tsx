@@ -4,6 +4,7 @@ import { accessDeniedMessage } from "../../src/lib/github-access";
 import { avatarFor } from "../../src/lib/github-identity";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -51,6 +52,7 @@ type Guide = {
   openNote: string;
   emptyNotice: string;
   entryNotice: string;
+  about: string;
   explainer: { src: string | null; poster: string };
 };
 
@@ -60,6 +62,7 @@ const guideFallback: Guide = {
   openNote: applicationsOpenNote(),
   emptyNotice: emptyListNotice(),
   entryNotice: listUpdateNotice(),
+  about: DEFAULT_EXPLAINER_ABOUT,
   explainer: { src: null, poster: "/illust/explainer-poster.webp" },
 };
 
@@ -81,6 +84,25 @@ function ScheduleList({ rows, compact = false }: { rows: ScheduleRow[]; compact?
         </li>
       ))}
     </ol>
+  );
+}
+
+function GuideSections({ guide }: { guide: Guide }) {
+  const paragraphs = (guide.about || DEFAULT_EXPLAINER_ABOUT).split(/\n\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
+  return (
+    <>
+      <section className="guide-block">
+        <h2>日程</h2>
+        <ScheduleList rows={guide.schedule} />
+      </section>
+      <section className="guide-block">
+        <h2>RUNTEQ祭とは？</h2>
+        <Explainer guide={guide} />
+        <div className="about-copy">
+          {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -202,10 +224,7 @@ function Home() {
       </section>
       <section className="band band-white">
         <div className="band-inner">
-          <p className="eyebrow">日程</p>
-          <h2>紹介とスケジュール</h2>
-          <ScheduleList rows={guide.schedule} />
-          <Explainer guide={guide} />
+          <GuideSections guide={guide} />
         </div>
       </section>
     </>
@@ -230,14 +249,13 @@ function Apps() {
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
         <div>
           <p className="update-note">{guide.emptyNotice}</p>
-          <ScheduleList rows={guide.schedule} />
-          <Explainer guide={guide} />
+          <GuideSections guide={guide} />
           <p className="empty-state">まだ応募されたアプリはありません。</p>
         </div>
       ) : (
         <>
           <p className="update-note">{guide.entryNotice}</p>
-          <ScheduleList rows={guide.schedule} compact />
+          <GuideSections guide={guide} />
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             {entries.map((entry) => (
               <article key={entry.id} className="polaroid">
@@ -923,20 +941,22 @@ function OpsContacts() {
 function ExplainerForm() {
   const [video, setVideo] = useState("");
   const [poster, setPoster] = useState("");
+  const [about, setAbout] = useState(DEFAULT_EXPLAINER_ABOUT);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    api<{ video: string; poster: string }>("/api/ops/explainer")
+    api<{ video: string; poster: string; about: string }>("/api/ops/explainer")
       .then((data) => {
         setVideo(data.video);
         setPoster(data.poster);
+        if (data.about.trim()) setAbout(data.about);
       })
       .catch(() => setError("設定を読めませんでした。"));
   }, []);
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster }) });
+      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster, about }) });
       setSaved("保存しました。");
       setError("");
     } catch (reason) {
@@ -953,6 +973,9 @@ function ExplainerForm() {
       </label>
       <label className="text-sm">ポスター
         <input className="mt-1 h-11 w-full border border-[#e6e6e6] px-2" value={poster} onChange={(event) => setPoster(event.target.value)} placeholder="空なら用意したポスター" />
+      </label>
+      <label className="text-sm">RUNTEQ祭とは？の本文
+        <textarea className="mt-1 min-h-32 w-full border border-[#e6e6e6] px-2 py-2" value={about} onChange={(event) => setAbout(event.target.value)} />
       </label>
       <button className={tones.red} type="submit">紹介動画を保存</button>
       {saved ? <p className="text-sm">{saved}</p> : null}

@@ -218,6 +218,9 @@
   .brand-badge { height: 20px; padding: 0 8px; font-size: 9px; }
   .brand-name { font-size: 17px; }
 }
+.guide-block + .guide-block { margin-top: 4rem; }
+.about-copy { margin-top: 1.2rem; max-width: 42rem; }
+.about-copy p { margin-top: 0.85rem; line-height: 1.9; }
 .explainer { margin-top: 1.6rem; }
 .explainer video,
 .explainer img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #eee; }
@@ -507,7 +510,7 @@
   letter-spacing: 0.22em;
   color: #b11b3d;
 }
-.band h2 {
+.band h2, .guide-block h2 {
   scroll-margin-top: 5.5rem;
   margin-top: 0.8rem;
   font-size: clamp(2rem, 4vw, 3.1rem);

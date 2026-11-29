@@ -13,7 +13,15 @@ export const settingKeys = {
   contactUrl: "contact_url",
   explainerVideo: "explainer_video",
   explainerPoster: "explainer_poster",
+  explainerAbout: "explainer_about",
 } as const;
+
+/** Shown under 「RUNTEQ祭とは？」 until ops saves a replacement. Drawn from the explainer narration and the hero copy. */
+export const DEFAULT_EXPLAINER_ABOUT = [
+  "バトランが甲子園なら、RUNTEQ祭は文化祭です。RUNTEQ生の有志が開くイベントで、在校生も卒業生も一緒に参加できます。",
+  "作る人はアプリを応募し、触る人はアプリを触って投票します。アプリを出さなくても、触って投票するだけで参加できます。",
+  "応募するにはデプロイ済みであることが必要です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。",
+].join("\n\n");
 
 /**
  * Turn an ops value into something the page can put in src.
@@ -36,11 +44,17 @@ export function mediaSrc(value: string | undefined | null): string | null {
   return null;
 }
 
-export async function loadExplainer(database: FestivalDb): Promise<{ video: string; poster: string }> {
+export function explainerAbout(stored: string | undefined): string {
+  const text = (stored ?? "").trim();
+  return text || DEFAULT_EXPLAINER_ABOUT;
+}
+
+export async function loadExplainer(database: FestivalDb): Promise<{ video: string; poster: string; about: string }> {
   const map = await readAll(database);
   return {
     video: map.get(settingKeys.explainerVideo) ?? "",
     poster: map.get(settingKeys.explainerPoster) ?? "",
+    about: explainerAbout(map.get(settingKeys.explainerAbout)),
   };
 }
 

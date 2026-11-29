@@ -92,6 +92,7 @@ export function createApp() {
         src: mediaSrc(stored.video),
         poster: mediaSrc(stored.poster) ?? "/illust/explainer-poster.webp",
       },
+      about: stored.about,
     });
   });
 
@@ -104,14 +105,17 @@ export function createApp() {
   app.post("/api/ops/explainer", async (c) => {
     const user = await userFrom(c);
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
-    const body = (await c.req.json()) as { video?: unknown; poster?: unknown };
+    const body = (await c.req.json()) as { video?: unknown; poster?: unknown; about?: unknown };
     const video = typeof body.video === "string" ? body.video.trim() : "";
     const poster = typeof body.poster === "string" ? body.poster.trim() : "";
+    const about = typeof body.about === "string" ? body.about.trim() : "";
     if (video && !mediaSrc(video)) return c.json({ error: "動画は http(s) のURLか、R2のキーで指定してください。" }, 400);
     if (poster && !mediaSrc(poster)) return c.json({ error: "ポスターは http(s) のURLか、R2のキーで指定してください。" }, 400);
+    if (about.length > 2000) return c.json({ error: "紹介文は2000字までです。" }, 400);
     await saveSettings(await db(), {
       [settingKeys.explainerVideo]: video,
       [settingKeys.explainerPoster]: poster,
+      [settingKeys.explainerAbout]: about,
     });
     return c.json({ ok: true });
   });
