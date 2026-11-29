@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planIntroScenes } from "./render";
+import { fitFrameSize, planIntroScenes } from "./render";
 import { ZUNDA_CREDIT } from "./script";
 
 const story = {
@@ -23,5 +23,17 @@ describe("intro scenes", () => {
     expect(pictured).toHaveLength(8);
     expect(scenes[0].image).toBeNull();
     expect(scenes.at(-1)).toMatchObject({ text: ZUNDA_CREDIT, image: null });
+    expect(pictured.every((scene) => scene.sub === "")).toBe(true);
+  });
+});
+
+describe("screenshot fit", () => {
+  it("never scales a screenshot above its own pixels", () => {
+    expect(fitFrameSize(400, 250).scale).toBe(1);
+    expect(fitFrameSize(400, 250)).toMatchObject({ width: 400, height: 250 });
+    const fitted = fitFrameSize(1280, 800);
+    expect(fitted.scale).toBeLessThanOrEqual(1);
+    expect(fitted.width).toBeLessThanOrEqual(1280);
+    expect(fitted.height).toBeLessThanOrEqual(800);
   });
 });
