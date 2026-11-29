@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("../../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("../../node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { font-family: "Zen Kaku Gothic New", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; }

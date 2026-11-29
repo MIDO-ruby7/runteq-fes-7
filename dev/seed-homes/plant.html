@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  body { background: #f3f7f2; color: #163028; }
+  header { height: 60px; display: flex; align-items: center; padding: 0 26px; }
+  .logo { font-weight: 700; font-size: 20px; }
+  nav { margin-left: 28px; display: flex; gap: 18px; color: #5d7368; font-size: 14px; }
+  nav b { color: #1f7a4d; }
+  .add { margin-left: auto; height: 36px; border: 0; border-radius: 999px; background: #1f7a4d; color: #fff; padding: 0 16px; font-weight: 700; }
+  .board { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; padding: 0 26px 18px; height: 570px; box-sizing: border-box; }
+  .plants { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; height: 100%; }
+  .plant { background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; }
+  .leaf { width: 42px; height: 42px; border-radius: 14px; background: #e5f5ea; display: grid; place-items: center; }
+  h2 { margin: 12px 0 0; font-size: 18px; }
+  .meta { margin: 4px 0 0; color: #5d7368; font-size: 13px; }
+  .tag { display: inline-block; margin-top: 12px; border-radius: 999px; padding: 4px 8px; font-size: 12px; font-weight: 700; }
+  .ok { background: #e5f5ea; color: #1f7a4d; }
+  .warn { background: #fff1d6; color: #9a6700; }
+  .chart { background: #fff; border-radius: 16px; padding: 16px 16px 12px; display: flex; flex-direction: column; }
+  .chart h3 { margin: 0; font-size: 14px; color: #5d7368; }
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 390px; margin-top: 18px; }
+  .bars div { flex: 1; background: #1f7a4d; border-radius: 8px 8px 0 0; position: relative; }
+  .bars span { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 11px; color: #5d7368; }
+  .days { display: flex; gap: 10px; margin-top: 6px; color: #5d7368; font-size: 11px; }
+  .days span { flex: 1; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">植物のカルテ</div>
+  <nav><b>一覧</b><span>水やり</span><span>記録</span></nav>
+  <button class="add">水やりを記録</button>
+</header>
+<div class="board">
+  <div class="plants">
+    <article class="plant"><div class="leaf"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 18c0-8 6-10 8-12-5 1-8 5-8 12z" fill="#1f7a4d"/><path d="M11 18c0-7-7-8-9-11 5 1 9 5 9 11z" fill="#34a36a"/></svg></div><h2>モンステラ</h2><p class="meta">先週 水 · 窓辺</p><span class="tag ok">元気</span></article>
+    <article class="plant"><div class="leaf"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 18c0-8 6-10 8-12-5 1-8 5-8 12z" fill="#1f7a4d"/></svg></div><h2>ポトス</h2><p class="meta">9日前 · 本棚</p><span class="tag warn">水がほしい</span></article>
+    <article class="plant"><div class="leaf"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="8" y="6" width="6" height="12" rx="3" fill="#1f7a4d"/></svg></div><h2>サボテン</h2><p class="meta">今月 水 · 棚</p><span class="tag ok">良好</span></article>
+  </div>
+  <section class="chart">
+    <h3>今週の水やり</h3>
+    <div class="bars">
+      <div style="height:40%"><span>1</span></div>
+      <div style="height:70%"><span>2</span></div>
+      <div style="height:30%"><span>1</span></div>
+      <div style="height:90%"><span>3</span></div>
+      <div style="height:50%"><span>1</span></div>
+      <div style="height:20%"><span>0</span></div>
+      <div style="height:60%"><span>2</span></div>
+    </div>
+    <div class="days"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span><span>日</span></div>
+  </section>
+</div>
+</body>
+</html>

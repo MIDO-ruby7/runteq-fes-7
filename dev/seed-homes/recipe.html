@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  body { background: #f3e6d4; color: #3d342b; }
+  header { height: 58px; display: flex; align-items: center; padding: 0 26px; }
+  .logo { font-weight: 700; font-size: 20px; }
+  nav { margin-left: 24px; display: flex; gap: 16px; color: #8a7564; font-size: 14px; }
+  nav b { color: #3d342b; }
+  .new { margin-left: auto; height: 34px; border: 0; border-radius: 999px; background: #b23a48; color: #fff; padding: 0 14px; font-weight: 700; }
+  .desk { display: grid; grid-template-columns: 1.25fr 0.75fr; grid-template-rows: 1fr; gap: 14px; padding: 4px 26px 20px; height: 572px; box-sizing: border-box; }
+  .letter, .note { height: 100%; box-sizing: border-box; }
+  .letter { background: #fffaf3; border-radius: 4px 16px 16px 4px; padding: 22px 24px 18px; box-shadow: 0 10px 24px rgba(80, 40, 20, .08); display: flex; flex-direction: column; }
+  .letter .body { flex: 1; }
+  .from { margin: 0; font-size: 12px; color: #b23a48; font-weight: 700; letter-spacing: 0.08em; }
+  h1 { margin: 8px 0 0; font-size: 32px; line-height: 1.35; }
+  .body { margin: 10px 0 0; font-size: 15px; line-height: 1.7; }
+  .steps { display: flex; gap: 8px; margin-top: 12px; }
+  .steps span { background: #f6ebe0; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  .stack { display: grid; gap: 10px; grid-template-rows: 1fr 1fr 1fr; }
+  .note { background: #fffaf3; border-radius: 14px; padding: 14px 14px 12px; }
+  .note b { display: block; font-size: 16px; }
+  .note span { display: block; margin-top: 4px; color: #8a7564; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">レシピの置き手紙</div>
+  <nav><b>届いた</b><span>自分の</span><span>家族</span></nav>
+  <button class="new">手紙を残す</button>
+</header>
+<div class="desk">
+  <article class="letter">
+    <p class="from">なつ から · 今日</p>
+    <h1>おかえり。今日は肉じゃが。</h1>
+    <p class="body">じゃがいもは大きめに。しょうゆは最後に少しだけ。冷めたら明日のお弁当にもなります。</p>
+    <div class="steps"><span>じゃがいも 3</span><span>牛肉 200g</span><span>20分</span></div>
+  </article>
+  <div class="stack">
+    <article class="note"><b>味噌汁の黄金比</b><span>はる · だし 400 / 味噌 大さじ1</span></article>
+    <article class="note"><b>冷ご飯の炒飯</b><span>りん · 卵を先に火を通す</span></article>
+    <article class="note"><b>りんごの煮物</b><span>ゆい · 砂糖は控えめ</span></article>
+  </div>
+</div>
+</body>
+</html>
