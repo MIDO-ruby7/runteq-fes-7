@@ -10,7 +10,7 @@ import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession
 import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
-  red: "inline-flex h-12 items-center rounded-sm bg-[#b11b3d] px-6 text-sm font-medium text-white",
+  red: "tone-red inline-flex h-12 items-center rounded-sm px-6 text-sm font-medium text-white",
   green: "inline-flex h-12 items-center rounded-sm bg-[#168a45] px-6 text-sm font-medium text-white",
 };
 
