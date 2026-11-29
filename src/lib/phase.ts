@@ -92,27 +92,14 @@ export function monthDay(date: Date): string {
   return `${parts.month}/${parts.day}`;
 }
 
-function monthDayLong(date: Date): string {
-  const parts = tokyoParts(date);
-  return `${parts.month}月${parts.day}日`;
-}
-
 export type ScheduleRow = { title: string; range: string };
 
 /** Dates shown on the top page and the app list. Derived from the calendar, not copied by hand. */
-function weekdayMark(date: Date): string {
-  const label = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", weekday: "short" })
-    .format(date)
-    .replace("曜日", "");
-  return `（${label}）`;
-}
-
 export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalendar): ScheduleRow[] {
-  const event = tokyoParts(calendar.event.start);
   return [
     { title: "応募", range: `${monthDay(calendar.applications.start)}–${monthDay(inclusiveEnd(calendar.applications))}` },
     { title: "投票", range: `${monthDay(calendar.voting.start)}–${monthDay(inclusiveEnd(calendar.voting))}` },
-    { title: "当日", range: `${event.year}/${event.month}/${event.day}${weekdayMark(calendar.event.start)}` },
+    { title: "開催日", range: eventHoldLine(calendar) },
   ];
 }
 
@@ -156,9 +143,9 @@ export function phaseMessage(phase: Phase, calendar: FestivalCalendar = festival
   const voteEnd = inclusiveEnd(calendar.voting);
   switch (phase) {
     case "before":
-      return `応募は${monthDayLong(calendar.applications.start)}から受け付けます。作品の仕上げをどうぞ。`;
+      return `応募は${monthDay(calendar.applications.start)}から受け付けます。作品の仕上げをどうぞ。`;
     case "applications":
-      return `応募を受け付けています。締切は${monthDayLong(appEnd)}です。公開したアプリのURLを出してください。`;
+      return `応募を受け付けています。締切は${monthDay(appEnd)}です。公開したアプリのURLを出してください。`;
     case "voting":
       return `作品を触って、投票できます。投票は${monthDay(calendar.voting.start)}–${monthDay(voteEnd)}です。`;
     case "waiting":

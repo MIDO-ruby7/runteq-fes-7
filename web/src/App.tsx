@@ -1066,7 +1066,7 @@ function Login() {
         <aside className="soft-card">
           <p>ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
           <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
-          <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
+          <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、1/31を過ぎたら消します。</p>
           <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
         </aside>
         {denied === "not-member" ? <AccessGate /> : denied ? <p className="soft-card text-sm leading-7 font-bold text-[#ea580c]">{accessDeniedMessage(denied)}</p> : null}
@@ -1131,7 +1131,7 @@ function Privacy() {
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
       <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
-      <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、2027年1月31日を過ぎたら消します。公開のAPIには出しません。</p>
+      <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
@@ -1275,7 +1275,7 @@ function OpsContacts() {
   return (
     <section className="soft-card">
       <h2 className="section-title">応募者の連絡先</h2>
-      <p className="mt-2 text-sm leading-7">お名前、連絡先、RUNTEQ期はここだけです。2027年1月31日を過ぎると、毎日の処理で消えます。</p>
+      <p className="mt-2 text-sm leading-7">お名前、連絡先、RUNTEQ期はここだけです。1/31を過ぎると、毎日の処理で消えます。</p>
       <p className="mt-3 flex flex-wrap gap-3">
         <a className="underline" href="/api/ops/contacts.csv">CSVを書き出す</a>
         <button

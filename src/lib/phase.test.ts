@@ -58,7 +58,7 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(scheduleFromCalendar().map((row) => `${row.title} ${row.range}`)).toEqual([
       "応募 12/1–12/26",
       "投票 12/27–1/6",
-      "当日 2027/1/9（土）",
+      "開催日 2027年1月9日（土）開催",
     ]);
     expect(eventHoldLine()).toBe("2027年1月9日（土）開催");
     expect(eventHoldLine()).not.toMatch(/\d{1,2}:\d{2}/);
@@ -70,7 +70,10 @@ describe("festival periods in Asia/Tokyo", () => {
     for (const phase of ["before", "applications", "voting", "waiting", "event", "after"] as const) {
       expect(phaseMessage(phase)).not.toMatch(/\d{1,2}:\d{2}/);
     }
+    expect(phaseMessage("before")).toBe("応募は12/1から受け付けます。作品の仕上げをどうぞ。");
+    expect(phaseMessage("applications")).toBe("応募を受け付けています。締切は12/26です。公開したアプリのURLを出してください。");
     expect(phaseMessage("event")).toContain("2027年1月9日（土）開催");
+    expect(phaseMessage("before") + phaseMessage("applications")).not.toContain("月");
   });
 
   it("treats event day as 15:00 inclusive and 16:00 exclusive", () => {
