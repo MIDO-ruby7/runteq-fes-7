@@ -163,98 +163,190 @@ function Confetti() {
   );
 }
 
-function LpIcon({ children }: { children: ReactNode }) {
-  return <span className="lp-icon" aria-hidden="true">{children}</span>;
+const CHIP_COLORS = ["#ff4d6d", "#3d6bff", "#ffd23f", "#3ecf8e"] as const;
+
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.classList.add("reveal-on");
+    const nodes = root.querySelectorAll("[data-reveal]");
+    const seen = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) entry.target.classList.add("is-in");
+      }
+    }, { threshold: 0.18 });
+    nodes.forEach((node) => seen.observe(node));
+    return () => seen.disconnect();
+  }, []);
+  return ref;
 }
 
-function HomeLanding({ guide }: { guide: Guide }) {
+function FactMarquee() {
+  const line = `${eventHoldLine()}　　1人${DEFAULT_MAX_VOTES_PER_USER}票　　1アカウントにつき1作品　　${ENTRY_CATEGORIES.join("　")}　　`;
+  return (
+    <div className="fest-marquee" aria-hidden="true">
+      <div className="fest-marquee-track">
+        <span>{line}</span>
+        <span>{line}</span>
+      </div>
+    </div>
+  );
+}
+
+function RulesBlock({ guide }: { guide: Guide }) {
+  return (
+    <>
+      {guide.explainer.src ? <Explainer guide={guide} /> : null}
+      <ol className="fest-facts">
+        <li data-reveal>
+          <b>参加できる人</b>
+          <p>在校生も卒業生も参加できます。RUNTEQ生の有志が開くオンラインのアプリコンテストです。ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
+        </li>
+        <li data-reveal>
+          <b>出すもの</b>
+          <p>デプロイ済みのアプリのURLが必要です。あわせてアプリ名、一行の説明、個人開発かチーム開発か、カテゴリを出します。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</p>
+        </li>
+        <li data-reveal>
+          <b>応募期間</b>
+          <p>{guide.openNote}</p>
+        </li>
+        <li data-reveal>
+          <b>作品数</b>
+          <p>1アカウントにつき1作品です。</p>
+        </li>
+      </ol>
+    </>
+  );
+}
+
+function VoteBlock({ guide }: { guide: Guide }) {
   const vote = guide.schedule.find((row) => row.title === "投票");
   return (
-    <div className="lp">
-      <section>
-        <h2>募集要項</h2>
-        {guide.explainer.src ? <Explainer guide={guide} /> : null}
-        <div className="lp-cards">
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 4v1h14v-1c0-2-3-4-7-4Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>参加できる人</h3>
-            <p>在校生も卒業生も参加できます。RUNTEQ生の有志が開くオンラインのアプリコンテストです。ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
-          </article>
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 4h10l4 4v12H5Zm9 1.5V9h3.5ZM8 12h8v1.5H8Zm0 3.5h8V17H8Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>出すもの</h3>
-            <p>デプロイ済みのアプリのURLが必要です。あわせてアプリ名、一行の説明、個人開発かチーム開発か、カテゴリを出します。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</p>
-          </article>
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3Zm12 7H5v9h14Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>応募期間</h3>
-            <p>{guide.openNote}</p>
-          </article>
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6h16v3H4Zm0 5h10v3H4Zm0 5h16v3H4Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>作品数</h3>
-            <p>1アカウントにつき1作品です。</p>
-          </article>
+    <div className="fest-trio">
+      <div data-reveal>
+        <strong>{DEFAULT_MAX_VOTES_PER_USER}</strong>
+        <b>票</b>
+        <p>1人{DEFAULT_MAX_VOTES_PER_USER}票まで、1作品につき1票です。{vote ? `投票は${vote.range}です。` : null}自分の作品と、チームに入っている作品には投票できません。</p>
+      </div>
+      <div data-reveal>
+        <strong>任意</strong>
+        <b>推しポイント</b>
+        <p>投票のときに、任意で200文字まで書けます。作者に出るのは発表の日です。それまでは、投票した本人と運営だけが見ます。</p>
+      </div>
+      <div data-reveal>
+        <strong>非公開</strong>
+        <b>集計</b>
+        <p>票の数は公開しません。集計は運営だけが見られます。</p>
+      </div>
+    </div>
+  );
+}
+
+function CloseBlock() {
+  return (
+    <>
+      <p>作る人はアプリを応募し、触る人はアプリを触って投票します。アプリを出さなくても、触って投票するだけで参加できます。</p>
+      <div className="fv-actions lp-cta">
+        <Link to="/apply" className={tones.red}>応募する</Link>
+        <Link to="/apps" className="lp-see">作品を見る</Link>
+      </div>
+    </>
+  );
+}
+
+function LandingParade({ guide }: { guide: Guide }) {
+  const ref = useReveal<HTMLDivElement>();
+  return (
+    <div className="fest" ref={ref}>
+      <FactMarquee />
+      <section className="fest-rules">
+        <div className="fest-inner">
+          <p className="fest-no" aria-hidden="true">01</p>
+          <h2>募集要項</h2>
+          <RulesBlock guide={guide} />
+        </div>
+        <svg className="fest-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c180-40 320 30 520 10s280-50 460-20 280 40 460 8v32H0Z" fill="#fff4ea"/></svg>
+      </section>
+      <section className="fest-cats">
+        <div className="fest-inner">
+          <p className="fest-no" aria-hidden="true">02</p>
+          <h2>部門</h2>
+          <ul className="fest-chips">
+            {ENTRY_CATEGORIES.map((name, index) => (
+              <li key={name} data-reveal style={{ ["--chip" as string]: CHIP_COLORS[index % CHIP_COLORS.length], ["--tilt" as string]: `${[-7, 4, -3, 6][index]}deg` }}>{name}</li>
+            ))}
+          </ul>
         </div>
       </section>
-      <section>
-        <h2>部門</h2>
-        <div className="lp-cats">
-          {ENTRY_CATEGORIES.map((name) => (
-            <article key={name} className="lp-card lp-cat">
-              <h3>{name}</h3>
-            </article>
-          ))}
+      <section className="fest-day">
+        <span className="fest-blob fest-blob-a" aria-hidden="true" />
+        <span className="fest-blob fest-blob-b" aria-hidden="true" />
+        <div className="fest-inner" data-reveal>
+          <p className="fest-no" aria-hidden="true">03</p>
+          <h2>スケジュール</h2>
+          <p className="fest-kicker">当日</p>
+          <p className="fest-date">{eventHoldLine()}</p>
         </div>
       </section>
-      <section>
-        <h2>スケジュール</h2>
-        <ol className="lp-timeline">
-          <li>
-            <span>当日</span>
+      <section className="fest-vote">
+        <div className="fest-inner">
+          <p className="fest-no" aria-hidden="true">04</p>
+          <h2>審査と投票</h2>
+          <VoteBlock guide={guide} />
+        </div>
+      </section>
+      <section className="fest-end">
+        <div className="fest-inner">
+          <CloseBlock />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function LandingPoster({ guide }: { guide: Guide }) {
+  const ref = useReveal<HTMLDivElement>();
+  return (
+    <div className="zine" ref={ref}>
+      <div className="zine-ribbon"><FactMarquee /></div>
+      <section className="zine-band" style={{ ["--band" as string]: "#fff4ea" }}>
+        <div className="fest-inner">
+          <h2 className="zine-title"><em>01</em>募集要項</h2>
+          <RulesBlock guide={guide} />
+        </div>
+      </section>
+      <section className="zine-band zine-cats" style={{ ["--band" as string]: "#1c1c1c" }}>
+        <div className="fest-inner">
+          <h2 className="zine-title light"><em>02</em>部門</h2>
+          <ul>
+            {ENTRY_CATEGORIES.map((name, index) => (
+              <li key={name} data-reveal style={{ ["--chip" as string]: CHIP_COLORS[index % CHIP_COLORS.length] }}>{name}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <section className="zine-band" style={{ ["--band" as string]: "#fff" }}>
+        <div className="fest-inner zine-rail" data-reveal>
+          <h2 className="zine-title"><em>03</em>スケジュール</h2>
+          <div>
+            <i aria-hidden="true" />
+            <p>当日</p>
             <strong>{eventHoldLine()}</strong>
-          </li>
-        </ol>
-      </section>
-      <section>
-        <h2>審査と投票</h2>
-        <div className="lp-cards">
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3 9 9H3l5 4-2 7 6-4 6 4-2-7 5-4h-6Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>票</h3>
-            <p>1人{DEFAULT_MAX_VOTES_PER_USER}票まで、1作品につき1票です。{vote ? `投票は${vote.range}です。` : null}自分の作品と、チームに入っている作品には投票できません。</p>
-          </article>
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 5h14v10H8l-3 3Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>推しポイント</h3>
-            <p>投票のときに、任意で200文字まで書けます。作者に出るのは発表の日です。それまでは、投票した本人と運営だけが見ます。</p>
-          </article>
-          <article className="lp-card">
-            <LpIcon>
-              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 19V9h3v10Zm6 0V5h3v14Zm6 0v-6h3v6Z" fill="currentColor"/></svg>
-            </LpIcon>
-            <h3>集計</h3>
-            <p>票の数は公開しません。集計は運営だけが見られます。</p>
-          </article>
+          </div>
         </div>
       </section>
-      <section className="lp-close">
-        <p>作る人はアプリを応募し、触る人はアプリを触って投票します。アプリを出さなくても、触って投票するだけで参加できます。</p>
-        <div className="fv-actions lp-cta">
-          <Link to="/apply" className={tones.red}>応募する</Link>
-          <Link to="/apps" className="lp-see">作品を見る</Link>
+      <section className="zine-band" style={{ ["--band" as string]: "#e8f6ee" }}>
+        <div className="fest-inner">
+          <h2 className="zine-title"><em>04</em>審査と投票</h2>
+          <VoteBlock guide={guide} />
+        </div>
+      </section>
+      <section className="zine-band zine-end" style={{ ["--band" as string]: "#ea580c" }}>
+        <div className="fest-inner">
+          <CloseBlock />
         </div>
       </section>
     </div>
@@ -263,6 +355,8 @@ function HomeLanding({ guide }: { guide: Guide }) {
 
 function Home() {
   const guide = useGuide();
+  const [params] = useSearchParams();
+  const lp = params.get("lp") === "b" ? "b" : "a";
   const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
   useEffect(() => {
     const preview = new URLSearchParams(location.search).get("preview");
@@ -322,8 +416,8 @@ function Home() {
           </div>
         </div>
       </section>
-      <section className="band band-white">
-        <HomeLanding guide={guide} />
+      <section className="band band-white band-lp">
+        {lp === "b" ? <LandingPoster guide={guide} /> : <LandingParade guide={guide} />}
       </section>
     </>
   );
