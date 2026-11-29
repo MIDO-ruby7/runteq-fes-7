@@ -6,7 +6,7 @@ import { entries, videoJobs } from "../db/schema";
 import { listShots } from "../shot-store";
 import { resolveIntroRenderer } from "./render";
 import { buildIntroScript, ZUNDA_CREDIT } from "./script";
-import { synthesizeZunda } from "./voice";
+import { synthesizeZunda, VoiceUnavailableError } from "./voice";
 
 function resolveShotFile(shotPath: string): string | null {
   const candidates = [
@@ -48,12 +48,12 @@ async function pump() {
       repoUrl: entry.repoUrl,
     });
     await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, job.id));
-    const audioWav = await synthesizeZunda(script.narration);
+    const audioParts = await synthesizeZunda(script.narration);
     const shots = await listShots(database, entry.id);
     const images = shots
       .map((shot) => resolveShotFile(shot.path))
       .filter((file): file is string => Boolean(file))
-      .slice(0, 8);
+      .slice(0, 3);
     const rendered = await resolveIntroRenderer().render({
       title: entry.name,
       description: entry.description,
@@ -61,17 +61,19 @@ async function pump() {
       credits: ZUNDA_CREDIT,
       imageFile: entry.imageUrl,
       images,
-      audioWav,
+      lines: script.narration,
+      audioParts,
     });
     await database
       .update(videoJobs)
       .set({ status: "ready", outputPath: rendered.relativePath, error: null, updatedAt: Date.now() })
       .where(eq(videoJobs.id, job.id));
   } catch (error) {
+    const needsVoice = error instanceof VoiceUnavailableError;
     await database
       .update(videoJobs)
       .set({
-        status: "failed",
+        status: needsVoice ? "needs_voice" : "failed",
         error: error instanceof Error ? error.message.slice(0, 300) : "生成に失敗しました",
         updatedAt: Date.now(),
       })

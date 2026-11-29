@@ -13,17 +13,22 @@ describe("intro scenes", () => {
   it("uses caption cards when the app has no screenshots", () => {
     const scenes = planIntroScenes({ ...story, images: [] });
     expect(scenes.every((scene) => scene.image === null)).toBe(true);
-    expect(scenes.at(-1)?.text).toBe(ZUNDA_CREDIT);
+    expect(scenes[0].seconds).toBeGreaterThanOrEqual(2);
+    expect(scenes[0].seconds).toBeLessThanOrEqual(2.5);
+    expect(scenes.at(-1)).toMatchObject({ text: story.title, sub: "RUNTEQ祭で投票してね", foot: ZUNDA_CREDIT, image: null });
+    const total = scenes.reduce((sum, scene) => sum + scene.seconds, 0);
+    expect(total).toBeGreaterThanOrEqual(30);
+    expect(total).toBeLessThanOrEqual(45);
   });
 
-  it("frames each screenshot and keeps the credit card free of images", () => {
+  it("frames up to three screenshots and keeps the ending card free of images", () => {
     const images = Array.from({ length: 9 }, (_, index) => `/shots/${index}.png`);
     const scenes = planIntroScenes({ ...story, images });
     const pictured = scenes.filter((scene) => scene.image);
-    expect(pictured).toHaveLength(8);
+    expect(pictured).toHaveLength(3);
     expect(scenes[0].image).toBeNull();
-    expect(scenes.at(-1)).toMatchObject({ text: ZUNDA_CREDIT, image: null });
-    expect(pictured.every((scene) => scene.sub === "")).toBe(true);
+    expect(scenes.at(-1)?.image).toBeNull();
+    expect(scenes.at(-1)?.foot).toBe(ZUNDA_CREDIT);
   });
 });
 

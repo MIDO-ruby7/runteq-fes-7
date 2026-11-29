@@ -43,7 +43,7 @@ export function pickRandomApp(input: {
   return source[index] ?? null;
 }
 
-export type JobStatus = "queued" | "running" | "ready" | "failed" | "hidden";
+export type JobStatus = "queued" | "running" | "ready" | "needs_voice" | "failed" | "hidden";
 
 export function canPlayIntro(job: { status: string; approved: boolean } | null): boolean {
   return Boolean(job && job.status === "ready" && job.approved);
@@ -51,12 +51,13 @@ export function canPlayIntro(job: { status: string; approved: boolean } | null):
 
 export function transitionJob(
   status: JobStatus,
-  event: "start" | "succeed" | "fail" | "hide" | "regenerate",
+  event: "start" | "succeed" | "fail" | "hide" | "regenerate" | "needs_voice",
 ): JobStatus {
   if (event === "regenerate") return "queued";
   if (event === "hide") return status === "ready" || status === "hidden" ? "hidden" : status;
   if (status === "queued" && event === "start") return "running";
   if (status === "running" && event === "succeed") return "ready";
+  if (status === "running" && event === "needs_voice") return "needs_voice";
   if (status === "running" && event === "fail") return "failed";
   return status;
 }

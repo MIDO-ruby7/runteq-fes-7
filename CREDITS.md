@@ -1,5 +1,9 @@
 # Credits
 
+## 紹介動画の BGM
+
+紹介動画の薄いパッドは、このアプリの ffmpeg がその場で合成した正弦波です。第三者の音源は使っていません。権利表記は不要です。ナレーションの下で音量を下げています。ずんだもんの声は VOICEVOX で、映像の終わりに `VOICEVOX:ずんだもん` と出します。立ち絵は使いません。
+
 ## フォント
 
 本文: [Zen Kaku Gothic New](https://fonts.google.com/specimen/Zen+Kaku+Gothic+New)  

@@ -47,11 +47,33 @@ npm run cf:dev
 
 `wrangler queues create runteq-fes-video`。
 
-Containers で ffmpeg と VOICEVOX を同じイメージに入れる。キューのコンシューマがそのコンテナを起こし、ジョブの台本を読んで MP4 を R2 に書く。ずんだもんの立ち絵は入れない。映像の最後と説明に `VOICEVOX:ずんだもん` を入れる。`VOICEVOX_URL` はそのエンジン、`LLM_API_URL` と `LLM_API_KEY` は台本用。
+VOICEVOX は Workers では動きません。Containers をジョブのときだけ起こし、`voicevox/voicevox_engine` の CPU 版と、ffmpeg 入りの Node コンテナを使います。`VOICEVOX_URL` が空、またはエンジンに届かないときは、ジョブが `needs_voice` になり、無音の MP4 は完成になりません。ずんだもんの立ち絵は入れません。終わりのカードに作品名、`RUNTEQ祭で投票してね`、`VOICEVOX:ずんだもん` を入れます。公開前の承認は運営画面のままです。
 
-Containers が重すぎる、または VOICEVOX のイメージを置けないときは、キューだけ Cloudflare に残し、コンシューマを Fly.io か Railway の小さい常駐プロセスにする。そのプロセスも同じ `video_jobs` と R2 を見る。公開前の承認は運営画面のまま。
+費用の比較は [COSTS.md](COSTS.md)。50〜200本なら、常時起動より都度起動の方が安いです。
 
-## 5. 環境変数
+## 5. 渡してもらうもの
+
+このリポジトリには秘密を置きません。デプロイする人は次を用意します。
+
+1. Cloudflare アカウントと、Workers と R2 と Queues と Containers が使える API トークン。`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID`。
+2. Neon の接続文字列 `DATABASE_URL`。Hyperdrive を作って Worker に結び、その接続先を Worker の変数にする。
+3. GitHub OAuth App の Client ID と Client secret。コールバックは `https://<本番ドメイン>/api/auth/callback`。
+4. `ALLOWED_GITHUB_ORG` か `ALLOWED_GITHUB_TEAM` か `ALLOWED_GITHUB_IDS`。本番で全部空だと誰もログインできません。
+5. `SESSION_PASSWORD`（32文字以上）。
+6. 本番ドメイン。`APP_URL` と、運営用なら `ADMIN_HOST`。DNS は Cloudflare で Worker に向けます。
+7. 任意で台本用の `LLM_API_URL`、`LLM_API_KEY`、`LLM_MODEL`（既定は `gpt-4o-mini`）。
+
+## 6. コマンド
+
+秘密を環境変数に置いてから、次の1コマンドです。この作業では実行していません。
+
+```bash
+bash deploy/deploy.sh
+```
+
+中では `npm ci`、`npm run build:web`、`npx wrangler deploy` だけを行います。
+
+## 5a. 環境変数
 
 `.env.example` を見る。本番で必須なのは `SESSION_PASSWORD`（32文字以上）、`APP_URL`、`DATABASE_URL`（Neon）、`GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET`、`ALLOWED_GITHUB_ORG`、`ADMIN_GITHUB_LOGINS`、`COOKIE_DOMAIN=.example.com`（サブドメインでセッションを共有するとき）。
 

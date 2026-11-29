@@ -55,27 +55,48 @@ function slide(caption: string, seconds: number) {
   return { caption: caption.slice(0, 80), seconds };
 }
 
+function assignSeconds(count: number): number[] {
+  const preset = [2, 6, 6, 6, 6, 5, 4, 3];
+  const seconds = preset.slice(0, count);
+  while (seconds.length < count) seconds.push(4);
+  let total = seconds.reduce((sum, value) => sum + value, 0);
+  while (total > 45 && seconds.length > 1) {
+    const index = seconds.findIndex((value, item) => item > 0 && value > 3);
+    if (index < 0) break;
+    seconds[index] -= 1;
+    total -= 1;
+  }
+  while (total < 30) {
+    seconds[Math.min(1, seconds.length - 1)] += 1;
+    total += 1;
+  }
+  return seconds;
+}
+
 export async function buildIntroScript(
   input: { name: string; description: string; highlights: string; repoUrl: string | null },
   fetchImpl: typeof fetch = fetch,
 ): Promise<IntroScript> {
   const repo = await readPublicRepo(input.repoUrl, fetchImpl);
   const codeUsed = "readme" in repo;
-  const feature = input.highlights.split("\n").map((line) => line.replace(/^[-*]\s*/, "").trim()).find(Boolean) || input.description;
-  const fromReadme = codeUsed ? repo.readme.split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("#") && !line.startsWith("!")) : "";
+  const features = input.highlights
+    .split("\n")
+    .map((line) => line.replace(/^[-*]\s*/, "").trim())
+    .filter(Boolean);
+  const fromReadme = codeUsed
+    ? repo.readme.split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("#") && !line.startsWith("!"))
+    : "";
   const narration = [
-    `${input.name}。${input.description}`,
-    feature,
-    fromReadme ? fromReadme.slice(0, 80) : "応募フォームに書かれた内容で紹介しています。",
+    `${input.name}、ちょっと見てほしいのだ`,
+    `困りごとがあるのだ。${input.description}`,
+    `${input.name}は、こう動くのだ。${input.description}`,
+    features[0] || input.description,
+    fromReadme ? fromReadme.slice(0, 80) : features[1] || "画面の流れが、その場で分かるのだ",
+    features[2] || "次にやることが、アプリの中で分かるのだ",
+    "気に入ったら、RUNTEQ祭で投票してね",
     `ナレーションは${ZUNDA_CREDIT}`,
   ];
-  const slides = [
-    slide(input.name, 8),
-    slide(input.description, 12),
-    slide(feature, 12),
-    slide(codeUsed ? `リポジトリ: ${repo.files.slice(0, 4).join("、") || "README"}` : repo.skipped, 10),
-    slide(ZUNDA_CREDIT, 8),
-  ];
+  const slides = narration.map((line, index) => slide(line, assignSeconds(narration.length)[index] ?? 4));
   const seconds = slides.reduce((sum, item) => sum + item.seconds, 0);
   const script: IntroScript = {
     title: input.name,
@@ -102,7 +123,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
         messages: [
           {
             role: "user",
-            content: `祭の紹介ナレーションを4行にして。最後の行に必ず「${ZUNDA_CREDIT}」を入れる。ずんだもんの口調。立ち絵の指示は書かない。JSONだけ返す: {"narration":["","","",""]}\n${script.narration.join("\n")}`,
+            content: `祭の紹介ナレーションを8行にして。1行目は2秒で言い切れるフック。2行目は困りごと。3行目は何をするアプリか。4から6行目は機能。7行目は「RUNTEQ祭で投票してね」。8行目に必ず「${ZUNDA_CREDIT}」。ずんだもんの口調。立ち絵の指示は書かない。JSONだけ返す: {"narration":["","","","","","","",""]}\n${script.narration.join("\n")}`,
           },
         ],
       }),
@@ -114,10 +135,17 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
     if (!match) return script;
     const parsed = JSON.parse(match[0]) as { narration?: unknown };
     if (!Array.isArray(parsed.narration)) return script;
-    const narration = parsed.narration.map((line) => String(line).slice(0, 120)).filter(Boolean).slice(0, 4);
-    if (!narration.length) return script;
+    const narration = parsed.narration.map((line) => String(line).slice(0, 140)).filter(Boolean).slice(0, 8);
+    if (narration.length < 4) return script;
+    if (!narration.some((line) => line.includes("投票してね"))) narration.push("RUNTEQ祭で投票してね");
     if (!narration.some((line) => line.includes(ZUNDA_CREDIT))) narration.push(`ナレーションは${ZUNDA_CREDIT}`);
-    return { ...script, narration };
+    const timed = assignSeconds(narration.length);
+    return {
+      ...script,
+      narration,
+      slides: narration.map((line, index) => slide(line, timed[index] ?? 4)),
+      seconds: timed.reduce((sum, value) => sum + value, 0),
+    };
   } catch {
     return script;
   }

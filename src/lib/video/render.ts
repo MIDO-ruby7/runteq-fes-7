@@ -11,12 +11,15 @@ export type IntroStory = {
   credits: string;
   imageFile?: string | null;
   images?: string[];
-  audioWav?: Uint8Array | null;
+  lines?: string[];
+  /** One WAV per spoken line, in order. Missing audio is an error, not a silent video. */
+  audioParts?: Uint8Array[] | null;
 };
 
 export type IntroScene = {
   text: string;
   sub: string;
+  foot: string;
   seconds: number;
   color: string;
   image: string | null;
@@ -24,28 +27,36 @@ export type IntroScene = {
 
 const SCENE_COLORS = ["0xB11B3D", "0x2A4BDB", "0x168A45", "0x7A3FF2", "0xE07A2F"];
 
-export function planIntroScenes(story: Pick<IntroStory, "title" | "description" | "highlights" | "credits" | "images">): IntroScene[] {
-  const images = (story.images ?? []).filter(Boolean).slice(0, 8);
-  const captions = [story.description, ...story.highlights].map((line) => line.trim()).filter(Boolean);
-  if (images.length === 0) {
-    return [
-      { text: story.title, sub: "文化祭", seconds: 5, color: "0xB11B3D", image: null },
-      { text: story.description || story.title, sub: "ひとことで", seconds: 6, color: "0x2A4BDB", image: null },
-      { text: story.highlights[0] || "手を入れたところ", sub: story.highlights[1] || "", seconds: 6, color: "0x168A45", image: null },
-      { text: story.credits, sub: "", seconds: 5, color: "0x7A3FF2", image: null },
-    ];
-  }
-  return [
-    { text: story.title, sub: "文化祭", seconds: 4, color: "0xB11B3D", image: null },
-    ...images.map((image, index) => ({
-      text: captions[index % Math.max(captions.length, 1)] || story.title,
-      sub: "",
-      seconds: 4,
+export function planIntroScenes(
+  story: Pick<IntroStory, "title" | "description" | "highlights" | "credits" | "images" | "lines"> & { lineSeconds?: number[] },
+): IntroScene[] {
+  const images = (story.images ?? []).filter(Boolean).slice(0, 3);
+  const spoken = (story.lines ?? []).map((line) => line.trim()).filter(Boolean);
+  const lines = spoken.length
+    ? spoken
+    : [
+        `${story.title}、ちょっと見てほしいのだ`,
+        story.description || story.title,
+        story.description || story.title,
+        story.highlights[0] || story.description || story.title,
+        story.highlights[1] || "画面の流れが、その場で分かるのだ",
+        "RUNTEQ祭で投票してね",
+        story.credits,
+      ];
+  const defaults = [2, 6, 6, 6, 6, 5, 5, 4];
+  return lines.map((line, index) => {
+    const ending = index === lines.length - 1;
+    const pictured = !ending && index >= 2 && index <= 4;
+    const seconds = story.lineSeconds?.[index] ?? defaults[index] ?? 5;
+    return {
+      text: ending ? story.title : line,
+      sub: ending ? "RUNTEQ祭で投票してね" : "",
+      foot: ending ? story.credits : "",
+      seconds: index === 0 ? Math.max(2, seconds) : Math.max(1.4, seconds),
       color: SCENE_COLORS[index % SCENE_COLORS.length],
-      image,
-    })),
-    { text: story.credits, sub: "", seconds: 4, color: "0x7A3FF2", image: null },
-  ];
+      image: pictured ? images[index - 2] ?? null : null,
+    };
+  });
 }
 
 export interface IntroRenderer {
@@ -79,15 +90,29 @@ function run(command: string, args: string[]): Promise<void> {
 }
 
 function escapeDrawtext(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\u2019").replace(/%/g, "\\%").slice(0, 80);
+  return value.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\u2019").replace(/%/g, "\\%").slice(0, 90);
 }
 
-async function colorCard(file: string, color: string, text: string, sub: string, seconds: number) {
+function captionLines(value: string): [string, string] {
+  const chars = [...value.trim()].slice(0, 48);
+  if (chars.length <= 24) return [chars.join(""), ""];
+  return [chars.slice(0, 24).join(""), chars.slice(24).join("")];
+}
+
+async function colorCard(file: string, color: string, text: string, sub: string, foot: string, seconds: number) {
   const font = fs.existsSync(FONT) ? `:fontfile=${FONT}` : "";
-  const filter = [
-    `drawtext=${font ? font.slice(1) + ":" : ""}text='${escapeDrawtext(text)}':fontsize=84:fontcolor=white:x=(w-text_w)/2:y=(h/2)-90`,
-    `drawtext=${font ? font.slice(1) + ":" : ""}text='${escapeDrawtext(sub)}':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=(h/2)+24`,
-  ].join(",");
+  const fontArg = font ? font.slice(1) + ":" : "";
+  const fadeOut = Math.max(0, seconds - 0.35).toFixed(2);
+  const [lineA, lineB] = captionLines(text);
+  const long = [...text].length > 18;
+  const draws = [
+    text && !long ? `drawtext=${fontArg}text='${escapeDrawtext(text)}':fontsize=72:fontcolor=white:x=(w-text_w)/2:y=(h/2)-120` : "",
+    long ? `drawtext=${fontArg}text='${escapeDrawtext(lineA)}':fontsize=48:fontcolor=white:x=(w-text_w)/2:y=(h/2)-140` : "",
+    long && lineB ? `drawtext=${fontArg}text='${escapeDrawtext(lineB)}':fontsize=48:fontcolor=white:x=(w-text_w)/2:y=(h/2)-70` : "",
+    sub ? `drawtext=${fontArg}text='${escapeDrawtext(sub)}':fontsize=46:fontcolor=white:x=(w-text_w)/2:y=(h/2)+20` : "",
+    foot ? `drawtext=${fontArg}text='${escapeDrawtext(foot)}':fontsize=34:fontcolor=white:x=(w-text_w)/2:y=(h/2)+100` : "",
+  ].filter(Boolean);
+  const filter = [`fade=t=in:st=0:d=0.3,fade=t=out:st=${fadeOut}:d=0.3`, ...draws].join(",");
   await run("ffmpeg", [
     "-y",
     "-f",
@@ -137,7 +162,15 @@ async function framedShot(file: string, color: string, text: string, _sub: strin
   const picture = zoom
     ? `scale=${prepW}:${prepH}:flags=lanczos,zoompan=z='1+${(headroom - 1).toFixed(4)}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${fit.width}x${fit.height}:fps=25,${round}`
     : `scale=${fit.width}:${fit.height}:flags=lanczos,${round}`;
-  const caption = `drawbox=x=160:y=ih-210:w=iw-320:h=120:color=black@0.42:t=fill,drawtext=${font ? font.slice(1) + ":" : ""}text='${escapeDrawtext(text)}':fontsize=52:fontcolor=white:x=(w-text_w)/2:y=h-172`;
+  const fadeOut = Math.max(0, seconds - 0.35).toFixed(2);
+  const fontArg = font ? font.slice(1) + ":" : "";
+  const [captionMain, captionNext] = captionLines(text);
+  const caption = [
+    `fade=t=in:st=0:d=0.3,fade=t=out:st=${fadeOut}:d=0.3`,
+    "drawbox=x=120:y=ih-250:w=iw-240:h=170:color=black@0.42:t=fill",
+    `drawtext=${fontArg}text='${escapeDrawtext(captionMain)}':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-210`,
+    captionNext ? `drawtext=${fontArg}text='${escapeDrawtext(captionNext)}':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-150` : "",
+  ].filter(Boolean).join(",");
   await run("ffmpeg", [
     "-y",
     "-loop",
@@ -163,11 +196,96 @@ async function framedShot(file: string, color: string, text: string, _sub: strin
   ]);
 }
 
+function probeDuration(file: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { stdio: ["ignore", "pipe", "ignore"] });
+    let out = "";
+    child.stdout.on("data", (chunk) => {
+      out += String(chunk);
+    });
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      const duration = Number(out.trim());
+      if (code !== 0 || !Number.isFinite(duration) || duration <= 0) reject(new Error(`ffprobe exited ${code}`));
+      else resolve(duration);
+    });
+  });
+}
+
+async function voiceTrack(dir: string, parts: Uint8Array[], sceneSeconds: number[]): Promise<string> {
+  if (parts.length === 0) throw new Error("音声がありません。無音の動画は書き出しません。");
+  const files: string[] = [];
+  for (let index = 0; index < parts.length; index += 1) {
+    const raw = path.join(dir, `line-${index}.wav`);
+    fs.writeFileSync(raw, parts[index]);
+    const padded = path.join(dir, `line-${index}-pad.wav`);
+    const target = Math.max(sceneSeconds[index] ?? 0.4, 0.4).toFixed(3);
+    await run("ffmpeg", ["-y", "-i", raw, "-af", `apad=whole_dur=${target}`, "-t", target, padded]);
+    files.push(padded);
+  }
+  const list = path.join(dir, "voice.txt");
+  fs.writeFileSync(list, files.map((file) => `file '${file}'`).join("\n"));
+  const out = path.join(dir, "voice.wav");
+  await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
+  return out;
+}
+
+async function mixPromo(picture: string, voice: string, out: string): Promise<void> {
+  const duration = await probeDuration(picture);
+  const fade = Math.max(0, duration - 1.2).toFixed(2);
+  await run("ffmpeg", [
+    "-y",
+    "-i",
+    picture,
+    "-i",
+    voice,
+    "-f",
+    "lavfi",
+    "-t",
+    duration.toFixed(3),
+    "-i",
+    "aevalsrc=0.045*sin(2*PI*196*t)+0.03*sin(2*PI*247*t)+0.02*sin(2*PI*294*t):s=44100",
+    "-filter_complex",
+    `[2:a]lowpass=f=900,afade=t=in:st=0:d=0.6,afade=t=out:st=${fade}:d=1.1,volume=0.7[bed];[bed][1:a]sidechaincompress=threshold=0.02:ratio=12:attack=20:release=400[ducked];[ducked][1:a]amix=inputs=2:duration=first:normalize=0:weights='0.35 1'[a]`,
+    "-map",
+    "0:v",
+    "-map",
+    "[a]",
+    "-c:v",
+    "libx264",
+    "-crf",
+    "30",
+    "-preset",
+    "veryfast",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    "-movflags",
+    "+faststart",
+    out,
+  ]);
+}
+
 export const ffmpegRenderer: IntroRenderer = {
   id: "ffmpeg",
   async render(story) {
+    const audioParts = story.audioParts ?? [];
+    if (audioParts.length === 0) throw new Error("音声がありません。無音の動画は書き出しません。");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fes-intro-"));
-    const parts = planIntroScenes(story).map((scene, index) => ({ ...scene, file: path.join(dir, `${index + 1}.mp4`) }));
+    const spoken: number[] = [];
+    for (let index = 0; index < audioParts.length; index += 1) {
+      const file = path.join(dir, `probe-${index}.wav`);
+      fs.writeFileSync(file, audioParts[index]);
+      spoken.push((await probeDuration(file)) + 0.28);
+    }
+    const scenes = planIntroScenes({ ...story, lines: story.lines, lineSeconds: spoken });
+    if (scenes.length !== audioParts.length) {
+      throw new Error("台本と音声の行数が合いません。無音の動画は書き出しません。");
+    }
+    const parts = scenes.map((scene, index) => ({ ...scene, file: path.join(dir, `${index + 1}.mp4`) }));
     for (const part of parts) {
       if (part.image && fs.existsSync(part.image)) {
         try {
@@ -177,20 +295,15 @@ export const ffmpegRenderer: IntroRenderer = {
           // a missing decoder falls back to the caption card
         }
       }
-      await colorCard(part.file, part.color, part.text, part.sub, part.seconds);
+      await colorCard(part.file, part.color, part.text, part.sub, part.foot, part.seconds);
     }
     const list = path.join(dir, "list.txt");
     fs.writeFileSync(list, parts.map((part) => `file '${part.file}'`).join("\n"));
-    const silent = path.join(dir, "silent.mp4");
-    await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", silent]);
+    const picture = path.join(dir, "picture.mp4");
+    await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
+    const voice = await voiceTrack(dir, audioParts, parts.map((part) => part.seconds));
     const out = path.join(dir, "intro.mp4");
-    if (story.audioWav && story.audioWav.byteLength > 0) {
-      const wav = path.join(dir, "voice.wav");
-      fs.writeFileSync(wav, story.audioWav);
-      await run("ffmpeg", ["-y", "-i", silent, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-shortest", out]);
-    } else {
-      fs.copyFileSync(silent, out);
-    }
+    await mixPromo(picture, voice, out);
     const relative = writeMedia(`intros/${Date.now()}-${story.title.slice(0, 12).replace(/\W/g, "") || "intro"}.mp4`, fs.readFileSync(out));
     fs.rmSync(dir, { recursive: true, force: true });
     return { relativePath: relative, mime: "video/mp4" };

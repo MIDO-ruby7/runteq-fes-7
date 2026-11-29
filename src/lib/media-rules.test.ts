@@ -57,6 +57,9 @@ describe("intro video jobs", () => {
     expect(transitionJob("queued", "start")).toBe("running");
     expect(transitionJob("running", "succeed")).toBe("ready");
     expect(transitionJob("running", "fail")).toBe("failed");
+    expect(transitionJob("running", "needs_voice")).toBe("needs_voice");
+    expect(transitionJob("needs_voice", "regenerate")).toBe("queued");
+    expect(canPlayIntro({ status: "needs_voice", approved: true })).toBe(false);
     expect(transitionJob("ready", "hide")).toBe("hidden");
     expect(transitionJob("failed", "regenerate")).toBe("queued");
     expect(canPlayIntro({ status: "ready", approved: false })).toBe(false);

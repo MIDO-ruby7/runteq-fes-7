@@ -25,7 +25,7 @@
 
 応募が保存されると、紹介動画のジョブが `video_jobs` に積まれます。台本は応募フォームと、公開リポジトリの README・直下のファイル名から作ります（30〜60秒、コードは実行しません）。非公開リポジトリは読まず、フォームだけを使います。`LLM_API_URL` と `LLM_API_KEY` を置くと、その台本を LLM に渡せます。未設定のときはテンプレートの台本です。
 
-ナレーションは VOICEVOX のずんだもんです。`VOICEVOX_URL` が空のときは音声を付けず、クレジットの文字だけを映像に焼き込みます。ずんだもんの立ち絵は使いません。映像と説明に `VOICEVOX:ずんだもん` を入れます。運営が `/ops` で承認するまで、作品ページには出しません。
+ナレーションは VOICEVOX のずんだもんです。`VOICEVOX_URL` が空、またはエンジンに届かないときは、ジョブを `needs_voice` にして止めます。無音の動画は完成にしません。ずんだもんの立ち絵は使いません。終わりのカードと説明に `VOICEVOX:ずんだもん` を入れます。運営が `/ops` で承認するまで、作品ページには出しません。
 
 ローカルの映像は ffmpeg のカードで、ファイルは `data/media` です。本番は R2 と、Queues の先の Containers です。手順は [DEPLOY.md](DEPLOY.md)。
 
@@ -88,7 +88,7 @@ npm test
 | `ALLOWED_GITHUB_IDS` | 組織の外から入れる GitHub の数値ID。カンマ区切り。 |
 | `GITHUB_TOKEN` | 公開リポジトリを読むアプリ用トークン。OAuth のトークンは保存しません。 |
 | `LLM_API_URL` / `LLM_API_KEY` | 紹介動画の台本を書く LLM。空ならテンプレート。 |
-| `VOICEVOX_URL` | ずんだもんの音声エンジン。空なら音声なしでクレジット文字だけ。 |
+| `VOICEVOX_URL` | ずんだもんの音声エンジン。空や不通のときは `needs_voice`。無音では完成にしません。 |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | 画像と動画の R2。空なら `data/media`。 |
 | `COOKIE_DOMAIN` | 運営サブドメインとセッションを共有するとき（例: `.example.com`）。 |
 | `ADMIN_HOST` | 運営用ホスト。そのホストの `/` は運営画面です。 |
