@@ -7,7 +7,7 @@ import { deleteUserData, purgePersonalData } from "./privacy";
 
 describe("personal data deletion", () => {
   it("removes a person's account and the fields that identify them", async () => {
-    const opened = openDatabase(":memory:");
+    const opened = await openDatabase(":memory:");
     await migrate(opened.client);
     const now = Date.now();
     await opened.db.insert(users).values({

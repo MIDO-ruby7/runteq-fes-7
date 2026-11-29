@@ -15,8 +15,8 @@ describe("stamp fixtures stay out of the dev database", () => {
 
   it("refuses the dev database and writes a fixture stamp only in memory", async () => {
     expect(databaseUrl()).not.toContain("festival.db");
-    expect(() => openDatabase("file:data/festival.db")).toThrow(/isolated|festival\.db/);
-    const opened = openDatabase(":memory:");
+    await expect(openDatabase("file:data/festival.db")).rejects.toThrow(/festival\.db/);
+    const opened = await openDatabase(":memory:");
     await migrate(opened.client);
     await opened.db.insert(stamps).values({
       id: "s_fixture_blue",

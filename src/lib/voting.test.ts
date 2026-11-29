@@ -14,7 +14,7 @@ const during = new Date("2026-12-30T15:00:00+09:00");
 const closed = new Date("2026-12-10T15:00:00+09:00");
 
 async function memoryDb(): Promise<FestivalDb> {
-  const opened = openDatabase(":memory:");
+  const opened = await openDatabase(":memory:");
   await migrate(opened.client);
   return opened.db;
 }
