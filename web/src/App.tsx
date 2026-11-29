@@ -10,7 +10,7 @@ import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession
 import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
-  red: "tone-red inline-flex h-12 items-center rounded-sm px-6 text-sm font-medium text-white",
+  red: "tone-red inline-flex h-12 items-center rounded-sm px-6 text-sm font-bold text-white",
   green: "inline-flex h-12 items-center rounded-sm bg-[#168a45] px-6 text-sm font-medium text-white",
 };
 
@@ -673,14 +673,14 @@ function Apply() {
           <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 作成者名またはチーム名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
           <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
         </fieldset>
-        {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
+        {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
         <button className={tones.red} type="submit">{editing ? "更新する" : "応募する"}</button>
       </form>
     </div>
   );
 }
 
-const CONFETTI = ["#b11b3d", "#2a4bdb", "#168a45", "#f2c14e", "#7a3ff2", "#ff8fb8"];
+const CONFETTI = ["#ea580c", "#2a4bdb", "#168a45", "#f2c14e", "#7a3ff2", "#ff8fb8"];
 
 function mixConfetti(count = 28) {
   return Array.from({ length: count }, () => ({
@@ -750,7 +750,7 @@ function Vote() {
       <h1 className="paper-sign">投票する</h1>
       <p className="update-note">投票は12/27–1/6の予定です。</p>
       <ol className="step-row"><li><span>1</span>ログイン</li><li><span>2</span>作品を選ぶ</li><li><span>3</span>投票を確定</li></ol>
-      {error ? <p className="mt-4 text-sm text-[#b11b3d]">{error}</p> : null}
+      {error ? <p className="mt-4 text-sm font-bold text-[#ea580c]">{error}</p> : null}
       {entries.map((entry) => (
         <article key={entry.id} className="border-t border-[#e6e6e6] py-4">
           <h2 className="text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
@@ -788,7 +788,7 @@ function Login() {
         <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
         <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
       </aside>
-      {denied === "not-member" ? <AccessGate /> : denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
+      {denied === "not-member" ? <AccessGate /> : denied ? <p className="mt-4 border border-[#ea580c] bg-white p-3 text-sm leading-7 font-bold text-[#ea580c]">{accessDeniedMessage(denied)}</p> : null}
       {import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "1" ? (
         <div className="mt-8 grid gap-2">
           {people.map(([login, name]) => (
@@ -922,7 +922,7 @@ function Me() {
               {preview ? <img className="entry-icon" src={preview} alt="選んだアイコン" width={64} height={64} /> : null}
             </fieldset>
             <button className={tones.red} type="submit">保存する</button>
-            {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
+            {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
           </form>
           {entry ? <p className="mt-6"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></p> : (
             <div className="mt-6">
@@ -930,7 +930,7 @@ function Me() {
               <Link to="/apply" className={`${tones.red} mt-3`}>応募する</Link>
             </div>
           )}
-          <button className="mt-6 text-sm text-[#b11b3d] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
+          <button className="mt-6 text-sm font-bold text-[#ea580c] underline" type="button" onClick={() => api("/api/me", { method: "DELETE" })}>自分のデータを削除する</button>
         </>
       )}
     </div>
@@ -1047,7 +1047,7 @@ function ExplainerForm() {
       </label>
       <button className={tones.red} type="submit">紹介動画を保存</button>
       {saved ? <p className="text-sm">{saved}</p> : null}
-      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+      {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
     </form>
   );
 }
@@ -1145,7 +1145,7 @@ function AllowForm() {
       <input className="h-11 border border-[#e6e6e6] px-2" placeholder="GitHubユーザー名" value={login} onChange={(event) => setLogin(event.target.value)} />
       <button className={tones.green} type="submit">許可リストに追加</button>
       {saved ? <p className="text-sm">保存したID: {saved}</p> : null}
-      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+      {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
     </form>
   );
 }
@@ -1191,7 +1191,7 @@ function OpsStamps() {
       <form className="mt-6 grid gap-3" onSubmit={add}>
         <input className="h-11 border border-[#e6e6e6] px-2" placeholder="表示名" value={label} onChange={(event) => setLabel(event.target.value)} required />
         <input aria-label="スタンプ画像" type="file" accept="image/png,image/gif,image/webp,image/svg+xml" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+        {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
         <button className={tones.red} type="submit">スタンプを追加</button>
       </form>
       <ul className="mt-8 grid gap-3">
