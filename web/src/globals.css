@@ -1000,7 +1000,29 @@
   .site-main { padding-bottom: 4.2rem; }
   .site-nav, .desktop-nav { display: none !important; }
 }
+.page-feed { max-width: 40rem; }
 .photo-feed { max-width: 560px; margin: 1.25rem auto 0; display: grid; gap: 2rem; }
+@media (min-width: 640px) {
+  .page-feed { max-width: 48rem; }
+  .photo-feed { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1.25rem; }
+}
+@media (min-width: 960px) {
+  .page-feed { max-width: 72rem; }
+  .photo-feed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .page-feed { max-width: 80rem; }
+  .photo-feed { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.photo-feed .photo-post,
+.photo-feed .photo-head,
+.photo-feed .photo-head > div,
+.photo-feed .photo-post h2,
+.photo-feed .photo-post h2 a { min-width: 0; }
+.photo-feed .photo-post h2 a,
+.photo-feed .photo-head strong,
+.photo-feed .photo-desc { overflow-wrap: anywhere; }
+.photo-feed .photo-actions { flex-wrap: wrap; }
 .vote-remain { display: inline-flex; align-items: center; margin-top: 0.85rem; min-height: 36px; padding: 0 0.9rem; border-radius: 999px; background: #e8f6ee; color: #168a45; font-weight: 700; }
 .vote-page { max-width: 68rem; }
 .vote-list { display: grid; gap: 1rem; margin-top: 1.1rem; align-items: start; }

@@ -446,7 +446,7 @@ function Apps() {
     api<{ entries: EntryCard[] }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
   }, []);
   return (
-    <div className="page">
+    <div className="page page-feed">
       <h1 className="paper-sign">作品一覧</h1>
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
         <div>
