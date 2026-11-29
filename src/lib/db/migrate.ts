@@ -1,7 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import { getMaxVotesPerUser } from "../config";
 import { devGithubId } from "../github-identity";
+import { NEON_SCHEMA } from "./neon-schema";
 import { splitSql, type SqlClient } from "./sql-client";
 
 const ENTRY_COLUMNS = [
@@ -67,9 +66,7 @@ async function shrinkUsers(client: SqlClient): Promise<void> {
 
 export async function migrate(client: SqlClient): Promise<void> {
   await shrinkUsers(client);
-  const file = path.join(process.cwd(), "deploy", "neon.sql");
-  const script = fs.readFileSync(file, "utf8");
-  for (const statement of splitSql(script)) {
+  for (const statement of splitSql(NEON_SCHEMA)) {
     await client.exec(statement);
   }
   if ((await columnNames(client, "entries")).length > 0) {
