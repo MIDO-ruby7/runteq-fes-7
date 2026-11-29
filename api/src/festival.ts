@@ -16,7 +16,7 @@ import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/st
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
-import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNotice, listUpdateNotice } from "../../src/lib/phase";
+import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
 import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
 import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, setVotingOpen, settingKeys } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
@@ -104,13 +104,14 @@ export function createApp() {
   });
 
   app.get("/api/guide", async (c) => {
-    const { calendar, database } = await clock(null);
+    const { now, calendar, database } = await clock(null);
     const stored = await loadExplainer(database);
+    const phase = getPhase(now, calendar);
     return c.json({
       schedule: scheduleFromCalendar(calendar),
       updateNotice: updateNotice(calendar),
-      openNote: applicationsOpenNote(calendar),
-      emptyNotice: emptyListNotice(calendar),
+      openNote: phase === "before" ? applicationsOpenNote(calendar) : listUpdateNotice(calendar),
+      emptyNotice: emptyListNoticeForPhase(phase, calendar),
       entryNotice: listUpdateNotice(calendar),
       explainer: explainerView(stored),
       about: stored.about,

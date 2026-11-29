@@ -5,7 +5,7 @@ import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { parseStampParam } from "../../src/lib/list-search";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
@@ -65,8 +65,8 @@ type Guide = {
 const guideFallback: Guide = {
   schedule: scheduleFromCalendar(),
   updateNotice: updateNotice(),
-  openNote: applicationsOpenNote(),
-  emptyNotice: emptyListNotice(),
+  openNote: getPhase(new Date()) === "before" ? applicationsOpenNote() : listUpdateNotice(),
+  emptyNotice: emptyListNoticeForPhase(getPhase(new Date())),
   entryNotice: listUpdateNotice(),
   about: DEFAULT_EXPLAINER_ABOUT,
   explainer: { src: null, poster: "/illust/explainer-poster.webp", youtubeId: null },

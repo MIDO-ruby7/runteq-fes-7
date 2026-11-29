@@ -8,7 +8,8 @@ export type Period = {
 
 export type FestivalCalendar = {
   timeZone: "Asia/Tokyo";
-  applications: Period;
+  /** `start` is the date printed on the schedule. `acceptFrom` is when submissions actually open. */
+  applications: Period & { acceptFrom: Date };
   voting: Period;
   event: Period;
 };
@@ -24,6 +25,7 @@ export const festivalCalendar: FestivalCalendar = {
   timeZone: "Asia/Tokyo",
   applications: {
     start: at("2026-12-01T00:00:00+09:00"),
+    acceptFrom: at("2026-11-30T00:00:00+09:00"),
     endExclusive: at("2026-12-27T00:00:00+09:00"),
   },
   voting: {
@@ -39,7 +41,7 @@ export const festivalCalendar: FestivalCalendar = {
 export function getPhase(now: Date, calendar: FestivalCalendar = festivalCalendar): Phase {
   const time = now.getTime();
   if (Number.isNaN(time)) return "before";
-  if (time < calendar.applications.start.getTime()) return "before";
+  if (time < calendar.applications.acceptFrom.getTime()) return "before";
   if (time < calendar.applications.endExclusive.getTime()) return "applications";
   if (time < calendar.voting.start.getTime()) return "waiting";
   if (time < calendar.voting.endExclusive.getTime()) return "voting";
@@ -141,10 +143,16 @@ export function listUpdateNotice(calendar: FestivalCalendar = festivalCalendar):
   return `応募締切（${deadline}）までは、アプリの内容が更新されることがあります。`;
 }
 
-/** One notice when the list has no entries yet. */
+/** One notice when the list has no entries yet, before submissions are open. */
 export function emptyListNotice(calendar: FestivalCalendar = festivalCalendar): string {
   const start = monthDay(calendar.applications.start);
   return `応募は${start}から受け付けます。${listUpdateNotice(calendar)}`;
+}
+
+/** Empty-list copy for the phase we are actually in. Once applications are open, do not say they start on 12/1. */
+export function emptyListNoticeForPhase(phase: Phase, calendar: FestivalCalendar = festivalCalendar): string {
+  if (phase === "before") return emptyListNotice(calendar);
+  return listUpdateNotice(calendar);
 }
 
 export function phaseMessage(phase: Phase, calendar: FestivalCalendar = festivalCalendar): string {
@@ -172,7 +180,7 @@ export function countdownTarget(
 ): { label: string; target: Date | null } {
   switch (phase) {
     case "before":
-      return { label: "応募開始まで", target: calendar.applications.start };
+      return { label: "応募開始まで", target: calendar.applications.acceptFrom };
     case "applications":
       return { label: "応募締切まで", target: calendar.applications.endExclusive };
     case "voting":

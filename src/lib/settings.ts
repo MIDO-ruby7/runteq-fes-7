@@ -81,6 +81,7 @@ export async function loadCalendar(database: FestivalDb): Promise<FestivalCalend
     timeZone: "Asia/Tokyo",
     applications: {
       start: instant(map, settingKeys.applicationsStart, festivalCalendar.applications.start),
+      acceptFrom: festivalCalendar.applications.acceptFrom,
       endExclusive: instant(map, settingKeys.applicationsEnd, festivalCalendar.applications.endExclusive),
     },
     voting: {

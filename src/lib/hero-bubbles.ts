@@ -83,7 +83,7 @@ export function placeHeroBubbles(
 function periodOpened(source: Exclude<HeroBubbleSource, { kind: "comment" }>, now: number, calendar: FestivalCalendar) {
   if (source.createdAt > now) return false;
   if (source.kind === "entry") {
-    const open = calendar.applications.start.getTime();
+    const open = calendar.applications.acceptFrom.getTime();
     return now >= open && source.createdAt >= open;
   }
   const open = calendar.voting.start.getTime();

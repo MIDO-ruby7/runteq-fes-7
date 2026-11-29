@@ -9,6 +9,7 @@ import {
   isVotingOpen,
   resolveNow,
   emptyListNotice,
+  emptyListNoticeForPhase,
   eventHoldLine,
   listUpdateNotice,
   scheduleFromCalendar,
@@ -21,6 +22,7 @@ describe("festival periods in Asia/Tokyo", () => {
   it("keeps the published boundaries", () => {
     expect(festivalCalendar.timeZone).toBe("Asia/Tokyo");
     expect(festivalCalendar.applications.start.toISOString()).toBe("2026-11-30T15:00:00.000Z");
+    expect(festivalCalendar.applications.acceptFrom.toISOString()).toBe("2026-11-29T15:00:00.000Z");
     expect(festivalCalendar.applications.endExclusive.toISOString()).toBe("2026-12-26T15:00:00.000Z");
     expect(festivalCalendar.voting.start.toISOString()).toBe("2026-12-26T15:00:00.000Z");
     expect(festivalCalendar.voting.endExclusive.toISOString()).toBe("2027-01-06T15:00:00.000Z");
@@ -28,13 +30,16 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(festivalCalendar.event.endExclusive.toISOString()).toBe("2027-01-09T07:00:00.000Z");
   });
 
-  it("is before applications on the evening of 2026-11-30 JST", () => {
-    expect(getPhase(at("2026-11-30T23:59:59+09:00"))).toBe("before");
+  it("stays closed until the actual opening instant on 2026-11-30 JST", () => {
+    expect(getPhase(at("2026-11-29T23:59:59+09:00"))).toBe("before");
+    expect(getPhase(at("2026-11-30T00:00:00+09:00"))).toBe("applications");
+    expect(getPhase(at("2026-11-30T23:59:59+09:00"))).toBe("applications");
     expect(canEditEntry(at("2026-11-28T12:00:00+09:00"))).toBe(false);
+    expect(canEditEntry(at("2026-11-30T12:00:00+09:00"))).toBe(true);
     expect(isVotingOpen(at("2026-11-28T12:00:00+09:00"))).toBe(false);
   });
 
-  it("opens applications at 2026-12-01 00:00 and keeps 12-26 23:59 inside", () => {
+  it("keeps 12-26 23:59 inside applications", () => {
     expect(getPhase(at("2026-12-01T00:00:00+09:00"))).toBe("applications");
     expect(getPhase(at("2026-12-26T23:59:59+09:00"))).toBe("applications");
     expect(canEditEntry(at("2026-12-10T15:00:00+09:00"))).toBe(true);
@@ -66,6 +71,8 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(applicationsOpenNote()).toContain("応募は12/1から受け付けます");
     expect(applicationsOpenNote()).toContain("12/26");
     expect(emptyListNotice()).toBe("応募は12/1から受け付けます。応募締切（12/26）までは、アプリの内容が更新されることがあります。");
+    expect(emptyListNoticeForPhase("applications")).toBe(listUpdateNotice());
+    expect(emptyListNoticeForPhase("applications")).not.toContain("応募は12/1から受け付けます");
     expect(listUpdateNotice()).toBe("応募締切（12/26）までは、アプリの内容が更新されることがあります。");
     for (const phase of ["before", "applications", "voting", "waiting", "event", "after"] as const) {
       expect(phaseMessage(phase)).not.toMatch(/\d{1,2}:\d{2}/);
@@ -85,7 +92,7 @@ describe("festival periods in Asia/Tokyo", () => {
   });
 
   it("points the countdown at the next boundary", () => {
-    expect(countdownTarget("before").target?.toISOString()).toBe(festivalCalendar.applications.start.toISOString());
+    expect(countdownTarget("before").target?.toISOString()).toBe(festivalCalendar.applications.acceptFrom.toISOString());
     expect(countdownTarget("applications").label).toBe("応募締切まで");
     expect(countdownTarget("voting").target?.toISOString()).toBe(festivalCalendar.voting.endExclusive.toISOString());
     expect(countdownTarget("after").target).toBeNull();
