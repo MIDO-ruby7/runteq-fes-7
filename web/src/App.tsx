@@ -6,6 +6,7 @@ import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
+import { ENTRY_CATEGORIES } from "../../src/lib/entry-categories";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -162,6 +163,104 @@ function Confetti() {
   );
 }
 
+function LpIcon({ children }: { children: ReactNode }) {
+  return <span className="lp-icon" aria-hidden="true">{children}</span>;
+}
+
+function HomeLanding({ guide }: { guide: Guide }) {
+  const vote = guide.schedule.find((row) => row.title === "投票");
+  return (
+    <div className="lp">
+      <section>
+        <h2>募集要項</h2>
+        {guide.explainer.src ? <Explainer guide={guide} /> : null}
+        <div className="lp-cards">
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 4v1h14v-1c0-2-3-4-7-4Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>参加できる人</h3>
+            <p>在校生も卒業生も参加できます。RUNTEQ生の有志が開くオンラインのアプリコンテストです。ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
+          </article>
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 4h10l4 4v12H5Zm9 1.5V9h3.5ZM8 12h8v1.5H8Zm0 3.5h8V17H8Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>出すもの</h3>
+            <p>デプロイ済みのアプリのURLが必要です。あわせてアプリ名、一行の説明、個人開発かチーム開発か、カテゴリを出します。GitHubのリポジトリは任意です。言語もフレームワークも自由で、AIもチーム開発も使えます。過去のRUNTEQ祭やバトランに出したアプリも、手を加えてあれば応募できます。</p>
+          </article>
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 3h2v2h6V3h2v2h3v16H4V5h3Zm12 7H5v9h14Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>応募期間</h3>
+            <p>{guide.openNote}</p>
+          </article>
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6h16v3H4Zm0 5h10v3H4Zm0 5h16v3H4Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>作品数</h3>
+            <p>1アカウントにつき1作品です。</p>
+          </article>
+        </div>
+      </section>
+      <section>
+        <h2>部門</h2>
+        <div className="lp-cats">
+          {ENTRY_CATEGORIES.map((name) => (
+            <article key={name} className="lp-card lp-cat">
+              <h3>{name}</h3>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2>スケジュール</h2>
+        <ol className="lp-timeline">
+          <li>
+            <span>当日</span>
+            <strong>{eventHoldLine()}</strong>
+          </li>
+        </ol>
+      </section>
+      <section>
+        <h2>審査と投票</h2>
+        <div className="lp-cards">
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3 9 9H3l5 4-2 7 6-4 6 4-2-7 5-4h-6Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>票</h3>
+            <p>1人{DEFAULT_MAX_VOTES_PER_USER}票まで、1作品につき1票です。{vote ? `投票は${vote.range}です。` : null}自分の作品と、チームに入っている作品には投票できません。</p>
+          </article>
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 5h14v10H8l-3 3Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>推しポイント</h3>
+            <p>投票のときに、任意で200文字まで書けます。作者に出るのは発表の日です。それまでは、投票した本人と運営だけが見ます。</p>
+          </article>
+          <article className="lp-card">
+            <LpIcon>
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 19V9h3v10Zm6 0V5h3v14Zm6 0v-6h3v6Z" fill="currentColor"/></svg>
+            </LpIcon>
+            <h3>集計</h3>
+            <p>票の数は公開しません。集計は運営だけが見られます。</p>
+          </article>
+        </div>
+      </section>
+      <section className="lp-close">
+        <p>作る人はアプリを応募し、触る人はアプリを触って投票します。アプリを出さなくても、触って投票するだけで参加できます。</p>
+        <div className="fv-actions lp-cta">
+          <Link to="/apply" className={tones.red}>応募する</Link>
+          <Link to="/apps" className="lp-see">作品を見る</Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function Home() {
   const guide = useGuide();
   const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
@@ -224,9 +323,7 @@ function Home() {
         </div>
       </section>
       <section className="band band-white">
-        <div className="band-inner">
-          <GuideSections guide={guide} />
-        </div>
+        <HomeLanding guide={guide} />
       </section>
     </>
   );
