@@ -17,9 +17,15 @@ function XLogo() {
 
 export function XShare({ text, url, variant = "pill" }: { text: string; url: string; variant?: XShareVariant }) {
   return (
-    <a className={`x-share x-share-${variant}`} href={xPostIntent(text, url)} target="_blank" rel="noreferrer">
+    <a
+      className={`x-share x-share-${variant}`}
+      href={xPostIntent(text, url)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={variant === "pill" ? "Xでシェア" : undefined}
+    >
       <XLogo />
-      {variant === "icon" ? <span className="video-play-label">Xでシェア</span> : <span>Xでシェア</span>}
+      {variant === "icon" ? <span className="video-play-label">Xでシェア</span> : <span>{variant === "pill" ? "でシェア" : "Xでシェア"}</span>}
     </a>
   );
 }
