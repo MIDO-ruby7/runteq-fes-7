@@ -28,7 +28,7 @@ http://creativecommons.org/licenses/by/4.0/
 
 場面:
 
-`public/illust/hero-festival.svg`（元の図。画面にはこれを 2560px と 780px で書き出した AVIF / WebP / PNG を出します）  
+`public/illust/hero-festival-2560.png`（元の 1256×702 の図を、構図のまま Lanczos で 2560px と 780px に書き出した AVIF / WebP / PNG）  
 `public/illust/spot-laptops.png`  
 `public/illust/spot-vote.png`  
 `public/illust/spot-mascot.png`  
