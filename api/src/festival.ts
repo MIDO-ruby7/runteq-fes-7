@@ -14,8 +14,8 @@ import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/st
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
-import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar } from "../../src/lib/phase";
-import { loadCalendar } from "../../src/lib/settings";
+import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote } from "../../src/lib/phase";
+import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from "../../src/lib/settings";
 import { listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
@@ -72,7 +72,42 @@ export function createApp() {
   app.get("/api/phase", async (c) => {
     const { now, calendar } = await clock(c.req.query("preview") ?? null);
     const phase = getPhase(now, calendar);
-    return c.json({ phase, label: phaseLabel[phase], message: phaseMessage[phase] });
+    return c.json({ phase, label: phaseLabel[phase], message: phaseMessage(phase, calendar) });
+  });
+
+  app.get("/api/guide", async (c) => {
+    const { calendar, database } = await clock(null);
+    const stored = await loadExplainer(database);
+    return c.json({
+      schedule: scheduleFromCalendar(calendar),
+      updateNotice: updateNotice(calendar),
+      openNote: applicationsOpenNote(calendar),
+      explainer: {
+        src: mediaSrc(stored.video),
+        poster: mediaSrc(stored.poster) ?? "/illust/explainer-poster.webp",
+      },
+    });
+  });
+
+  app.get("/api/ops/explainer", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json(await loadExplainer(await db()));
+  });
+
+  app.post("/api/ops/explainer", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const body = (await c.req.json()) as { video?: unknown; poster?: unknown };
+    const video = typeof body.video === "string" ? body.video.trim() : "";
+    const poster = typeof body.poster === "string" ? body.poster.trim() : "";
+    if (video && !mediaSrc(video)) return c.json({ error: "動画は http(s) のURLか、R2のキーで指定してください。" }, 400);
+    if (poster && !mediaSrc(poster)) return c.json({ error: "ポスターは http(s) のURLか、R2のキーで指定してください。" }, 400);
+    await saveSettings(await db(), {
+      [settingKeys.explainerVideo]: video,
+      [settingKeys.explainerPoster]: poster,
+    });
+    return c.json({ ok: true });
   });
 
   app.get("/api/hero-bubbles", async (c) => {

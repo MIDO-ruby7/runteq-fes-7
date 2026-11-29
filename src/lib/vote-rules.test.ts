@@ -4,9 +4,9 @@ import { evaluateVote, ownershipBlock, voteDenialMessage, type VoteSubject, type
 
 const votingNow = new Date("2026-12-30T15:00:00+09:00");
 const before = new Date("2026-12-26T23:59:00+09:00");
-const votingStart = new Date("2026-12-30T00:00:00+09:00");
-const votingLast = new Date("2027-01-07T23:59:59+09:00");
-const votingOver = new Date("2027-01-08T00:00:00+09:00");
+const votingStart = new Date("2026-12-27T00:00:00+09:00");
+const votingLast = new Date("2027-01-06T23:59:59+09:00");
+const votingOver = new Date("2027-01-07T00:00:00+09:00");
 
 const stranger: Voter = { id: "user_guest", githubLogin: "guest-san" };
 const owner: Voter = { id: "user_owner", githubLogin: "owner-san" };

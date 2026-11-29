@@ -2,8 +2,10 @@ import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
+import { applicationsOpenNote, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
+import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
   red: "inline-flex h-12 items-center rounded-sm bg-[#b11b3d] px-6 text-sm font-medium text-white",
@@ -25,7 +27,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-col bg-white">
       <header className="site-header">
-        <Link to="/" className="brand"><strong>第7回 RUNTEQ祭</strong></Link>
+        <Link to="/" className="brand"><Wordmark /></Link>
         <nav className="site-nav" aria-label="主要">
           {links.map(([href, label]) => (
             <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
@@ -46,7 +48,60 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+type Guide = {
+  schedule: ScheduleRow[];
+  updateNotice: string;
+  openNote: string;
+  explainer: { src: string | null; poster: string };
+};
+
+const guideFallback: Guide = {
+  schedule: scheduleFromCalendar(),
+  updateNotice: updateNotice(),
+  openNote: applicationsOpenNote(),
+  explainer: { src: null, poster: "/illust/explainer-poster.webp" },
+};
+
+function useGuide() {
+  const [guide, setGuide] = useState<Guide>(guideFallback);
+  useEffect(() => {
+    api<Guide>("/api/guide").then(setGuide).catch(() => setGuide(guideFallback));
+  }, []);
+  return guide;
+}
+
+function ScheduleList({ rows, compact = false }: { rows: ScheduleRow[]; compact?: boolean }) {
+  return (
+    <ol className={compact ? "schedule schedule-compact" : "schedule"}>
+      {rows.map((row) => (
+        <li key={row.title}>
+          <p className="eyebrow">{row.title}</p>
+          <p className="when">{row.range}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Explainer({ guide }: { guide: Guide }) {
+  const { src, poster } = guide.explainer;
+  return (
+    <figure className="explainer">
+      {src ? (
+        <video controls playsInline preload="metadata" poster={poster} src={src} width={1280} height={720} />
+      ) : (
+        <div className="explainer-empty">
+          <img src={poster} alt="第7回 RUNTEQ祭の紹介動画のポスター" width={1280} height={716} />
+          <p>紹介動画は、運営画面で URL または R2 のキーを入れると、ここに再生されます。</p>
+        </div>
+      )}
+      <figcaption>第7回 RUNTEQ祭の紹介</figcaption>
+    </figure>
+  );
+}
+
 function Home() {
+  const guide = useGuide();
   const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
   useEffect(() => {
     const preview = new URLSearchParams(location.search).get("preview");
@@ -55,73 +110,113 @@ function Home() {
       .catch(() => setBubbles([]));
   }, []);
   return (
-    <section className="fv">
-      <div className="fv-copy">
-        <h1 className="display">第7回 RUNTEQ祭</h1>
-        <p className="fv-yomi">ランテックサイ</p>
-        <p className="fv-lead">
-          <span>バトランが甲子園なら、RUNTEQ祭は文化祭。</span>
-          <span>在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span></span>
-        </p>
-        <div className="fv-actions">
-          <Link to="/apply" className={tones.red}>アプリを応募する</Link>
-          <Link to="/vote" className={tones.green}>アプリを見て投票する</Link>
-        </div>
-      </div>
-      <div className="fv-foot">
-        <p className="fv-meta">2027.1.9 SAT<br />15:00–16:00<br />RUNTEQコミュニティ</p>
-        <div className="fv-scene-wrap">
-          <img className="fv-scene" src="/illust/hero-festival.png" alt="ノートPCを囲む屋台とステージ、投票箱、猫とロボットの文化祭" />
-          <div className="hero-bubbles" aria-hidden="true">
-            {bubbles.map((bubble) => (
-              <p
-                key={bubble.id}
-                className="hero-bubble"
-                style={{
-                  left: `${bubble.left}%`,
-                  top: `${bubble.top}%`,
-                  animationDelay: `${bubble.delay}s`,
-                  animationDuration: `${bubble.duration}s`,
-                }}
-              >
-                {bubble.text}
-              </p>
-            ))}
+    <>
+      <section className="fv">
+        <div className="fv-copy">
+          <h1 className="display"><Wordmark size="hero" /></h1>
+          <p className="fv-yomi">ランテックサイ</p>
+          <p className="fv-lead">
+            <span>バトランが甲子園なら、RUNTEQ祭は文化祭。</span>
+            <span>在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span></span>
+          </p>
+          <div className="fv-actions">
+            <Link to="/apply" className={tones.red}>アプリを応募する</Link>
+            <Link to="/apps" className={tones.green}>アプリを見て投票する</Link>
           </div>
         </div>
-      </div>
-    </section>
+        <div className="fv-foot">
+          <p className="fv-meta">2027.1.9 SAT<br />15:00–16:00<br />RUNTEQコミュニティ</p>
+          <div className="fv-scene-wrap">
+            <picture>
+              <source type="image/avif" srcSet="/illust/hero-festival-780.avif 780w, /illust/hero-festival-2560.avif 2560w" sizes="100vw" />
+              <source type="image/webp" srcSet="/illust/hero-festival-780.webp 780w, /illust/hero-festival-2560.webp 2560w" sizes="100vw" />
+              <img
+                className="fv-scene"
+                src="/illust/hero-festival-2560.png"
+                srcSet="/illust/hero-festival-780.png 780w, /illust/hero-festival-2560.png 2560w"
+                sizes="100vw"
+                width={2560}
+                height={1431}
+                alt="ノートPCを囲む屋台とステージ、投票箱、猫とロボットの文化祭"
+                fetchPriority="high"
+              />
+            </picture>
+            <div className="hero-bubbles" aria-hidden="true">
+              {bubbles.map((bubble) => (
+                <p
+                  key={bubble.id}
+                  className="hero-bubble"
+                  style={{
+                    left: `${bubble.left}%`,
+                    top: `${bubble.top}%`,
+                    animationDelay: `${bubble.delay}s`,
+                    animationDuration: `${bubble.duration}s`,
+                  }}
+                >
+                  {bubble.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="band band-white">
+        <div className="band-inner">
+          <p className="eyebrow">日程</p>
+          <h2>紹介とスケジュール</h2>
+          <Explainer guide={guide} />
+          <ScheduleList rows={guide.schedule} />
+        </div>
+      </section>
+    </>
   );
 }
 
+type EntryCard = { id: string; name: string; description: string; displayName: string; imageUrl: string | null; stamps: StampCount[] };
+
 function Apps() {
-  const [entries, setEntries] = useState<{ id: string; name: string; description: string; displayName: string; imageUrl: string | null; stamps: StampCount[] }[]>([]);
+  const guide = useGuide();
+  const [entries, setEntries] = useState<EntryCard[] | null>(null);
   useEffect(() => {
-    api<{ entries: typeof entries }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
+    api<{ entries: EntryCard[] }>("/api/entries").then((data) => setEntries(data.entries)).catch(() => setEntries([]));
   }, []);
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-16">
       <h1 className="paper-sign">作品一覧</h1>
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
-        {entries.map((entry) => (
-          <article key={entry.id} className="polaroid">
-            <img src={entry.imageUrl || "/seed/key.svg"} alt="" />
-            <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
-            <p className="mt-2 text-sm leading-7">{entry.description}</p>
-            <p className="mt-3 text-xs font-bold">{entry.displayName || "名前は非公開"}</p>
-            {entry.stamps?.length ? (
-              <ul className="stamp-counts">
-                {entry.stamps.slice(0, 6).map((item) => (
-                  <li key={item.stamp}>
-                    <StampArt id={item.stamp} size={36} />
-                    <span>{item.count}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </article>
-        ))}
-      </div>
+      {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
+        <div>
+          <p className="update-note">{guide.openNote}</p>
+          <p className="update-note">{guide.updateNotice}</p>
+          <Explainer guide={guide} />
+          <ScheduleList rows={guide.schedule} />
+          <p className="empty-state">まだ応募されたアプリはありません。</p>
+        </div>
+      ) : (
+        <>
+          <p className="update-note">{guide.updateNotice}</p>
+          <ScheduleList rows={guide.schedule} compact />
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            {entries.map((entry) => (
+              <article key={entry.id} className="polaroid">
+                <img src={entry.imageUrl || "/seed/key.svg"} alt="" />
+                <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
+                <p className="mt-2 text-sm leading-7">{entry.description}</p>
+                <p className="mt-3 text-xs font-bold">{entry.displayName || "名前は非公開"}</p>
+                {entry.stamps?.length ? (
+                  <ul className="stamp-counts">
+                    {entry.stamps.slice(0, 6).map((item) => (
+                      <li key={item.stamp}>
+                        <StampArt id={item.stamp} size={36} />
+                        <span>{item.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -451,6 +546,47 @@ function ScriptView({ script }: { script: string }) {
   }
 }
 
+function ExplainerForm() {
+  const [video, setVideo] = useState("");
+  const [poster, setPoster] = useState("");
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ video: string; poster: string }>("/api/ops/explainer")
+      .then((data) => {
+        setVideo(data.video);
+        setPoster(data.poster);
+      })
+      .catch(() => setError("設定を読めませんでした。"));
+  }, []);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster }) });
+      setSaved("保存しました。");
+      setError("");
+    } catch (reason) {
+      setSaved("");
+      setError(reason instanceof Error ? reason.message : "保存できませんでした。");
+    }
+  }
+  return (
+    <form className="mt-6 grid gap-2" onSubmit={submit}>
+      <p className="font-bold">トップと一覧の紹介動画</p>
+      <p className="text-sm">URL（http または https）か、R2 に置いたオブジェクトのキー。空にするとポスターだけになります。</p>
+      <label className="text-sm">動画
+        <input className="mt-1 h-11 w-full border border-[#e6e6e6] px-2" value={video} onChange={(event) => setVideo(event.target.value)} placeholder="https://… または videos/fes.mp4" />
+      </label>
+      <label className="text-sm">ポスター
+        <input className="mt-1 h-11 w-full border border-[#e6e6e6] px-2" value={poster} onChange={(event) => setPoster(event.target.value)} placeholder="空なら用意したポスター" />
+      </label>
+      <button className={tones.red} type="submit">紹介動画を保存</button>
+      {saved ? <p className="text-sm">{saved}</p> : null}
+      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
+    </form>
+  );
+}
+
 function OpsVideos() {
   const [jobs, setJobs] = useState<{ id: string; name: string; status: string; approved: number; script: string | null }[]>([]);
   useEffect(() => {
@@ -459,6 +595,7 @@ function OpsVideos() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="paper-sign">紹介動画</h1>
+      <ExplainerForm />
       <p className="mt-3 text-sm"><Link to="/ops/stamps">スタンプを編集する</Link></p>
       <p className="mt-3 text-sm">承認するまで作品ページには出ません。ナレーションは VOICEVOX:ずんだもん。立ち絵はありません。</p>
       {jobs.map((job) => (

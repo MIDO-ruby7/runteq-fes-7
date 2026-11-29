@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import type { FestivalDb } from "./db/client";
 import { settings } from "./db/schema";
 import { festivalCalendar, type FestivalCalendar } from "./phase";
@@ -12,7 +11,38 @@ export const settingKeys = {
   eventEnd: "event_end",
   mattermostUrl: "mattermost_url",
   contactUrl: "contact_url",
+  explainerVideo: "explainer_video",
+  explainerPoster: "explainer_poster",
 } as const;
+
+/**
+ * Turn an ops value into something the page can put in src.
+ * https URL, a site path, or an R2 object key. Anything else is rejected.
+ */
+export function mediaSrc(value: string | undefined | null): string | null {
+  const raw = (value ?? "").trim();
+  if (!raw || raw.length > 500) return null;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("..")) return raw;
+  if (/^[A-Za-z0-9][A-Za-z0-9/_.-]*$/.test(raw) && !raw.includes("..")) return `/api/media/${raw}`;
+  return null;
+}
+
+export async function loadExplainer(database: FestivalDb): Promise<{ video: string; poster: string }> {
+  const map = await readAll(database);
+  return {
+    video: map.get(settingKeys.explainerVideo) ?? "",
+    poster: map.get(settingKeys.explainerPoster) ?? "",
+  };
+}
 
 export type SiteLinks = { mattermostUrl: string; contactUrl: string };
 

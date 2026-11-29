@@ -16,19 +16,19 @@ export type FestivalCalendar = {
 const at = (iso: string) => new Date(iso);
 
 /**
- * Applications run through 2026-12-29 23:59 JST (exclusive end is the next midnight).
- * Review and voting run 2026-12-30 00:00 through 2027-01-07 23:59 JST.
+ * Applications run through 2026-12-26 23:59 JST (exclusive end is the next midnight).
+ * Voting runs 2026-12-27 00:00 through 2027-01-06 23:59 JST.
  * Event day is 2027-01-09 15:00–16:00 JST (16:00 is already over).
  */
 export const festivalCalendar: FestivalCalendar = {
   timeZone: "Asia/Tokyo",
   applications: {
     start: at("2026-12-01T00:00:00+09:00"),
-    endExclusive: at("2026-12-30T00:00:00+09:00"),
+    endExclusive: at("2026-12-27T00:00:00+09:00"),
   },
   voting: {
-    start: at("2026-12-30T00:00:00+09:00"),
-    endExclusive: at("2027-01-08T00:00:00+09:00"),
+    start: at("2026-12-27T00:00:00+09:00"),
+    endExclusive: at("2027-01-07T00:00:00+09:00"),
   },
   event: {
     start: at("2027-01-09T15:00:00+09:00"),
@@ -65,14 +65,84 @@ export const phaseLabel: Record<Phase, string> = {
   after: "終了",
 };
 
-export const phaseMessage: Record<Phase, string> = {
-  before: "12月1日 0:00（日本時間）から応募がはじまります。作品の仕上げをどうぞ。",
-  applications: "応募を受け付けています。12月29日 23:59（日本時間）までに、公開したアプリのURLを出してください。",
-  voting: "作品を触って、投票できます。審査は1月7日 23:59（日本時間）までです。",
-  waiting: "審査と投票は締め切りました。当日まで、作品一覧は見られます。",
-  event: "いまは第7回RUNTEQ祭の当日です。15:00から16:00です。",
-  after: "第7回RUNTEQ祭は終わりました。応募作品は一覧から見られます。",
-};
+type TokyoParts = { year: number; month: number; day: number; hour: number; minute: number };
+
+function tokyoParts(date: Date): TokyoParts {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
+  return { year: pick("year"), month: pick("month"), day: pick("day"), hour: pick("hour"), minute: pick("minute") };
+}
+
+function clock(parts: TokyoParts): string {
+  return `${parts.hour}:${String(parts.minute).padStart(2, "0")}`;
+}
+
+/** Last instant that is still inside the period. */
+export function inclusiveEnd(period: Period): Date {
+  return new Date(period.endExclusive.getTime() - 1);
+}
+
+/** `12/26` in Asia/Tokyo. */
+export function monthDay(date: Date): string {
+  const parts = tokyoParts(date);
+  return `${parts.month}/${parts.day}`;
+}
+
+function monthDayLong(date: Date): string {
+  const parts = tokyoParts(date);
+  return `${parts.month}月${parts.day}日`;
+}
+
+export type ScheduleRow = { title: string; range: string };
+
+/** Dates shown on the top page and the app list. Derived from the calendar, not copied by hand. */
+export function scheduleFromCalendar(calendar: FestivalCalendar = festivalCalendar): ScheduleRow[] {
+  const event = tokyoParts(calendar.event.start);
+  const eventEnd = tokyoParts(calendar.event.endExclusive);
+  return [
+    { title: "応募", range: `${monthDay(calendar.applications.start)}–${monthDay(inclusiveEnd(calendar.applications))}` },
+    { title: "投票", range: `${monthDay(calendar.voting.start)}–${monthDay(inclusiveEnd(calendar.voting))}` },
+    { title: "当日", range: `${event.year}/${event.month}/${event.day} ${clock(tokyoParts(calendar.event.start))}–${clock(eventEnd)}` },
+  ];
+}
+
+export function updateNotice(calendar: FestivalCalendar = festivalCalendar): string {
+  const deadline = monthDay(inclusiveEnd(calendar.applications));
+  return `応募締切（${deadline}）までは、応募されたアプリの内容が更新されることがあります。`;
+}
+
+export function applicationsOpenNote(calendar: FestivalCalendar = festivalCalendar): string {
+  const start = monthDay(calendar.applications.start);
+  const deadline = monthDay(inclusiveEnd(calendar.applications));
+  return `応募は${start}から受け付けます。締切（${deadline}）までは、応募したアプリの内容を更新できます。`;
+}
+
+export function phaseMessage(phase: Phase, calendar: FestivalCalendar = festivalCalendar): string {
+  const appEnd = inclusiveEnd(calendar.applications);
+  const voteEnd = inclusiveEnd(calendar.voting);
+  switch (phase) {
+    case "before":
+      return `${monthDayLong(calendar.applications.start)} ${clock(tokyoParts(calendar.applications.start))}（日本時間）から応募がはじまります。作品の仕上げをどうぞ。`;
+    case "applications":
+      return `応募を受け付けています。${monthDayLong(appEnd)} ${clock(tokyoParts(appEnd))}（日本時間）までに、公開したアプリのURLを出してください。`;
+    case "voting":
+      return `作品を触って、投票できます。審査は${monthDayLong(voteEnd)} ${clock(tokyoParts(voteEnd))}（日本時間）までです。`;
+    case "waiting":
+      return "審査と投票は締め切りました。当日まで、作品一覧は見られます。";
+    case "event":
+      return `いまは第7回RUNTEQ祭の当日です。${clock(tokyoParts(calendar.event.start))}から${clock(tokyoParts(calendar.event.endExclusive))}です。`;
+    case "after":
+      return "第7回RUNTEQ祭は終わりました。応募作品は一覧から見られます。";
+  }
+}
 
 export function countdownTarget(
   phase: Phase,
@@ -115,20 +185,3 @@ export function resolveNow(preview: PreviewId | null, realNow = new Date()): Dat
   return new Date(previewInstants[preview]);
 }
 
-export const scheduleRows = [
-  {
-    title: "応募",
-    when: "12/1（火）〜12/29（火）",
-    detail: "アプリを出します。期間中は何度でも直せます。",
-  },
-  {
-    title: "審査・投票",
-    when: "12/30（水）〜1/7（木）",
-    detail: "作品を触って、投票します。",
-  },
-  {
-    title: "当日",
-    when: "1/9（土）15:00〜16:00",
-    detail: "文化祭の時間です。すべて日本時間です。",
-  },
-] as const;
