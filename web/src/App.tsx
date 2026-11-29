@@ -106,6 +106,33 @@ function GuideSections({ guide }: { guide: Guide }) {
   );
 }
 
+const HOWTO = [
+  ["01-login.webp", "GitHubでログインします。公開メンバーか、運営が承認した人だけ入れます。"],
+  ["02-list.webp", "作品一覧で、応募されたアプリを見ます。"],
+  ["03-detail.webp", "作品を開くと、説明と画面、スタンプが見られます。"],
+  ["04-apply.webp", "応募するで、アプリの内容と作成者名を入力します。応募は12/1–12/26です。"],
+  ["05-submit.webp", "公開と連絡先に同意して、応募するを押します。"],
+  ["06-mypage.webp", "マイページで、表示名とアイコンを設定できます。"],
+  ["07-vote.webp", "投票は12/27–1/6です。作品を選んで、投票を確定します。"],
+  ["08-talk.webp", "作品ページでコメントを書いて、スタンプを押せます。"],
+] as const;
+
+function HowTo() {
+  return (
+    <section className="guide-block">
+      <h2>使い方</h2>
+      <ol className="howto-grid">
+        {HOWTO.map(([file, text], index) => (
+          <li key={file} className="howto-step">
+            <img src={`/illust/howto/${file}`} alt={text} width={1100} height={800} />
+            <p><span>{index + 1}. </span>{text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function Explainer({ guide }: { guide: Guide }) {
   const { src, poster } = guide.explainer;
   return (
@@ -225,6 +252,7 @@ function Home() {
       <section className="band band-white">
         <div className="band-inner">
           <GuideSections guide={guide} />
+          <HowTo />
         </div>
       </section>
     </>

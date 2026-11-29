@@ -236,6 +236,28 @@
   .brand-name { font-size: 17px; }
 }
 .guide-block + .guide-block { margin-top: 4rem; }
+.howto-grid {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.75rem 1.5rem;
+}
+.howto-step img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid #eee;
+  background: #fff;
+}
+.howto-step p {
+  margin: 0.65rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+@media (min-width: 800px) {
+  .howto-grid { grid-template-columns: 1fr 1fr; }
+}
 .about-copy { margin-top: 1.2rem; max-width: 42rem; }
 .about-copy p { margin-top: 0.85rem; line-height: 1.9; }
 .explainer { margin-top: 1.6rem; }
