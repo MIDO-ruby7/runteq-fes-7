@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { breakJapanese } from "./line-break";
 import { writeMedia } from "./storage";
 
 export type IntroStory = {
@@ -12,6 +13,8 @@ export type IntroStory = {
   imageFile?: string | null;
   images?: string[];
   lines?: string[];
+  headlines?: string[];
+  callouts?: string[];
   /** One WAV per spoken line, in order. Missing audio is an error, not a silent video. */
   audioParts?: Uint8Array[] | null;
 };
@@ -23,38 +26,44 @@ export type IntroScene = {
   seconds: number;
   color: string;
   image: string | null;
+  callout: string;
+  focus: "left" | "center" | "right";
 };
 
 const SCENE_COLORS = ["0xB11B3D", "0x2A4BDB", "0x168A45", "0x7A3FF2", "0xE07A2F"];
 
+const FOCI = ["left", "center", "right"] as const;
+
 export function planIntroScenes(
-  story: Pick<IntroStory, "title" | "description" | "highlights" | "credits" | "images" | "lines"> & { lineSeconds?: number[] },
+  story: Pick<IntroStory, "title" | "description" | "highlights" | "credits" | "images" | "lines" | "headlines" | "callouts"> & { lineSeconds?: number[] },
 ): IntroScene[] {
   const images = (story.images ?? []).filter(Boolean).slice(0, 3);
-  const spoken = (story.lines ?? []).map((line) => line.trim()).filter(Boolean);
-  const lines = spoken.length
-    ? spoken
+  const lines = (story.lines ?? []).map((line) => line.trim()).filter(Boolean);
+  const spoken = lines.length
+    ? lines
     : [
-        `${story.title}、ちょっと見てほしいのだ`,
-        story.description || story.title,
-        story.description || story.title,
-        story.highlights[0] || story.description || story.title,
-        story.highlights[1] || "画面の流れが、その場で分かるのだ",
+        `${story.title}、また私？ってなってない？`,
+        "同じ人ばかりやって、不公平が続いてるのだ",
+        story.highlights[0] ? `${story.highlights[0]}が、ここで分かるのだ` : "最初の画面で、今日やることが分かるのだ",
+        story.highlights[1] ? `${story.highlights[1]}が、ここで分かるのだ` : "記録が残るから、あとから見返せるのだ",
+        story.highlights[2] ? `${story.highlights[2]}が、ここで分かるのだ` : "次に押すところが、迷わないのだ",
         "RUNTEQ祭で投票してね",
-        story.credits,
       ];
-  const defaults = [2, 6, 6, 6, 6, 5, 5, 4];
-  return lines.map((line, index) => {
-    const ending = index === lines.length - 1;
+  const floors = [4.5, 5.5, 7, 7, 7, 5.5];
+  return spoken.map((line, index) => {
+    const ending = index === spoken.length - 1;
     const pictured = !ending && index >= 2 && index <= 4;
-    const seconds = story.lineSeconds?.[index] ?? defaults[index] ?? 5;
+    const voiced = story.lineSeconds?.[index] ?? floors[index] ?? 6;
+    const seconds = Math.max(voiced, floors[index] ?? 5);
     return {
-      text: ending ? story.title : line,
-      sub: ending ? "RUNTEQ祭で投票してね" : "",
+      text: ending ? story.title : story.headlines?.[index] || [...line].slice(0, 8).join(""),
+      sub: ending ? "RUNTEQ祭で投票してね" : line,
       foot: ending ? story.credits : "",
-      seconds: index === 0 ? Math.max(2, seconds) : Math.max(1.4, seconds),
+      seconds: index === 0 ? Math.max(3, seconds) : Math.max(2.2, seconds),
       color: SCENE_COLORS[index % SCENE_COLORS.length],
       image: pictured ? images[index - 2] ?? null : null,
+      callout: pictured ? story.callouts?.[index] || story.headlines?.[index] || "" : "",
+      focus: FOCI[(index - 2 + FOCI.length) % FOCI.length],
     };
   });
 }
@@ -93,43 +102,41 @@ function escapeDrawtext(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\u2019").replace(/%/g, "\\%").slice(0, 90);
 }
 
-function captionLines(value: string): [string, string] {
-  const chars = [...value.trim()].slice(0, 48);
-  if (chars.length <= 24) return [chars.join(""), ""];
-  return [chars.slice(0, 24).join(""), chars.slice(24).join("")];
+const BGM_FILE = path.join(process.cwd(), "public/audio/carefree-excerpt.mp3");
+
+function fontArg(): string {
+  return fs.existsSync(FONT) ? `fontfile=${FONT}:` : "";
 }
 
-async function colorCard(file: string, color: string, text: string, sub: string, foot: string, seconds: number) {
-  const font = fs.existsSync(FONT) ? `:fontfile=${FONT}` : "";
-  const fontArg = font ? font.slice(1) + ":" : "";
-  const fadeOut = Math.max(0, seconds - 0.35).toFixed(2);
-  const [lineA, lineB] = captionLines(text);
-  const long = [...text].length > 18;
+function festivalBase(seconds: number): string[] {
+  return ["-f", "lavfi", "-t", seconds.toFixed(3), "-i", `color=c=0x3A1020:s=${FRAME_W}x${FRAME_H}:r=25`];
+}
+
+function festivalLook(extra: string): string {
+  return [
+    "geq=r='88+95*Y/H':g='18+34*Y/H':b='40+22*X/W'",
+    "drawbox=x=0:y=0:w=34:h=ih:color=0xF2C14E:t=fill",
+    "drawbox=x=iw-34:y=0:w=34:h=ih:color=0xB11B3D:t=fill",
+    "drawbox=x=48:y=0:w=10:h=ih:color=white@0.18:t=fill",
+    "drawbox=x=iw-58:y=0:w=10:h=ih:color=white@0.14:t=fill",
+    extra,
+  ].filter(Boolean).join(",");
+}
+
+function textFilters(headline: string, sub: string, foot: string, top: boolean): string {
+  const font = fontArg();
+  const lines = breakJapanese(sub, top ? 22 : 18);
   const draws = [
-    text && !long ? `drawtext=${fontArg}text='${escapeDrawtext(text)}':fontsize=72:fontcolor=white:x=(w-text_w)/2:y=(h/2)-120` : "",
-    long ? `drawtext=${fontArg}text='${escapeDrawtext(lineA)}':fontsize=48:fontcolor=white:x=(w-text_w)/2:y=(h/2)-140` : "",
-    long && lineB ? `drawtext=${fontArg}text='${escapeDrawtext(lineB)}':fontsize=48:fontcolor=white:x=(w-text_w)/2:y=(h/2)-70` : "",
-    sub ? `drawtext=${fontArg}text='${escapeDrawtext(sub)}':fontsize=46:fontcolor=white:x=(w-text_w)/2:y=(h/2)+20` : "",
-    foot ? `drawtext=${fontArg}text='${escapeDrawtext(foot)}':fontsize=34:fontcolor=white:x=(w-text_w)/2:y=(h/2)+100` : "",
-  ].filter(Boolean);
-  const filter = [`fade=t=in:st=0:d=0.3,fade=t=out:st=${fadeOut}:d=0.3`, ...draws].join(",");
-  await run("ffmpeg", [
-    "-y",
-    "-f",
-    "lavfi",
-    "-i",
-    `color=c=${color}:s=${FRAME_W}x${FRAME_H}:d=${seconds}`,
-    "-vf",
-    filter,
-    "-r",
-    "25",
-    "-c:v",
-    "libx264",
-    "-pix_fmt",
-    "yuv420p",
-    "-an",
-    file,
-  ]);
+    `drawtext=${font}text='RUNTEQ祭':fontsize=28:fontcolor=0xF2C14E:x=80:y=36`,
+    headline
+      ? `drawtext=${font}text='${escapeDrawtext(headline)}':fontsize=88:fontcolor=white:borderw=2:bordercolor=0x2A1020:x=(w-text_w)/2:y='${top ? "96+48*exp(-3*t)" : "78+36*exp(-3*t)"}'`
+      : "",
+    lines[0] ? `drawtext=${font}text='${escapeDrawtext(lines[0])}':fontsize=36:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${top ? 250 : 188}` : "",
+    lines[1] ? `drawtext=${font}text='${escapeDrawtext(lines[1])}':fontsize=36:fontcolor=0xFFF6E8:x=(w-text_w)/2:y=${top ? 302 : 234}` : "",
+    foot ? `drawtext=${font}text='${escapeDrawtext(foot)}':fontsize=32:fontcolor=white:x=(w-text_w)/2:y=${top ? 390 : 980}` : "",
+    foot ? `drawtext=${font}text='BGM Carefree / Kevin MacLeod':fontsize=24:fontcolor=white@0.85:x=(w-text_w)/2:y=h-72` : "",
+  ];
+  return draws.filter(Boolean).join(",");
 }
 
 function probeSize(image: string): Promise<{ width: number; height: number }> {
@@ -148,43 +155,45 @@ function probeSize(image: string): Promise<{ width: number; height: number }> {
   });
 }
 
-async function framedShot(file: string, color: string, text: string, _sub: string, seconds: number, image: string) {
+async function festivalCard(file: string, headline: string, sub: string, foot: string, seconds: number) {
+  const plate = festivalLook(textFilters(headline, sub, foot, true));
+  await run("ffmpeg", ["-y", ...festivalBase(seconds), "-vf", plate, "-r", "25", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", file]);
+}
+
+async function deviceShot(
+  file: string,
+  headline: string,
+  sub: string,
+  callout: string,
+  focus: "left" | "center" | "right",
+  seconds: number,
+  image: string,
+) {
   const source = await probeSize(image);
-  const fit = fitFrameSize(source.width, source.height);
+  const slotW = 1240;
+  const slotH = 700;
   const frames = Math.max(25, Math.round(seconds * 25));
-  const headroom = Math.min(1.045, source.width / fit.width, source.height / fit.height);
-  const zoom = headroom > 1.01;
-  const prepW = zoom ? Math.floor((fit.width * headroom) / 2) * 2 : fit.width;
-  const prepH = zoom ? Math.floor((fit.height * headroom) / 2) * 2 : fit.height;
-  const font = fs.existsSync(FONT) ? `:fontfile=${FONT}` : "";
-  const radius = 28;
-  const round = `format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(abs(W/2-X),W/2-${radius})*gt(abs(H/2-Y),H/2-${radius}),if(lte(hypot(abs(W/2-X)-(W/2-${radius}),abs(H/2-Y)-(H/2-${radius})),${radius}),255,0),255)'`;
-  const picture = zoom
-    ? `scale=${prepW}:${prepH}:flags=lanczos,zoompan=z='1+${(headroom - 1).toFixed(4)}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${fit.width}x${fit.height}:fps=25,${round}`
-    : `scale=${fit.width}:${fit.height}:flags=lanczos,${round}`;
-  const fadeOut = Math.max(0, seconds - 0.35).toFixed(2);
-  const fontArg = font ? font.slice(1) + ":" : "";
-  const [captionMain, captionNext] = captionLines(text);
-  const caption = [
-    `fade=t=in:st=0:d=0.3,fade=t=out:st=${fadeOut}:d=0.3`,
-    "drawbox=x=120:y=ih-250:w=iw-240:h=170:color=black@0.42:t=fill",
-    `drawtext=${fontArg}text='${escapeDrawtext(captionMain)}':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-210`,
-    captionNext ? `drawtext=${fontArg}text='${escapeDrawtext(captionNext)}':fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-150` : "",
-  ].filter(Boolean).join(",");
+  const focusX = focus === "right" ? "0.78" : focus === "left" ? "0.08" : "0.4";
+  const evenW = source.width - (source.width % 2);
+  const evenH = source.height - (source.height % 2);
+  const font = fontArg();
+  const calloutBox = focus === "right" ? "x=760:y=200:w=460:h=170" : focus === "left" ? "x=90:y=200:w=520:h=100" : "x=430:y=170:w=430:h=210";
+  const calloutTextY = focus === "left" ? 228 : focus === "right" ? 255 : 245;
+  const calloutTextX = focus === "right" ? "x=790" : focus === "left" ? "x=120" : "x=470";
+  const calloutDraw = callout
+    ? `,drawbox=${calloutBox}:color=0xF2C14E@0.94:t=fill,drawtext=${font}text='${escapeDrawtext(callout)}':fontsize=34:fontcolor=0x2A1020:borderw=0:${calloutTextX}:y=${calloutTextY}`
+    : "";
+  const picture = `scale=${evenW}:${evenH}:flags=lanczos,zoompan=z='1+0.07*on/${frames}':x='(iw-iw/zoom)*${focusX}':y='(ih-ih/zoom)*0.42':d=${frames}:s=${slotW}x${slotH}:fps=25,pad=1288:748:24:24:color=0x2A2118${calloutDraw}`;
+  const plate = `[1:v]${festivalLook("")}[bg];[0:v]${picture}[shot];[bg][shot]overlay=x=(W-w)/2:y=300:shortest=1,${textFilters(headline, sub, "", false)}`;
   await run("ffmpeg", [
     "-y",
     "-loop",
     "1",
     "-i",
     image,
-    "-f",
-    "lavfi",
-    "-t",
-    String(seconds),
-    "-i",
-    `color=c=${color}:s=${FRAME_W}x${FRAME_H}:r=25`,
+    ...festivalBase(seconds),
     "-filter_complex",
-    `[0:v]${picture},split[sharp][shadowsrc];[shadowsrc]geq=r=0:g=0:b=0:a='alpha(X,Y)*0.45',gblur=sigma=14[shadow];[1:v][shadow]overlay=x=(W-w)/2+10:y=78:shortest=1[bg];[bg][sharp]overlay=x=(W-w)/2:y=64:shortest=1,${caption}`,
+    plate,
     "-r",
     "25",
     "-c:v",
@@ -230,35 +239,73 @@ async function voiceTrack(dir: string, parts: Uint8Array[], sceneSeconds: number
   return out;
 }
 
-async function mixPromo(picture: string, voice: string, out: string): Promise<void> {
+async function crossfade(files: string[], durations: number[], out: string): Promise<void> {
+  const blend = 0.32;
+  if (files.length === 1) {
+    fs.copyFileSync(files[0], out);
+    return;
+  }
+  const args = ["-y"];
+  for (const file of files) args.push("-i", file);
+  let prev = "[0:v]";
+  let offset = durations[0] - blend;
+  let filter = "";
+  for (let index = 1; index < files.length; index += 1) {
+    const label = index === files.length - 1 ? "[v]" : `[x${index}]`;
+    const transition = index % 2 === 0 ? "smoothleft" : "slideleft";
+    filter += `${prev}[${index}:v]xfade=transition=${transition}:duration=${blend}:offset=${offset.toFixed(3)}${label};`;
+    prev = label;
+    offset += durations[index] - blend;
+  }
+  args.push("-filter_complex", filter.slice(0, -1), "-map", "[v]", "-c:v", "libx264", "-crf", "30", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-an", out);
+  await run("ffmpeg", args);
+}
+
+function transitionTimes(durations: number[], blend = 0.32): number[] {
+  const times: number[] = [];
+  let offset = durations[0] - blend;
+  for (let index = 1; index < durations.length; index += 1) {
+    times.push(Math.max(0, offset));
+    offset += durations[index] - blend;
+  }
+  return times;
+}
+
+async function mixPromo(picture: string, voice: string, out: string, durations: number[]): Promise<void> {
+  if (!fs.existsSync(BGM_FILE)) throw new Error("BGM ファイルがありません。正弦波では書き出しません。");
   const duration = await probeDuration(picture);
-  const fade = Math.max(0, duration - 1.2).toFixed(2);
+  const fade = Math.max(0, duration - 1.4).toFixed(2);
+  const hits = transitionTimes(durations);
+  const split = hits.map((_, index) => `[s${index}]`).join("");
+  const delayed = hits
+    .map((time, index) => `[s${index}]adelay=${Math.round(time * 1000)}|${Math.round(time * 1000)},volume=0.18[d${index}]`)
+    .join(";");
+  const seLabels = hits.map((_, index) => `[d${index}]`).join("");
+  const weights = ["0.4", "1", ...hits.map(() => "0.3")].join(" ");
   await run("ffmpeg", [
     "-y",
     "-i",
     picture,
     "-i",
     voice,
+    "-stream_loop",
+    "-1",
+    "-i",
+    BGM_FILE,
     "-f",
     "lavfi",
     "-t",
-    duration.toFixed(3),
+    "0.28",
     "-i",
-    "aevalsrc=0.045*sin(2*PI*196*t)+0.03*sin(2*PI*247*t)+0.02*sin(2*PI*294*t):s=44100",
+    "anoisesrc=color=pink:amplitude=0.2,highpass=f=900,lowpass=f=4200,afade=t=in:d=0.02,afade=t=out:st=0.08:d=0.18",
     "-filter_complex",
-    `[2:a]lowpass=f=900,afade=t=in:st=0:d=0.6,afade=t=out:st=${fade}:d=1.1,volume=0.7[bed];[bed][1:a]sidechaincompress=threshold=0.02:ratio=12:attack=20:release=400[ducked];[ducked][1:a]amix=inputs=2:duration=first:normalize=0:weights='0.35 1'[a]`,
+    `[1:a]asplit=2[voice][sc];[2:a]atrim=0:${duration.toFixed(3)},volume=0.22,afade=t=in:st=0:d=0.8,afade=t=out:st=${fade}:d=1.2[bed];[bed][sc]sidechaincompress=threshold=0.02:ratio=8:attack=25:release=350[ducked];[3:a]asplit=${hits.length}${split};${delayed};[ducked][voice]${seLabels}amix=inputs=${2 + hits.length}:duration=first:normalize=0:weights='${weights}'[a]`,
     "-map",
     "0:v",
     "-map",
     "[a]",
     "-c:v",
-    "libx264",
-    "-crf",
-    "30",
-    "-preset",
-    "veryfast",
-    "-pix_fmt",
-    "yuv420p",
+    "copy",
     "-c:a",
     "aac",
     "-b:a",
@@ -288,22 +335,16 @@ export const ffmpegRenderer: IntroRenderer = {
     const parts = scenes.map((scene, index) => ({ ...scene, file: path.join(dir, `${index + 1}.mp4`) }));
     for (const part of parts) {
       if (part.image && fs.existsSync(part.image)) {
-        try {
-          await framedShot(part.file, part.color, part.text, part.sub, part.seconds, part.image);
-          continue;
-        } catch {
-          // a missing decoder falls back to the caption card
-        }
+        await deviceShot(part.file, part.text, part.sub, part.callout, part.focus, part.seconds, part.image);
+      } else {
+        await festivalCard(part.file, part.text, part.sub, part.foot, part.seconds);
       }
-      await colorCard(part.file, part.color, part.text, part.sub, part.foot, part.seconds);
     }
-    const list = path.join(dir, "list.txt");
-    fs.writeFileSync(list, parts.map((part) => `file '${part.file}'`).join("\n"));
     const picture = path.join(dir, "picture.mp4");
-    await run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
+    await crossfade(parts.map((part) => part.file), parts.map((part) => part.seconds), picture);
     const voice = await voiceTrack(dir, audioParts, parts.map((part) => part.seconds));
     const out = path.join(dir, "intro.mp4");
-    await mixPromo(picture, voice, out);
+    await mixPromo(picture, voice, out, parts.map((part) => part.seconds));
     const relative = writeMedia(`intros/${Date.now()}-${story.title.slice(0, 12).replace(/\W/g, "") || "intro"}.mp4`, fs.readFileSync(out));
     fs.rmSync(dir, { recursive: true, force: true });
     return { relativePath: relative, mime: "video/mp4" };

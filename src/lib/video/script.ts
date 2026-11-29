@@ -1,5 +1,7 @@
 export const ZUNDA_CREDIT = "VOICEVOX:ずんだもん";
 
+export type IntroSlide = { headline: string; caption: string; callout: string; seconds: number };
+
 export type IntroScript = {
   title: string;
   credit: typeof ZUNDA_CREDIT;
@@ -7,7 +9,7 @@ export type IntroScript = {
   codeUsed: boolean;
   note: string;
   narration: string[];
-  slides: { caption: string; seconds: number }[];
+  slides: IntroSlide[];
 };
 
 export function parseGithubRepo(repoUrl: string | null): { owner: string; repo: string } | null {
@@ -51,26 +53,70 @@ export async function readPublicRepo(repoUrl: string | null, fetchImpl: typeof f
   return { readme, files };
 }
 
-function slide(caption: string, seconds: number) {
-  return { caption: caption.slice(0, 80), seconds };
+function slide(headline: string, caption: string, callout: string, seconds: number): IntroSlide {
+  return { headline: headline.slice(0, 16), caption: caption.slice(0, 90), callout: callout.slice(0, 16), seconds };
 }
 
 function assignSeconds(count: number): number[] {
-  const preset = [2, 6, 6, 6, 6, 5, 4, 3];
+  const preset = [4, 6, 7, 7, 7, 6];
   const seconds = preset.slice(0, count);
-  while (seconds.length < count) seconds.push(4);
+  while (seconds.length < count) seconds.push(5);
   let total = seconds.reduce((sum, value) => sum + value, 0);
-  while (total > 45 && seconds.length > 1) {
-    const index = seconds.findIndex((value, item) => item > 0 && value > 3);
-    if (index < 0) break;
+  while (total > 45 && seconds.some((value) => value > 4)) {
+    const index = seconds.findIndex((value) => value > 4);
     seconds[index] -= 1;
     total -= 1;
   }
   while (total < 30) {
-    seconds[Math.min(1, seconds.length - 1)] += 1;
+    seconds[Math.min(2, seconds.length - 1)] += 1;
     total += 1;
   }
   return seconds;
+}
+
+function featurePool(highlights: string[], readmeLine: string, files: string[], description: string): string[] {
+  const skip = /readme|license|gitignore|package|tsconfig|node_modules/i;
+  const pool: string[] = [];
+  const push = (value: string) => {
+    const text = value.trim();
+    if (!text || text === description || (description && text.includes(description))) return;
+    if (skip.test(text)) return;
+    if (!pool.includes(text)) pool.push(text);
+  };
+  highlights.forEach(push);
+  push(readmeLine);
+  files.forEach((file) => push(file.replace(/\.[^.]+$/, "")));
+  for (const extra of ["最初の画面で今日やることが分かる", "記録が残るからあとで見返せる", "次に押すところが迷わない"]) {
+    if (pool.length >= 3) break;
+    push(extra);
+  }
+  return pool.slice(0, 3);
+}
+
+function spokenFeature(feature: string): string {
+  if (feature.includes("のだ") || /[。！？]$/.test(feature) || feature.includes("ます")) return feature;
+  if ([...feature].length > 12) return `${feature}のだ`;
+  return `${feature}が、ここで分かるのだ`;
+}
+
+function beatsFor(name: string, features: string[]): { headline: string; spoken: string; callout: string }[] {
+  const duty = /当番|朝ごはん/.test(name);
+  const hook = duty ? "朝ごはん当番、また私？ってなってない？" : `${name}、まだ手で回してない？`;
+  const pain = duty ? "同じ人ばかり作って、不公平な朝が続いてるのだ" : `${name}の前に、面倒が残ったままなのだ`;
+  const featureBeats = features.map((feature) => {
+    const headline = [...feature.split(/[、。]/)[0]].slice(0, 8).join("");
+    return {
+      headline,
+      spoken: spokenFeature(feature),
+      callout: headline,
+    };
+  });
+  return [
+    { headline: duty ? "また私？" : [...name].slice(0, 8).join(""), spoken: hook, callout: "" },
+    { headline: duty ? "偏る朝" : "面倒が残る", spoken: pain, callout: "" },
+    ...featureBeats,
+    { headline: name, spoken: `気に入ったら、RUNTEQ祭で投票してね。ナレーションは${ZUNDA_CREDIT}`, callout: "" },
+  ];
 }
 
 export async function buildIntroScript(
@@ -79,24 +125,18 @@ export async function buildIntroScript(
 ): Promise<IntroScript> {
   const repo = await readPublicRepo(input.repoUrl, fetchImpl);
   const codeUsed = "readme" in repo;
-  const features = input.highlights
+  const highlights = input.highlights
     .split("\n")
     .map((line) => line.replace(/^[-*]\s*/, "").trim())
     .filter(Boolean);
   const fromReadme = codeUsed
-    ? repo.readme.split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("#") && !line.startsWith("!"))
+    ? repo.readme.split("\n").map((line) => line.trim()).find((line) => line && !line.startsWith("#") && !line.startsWith("!")) ?? ""
     : "";
-  const narration = [
-    `${input.name}、ちょっと見てほしいのだ`,
-    `困りごとがあるのだ。${input.description}`,
-    `${input.name}は、こう動くのだ。${input.description}`,
-    features[0] || input.description,
-    fromReadme ? fromReadme.slice(0, 80) : features[1] || "画面の流れが、その場で分かるのだ",
-    features[2] || "次にやることが、アプリの中で分かるのだ",
-    "気に入ったら、RUNTEQ祭で投票してね",
-    `ナレーションは${ZUNDA_CREDIT}`,
-  ];
-  const slides = narration.map((line, index) => slide(line, assignSeconds(narration.length)[index] ?? 4));
+  const features = featurePool(highlights, fromReadme, codeUsed ? repo.files : [], input.description.trim());
+  const beats = beatsFor(input.name, features);
+  const timed = assignSeconds(beats.length);
+  const narration = beats.map((beat) => beat.spoken);
+  const slides = beats.map((beat, index) => slide(beat.headline, beat.spoken, beat.callout, timed[index] ?? 5));
   const seconds = slides.reduce((sum, item) => sum + item.seconds, 0);
   const script: IntroScript = {
     title: input.name,
@@ -123,7 +163,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
         messages: [
           {
             role: "user",
-            content: `祭の紹介ナレーションを8行にして。1行目は2秒で言い切れるフック。2行目は困りごと。3行目は何をするアプリか。4から6行目は機能。7行目は「RUNTEQ祭で投票してね」。8行目に必ず「${ZUNDA_CREDIT}」。ずんだもんの口調。立ち絵の指示は書かない。JSONだけ返す: {"narration":["","","","","","","",""]}\n${script.narration.join("\n")}`,
+            content: `祭の紹介を6行。各行は前の行と別の内容。応募文をそのまま繰り返さない。1行目は具体的な問い。2行目は具体的な困りごと。3から5行目は別々の機能。6行目は「RUNTEQ祭で投票してね」と「${ZUNDA_CREDIT}」。ずんだもんの口調。立ち絵は書かない。JSONだけ: {"narration":["","","","","",""]}\n${script.narration.join("\n")}`,
           },
         ],
       }),
@@ -135,7 +175,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
     if (!match) return script;
     const parsed = JSON.parse(match[0]) as { narration?: unknown };
     if (!Array.isArray(parsed.narration)) return script;
-    const narration = parsed.narration.map((line) => String(line).slice(0, 140)).filter(Boolean).slice(0, 8);
+    const narration = parsed.narration.map((line) => String(line).slice(0, 140)).filter(Boolean).slice(0, 6);
     if (narration.length < 4) return script;
     if (!narration.some((line) => line.includes("投票してね"))) narration.push("RUNTEQ祭で投票してね");
     if (!narration.some((line) => line.includes(ZUNDA_CREDIT))) narration.push(`ナレーションは${ZUNDA_CREDIT}`);
@@ -143,7 +183,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
     return {
       ...script,
       narration,
-      slides: narration.map((line, index) => slide(line, timed[index] ?? 4)),
+      slides: narration.map((line, index) => slide([...line].slice(0, 8).join(""), line, index >= 2 && index < narration.length - 1 ? [...line].slice(0, 10).join("") : "", timed[index] ?? 5)),
       seconds: timed.reduce((sum, value) => sum + value, 0),
     };
   } catch {

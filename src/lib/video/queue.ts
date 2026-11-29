@@ -62,6 +62,8 @@ async function pump() {
       imageFile: entry.imageUrl,
       images,
       lines: script.narration,
+      headlines: script.slides.map((slide) => slide.headline),
+      callouts: script.slides.map((slide) => slide.callout),
       audioParts,
     });
     await database

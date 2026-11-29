@@ -2,7 +2,11 @@
 
 ## 紹介動画の BGM
 
-紹介動画の薄いパッドは、このアプリの ffmpeg がその場で合成した正弦波です。第三者の音源は使っていません。権利表記は不要です。ナレーションの下で音量を下げています。ずんだもんの声は VOICEVOX で、映像の終わりに `VOICEVOX:ずんだもん` と出します。立ち絵は使いません。
+"Carefree" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+紹介動画ではこの曲の一部をループし、ずんだもんの声の下で音量を下げています。終わりのカードにも曲名を出します。ずんだもんの声は VOICEVOX で、立ち絵は使いません。切り替えには短いノイズの効果音を足しています。これはこのアプリで作った音です。
 
 ## フォント
 

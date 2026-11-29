@@ -13,8 +13,8 @@ describe("intro scenes", () => {
   it("uses caption cards when the app has no screenshots", () => {
     const scenes = planIntroScenes({ ...story, images: [] });
     expect(scenes.every((scene) => scene.image === null)).toBe(true);
-    expect(scenes[0].seconds).toBeGreaterThanOrEqual(2);
-    expect(scenes[0].seconds).toBeLessThanOrEqual(2.5);
+    expect(scenes[0].seconds).toBeGreaterThanOrEqual(3);
+    expect(scenes[0].text.length).toBeGreaterThan(0);
     expect(scenes.at(-1)).toMatchObject({ text: story.title, sub: "RUNTEQ祭で投票してね", foot: ZUNDA_CREDIT, image: null });
     const total = scenes.reduce((sum, scene) => sum + scene.seconds, 0);
     expect(total).toBeGreaterThanOrEqual(30);

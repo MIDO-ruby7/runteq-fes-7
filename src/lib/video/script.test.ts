@@ -16,6 +16,8 @@ describe("intro script", () => {
     expect(script.note).toContain("非公開");
     expect(script.credit).toBe(ZUNDA_CREDIT);
     expect(script.narration.join("\n")).toContain(ZUNDA_CREDIT);
+    expect(script.narration.join("\n")).not.toContain("当番を回すアプリです。");
+    expect(new Set(script.narration).size).toBe(script.narration.length);
     expect(script.seconds).toBeGreaterThanOrEqual(30);
     expect(script.seconds).toBeLessThanOrEqual(60);
   });
