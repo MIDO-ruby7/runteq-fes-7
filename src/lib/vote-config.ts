@@ -99,6 +99,8 @@ export function evaluateConfiguredAnswer(input: {
 
 export function answerDenialMessage(reason: AnswerDenial, maxPicks = 3): string {
   switch (reason) {
+    case "not_started":
+      return "投票はまだ始まっていません。";
     case "closed":
     case "outside_period":
       return "この質問はいま受け付けていません。";

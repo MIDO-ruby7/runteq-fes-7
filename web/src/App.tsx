@@ -7,7 +7,9 @@ import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
+import { parseStampParam } from "../../src/lib/list-search";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
+import { squareIconFile } from "./icon-file";
 import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
@@ -421,6 +423,7 @@ type EntryCard = {
   id: string;
   name: string;
   description: string;
+  appUrl?: string;
   displayName: string;
   devStyle?: string;
   iconUrl: string;
@@ -446,15 +449,16 @@ function Apps() {
   const like = params.get("like") === "1";
   const stamped = params.get("stamped") === "1";
   const stamp = params.get("stamp") ?? "";
+  const selectedStamps = parseStampParam(stamp);
   const [draft, setDraft] = useState(q);
-  const [stamps, setStamps] = useState<{ id: string; label: string; hidden?: boolean }[]>([]);
+  const [stamps, setStamps] = useState<{ id: string; label: string; src: string; hidden?: boolean }[]>([]);
   const [entries, setEntries] = useState<EntryCard[] | null>(null);
   const filtering = Boolean(q || (user && (like || stamped || stamp)));
   useEffect(() => setDraft(q), [q]);
   useEffect(() => {
     if (!user) return;
-    api<{ stamps: { id: string; label: string; hidden?: boolean }[] }>("/api/stamps")
-      .then((data) => setStamps(data.stamps.filter((item) => !item.hidden && item.id !== "❤️")))
+    api<{ stamps: { id: string; label: string; src: string; hidden?: boolean }[] }>("/api/stamps")
+      .then((data) => setStamps(data.stamps.filter((item) => !item.hidden && item.id !== "❤️" && item.src)))
       .catch(() => setStamps([]));
   }, [user]);
   useEffect(() => {
@@ -475,13 +479,13 @@ function Apps() {
     if (q) query.set("q", q);
     if (user && like) query.set("like", "1");
     if (user && stamped) query.set("stamped", "1");
-    if (user && stamp) query.set("stamp", stamp);
+    if (user && selectedStamps.length > 0) query.set("stamp", selectedStamps.join(","));
     const suffix = query.toString();
     setEntries(null);
     api<{ entries: EntryCard[] }>(`/api/entries${suffix ? `?${suffix}` : ""}`)
       .then((data) => setEntries(data.entries))
       .catch(() => setEntries([]));
-  }, [q, like, stamped, stamp, user]);
+  }, [q, like, stamped, stamp, selectedStamps.join(","), user]);
   function setFlag(key: "like" | "stamped", on: boolean) {
     setParams((current) => {
       const copy = new URLSearchParams(current);
@@ -490,7 +494,11 @@ function Apps() {
       return copy;
     }, { replace: true });
   }
-  function setStamp(value: string) {
+  function toggleStamp(id: string) {
+    const next = new Set(selectedStamps);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    const value = [...next].join(",");
     setParams((current) => {
       const copy = new URLSearchParams(current);
       if (value) copy.set("stamp", value);
@@ -507,15 +515,21 @@ function Apps() {
           <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="アプリ名、読みがな、説明、作者" />
         </label>
         {user ? (
-          <div className="list-checks">
-            <label className="choice"><input type="checkbox" checked={like} onChange={(event) => setFlag("like", event.target.checked)} />自分がいいねした作品</label>
-            <label className="choice"><input type="checkbox" checked={stamped} onChange={(event) => setFlag("stamped", event.target.checked)} />自分がスタンプを押した作品</label>
-            <label className="list-stamp">スタンプ
-              <select value={stamp} onChange={(event) => setStamp(event.target.value)}>
-                <option value="">指定しない</option>
-                {stamps.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-            </label>
+          <div className="list-filters">
+            <div className="filter-pills">
+              <button type="button" className={like ? "filter-pill on" : "filter-pill"} aria-pressed={like} onClick={() => setFlag("like", !like)}>いいねした作品</button>
+              <button type="button" className={stamped ? "filter-pill on" : "filter-pill"} aria-pressed={stamped} onClick={() => setFlag("stamped", !stamped)}>スタンプを押した作品</button>
+            </div>
+            <div className="stamp-picks" role="group" aria-label="スタンプ">
+              {stamps.map((item) => {
+                const on = selectedStamps.includes(item.id);
+                return (
+                  <button key={item.id} type="button" className={on ? "stamp-pick on" : "stamp-pick"} aria-pressed={on} aria-label={item.label} onClick={() => toggleStamp(item.id)}>
+                    <img src={item.src} alt="" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ) : null}
         {filtering ? <button className="list-clear" type="button" onClick={() => { setDraft(""); setParams({}, { replace: true }); }}>条件をクリア</button> : null}
@@ -542,6 +556,7 @@ function Apps() {
                   coverUrl: entry.ogImage,
                   mine: entry.mine ?? [],
                   commentCount: entry.commentCount ?? 0,
+                  appUrl: entry.appUrl,
                 }}
               />
             ))}
@@ -580,14 +595,14 @@ function Detail() {
   const [params] = useSearchParams();
   const xVariant = xShareVariant(params.get("xshare"));
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -624,6 +639,7 @@ function Detail() {
           mine,
           commentCount: comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0),
           repoUrl: entry.repoUrl,
+          appUrl: entry.appUrl,
         }}
       />
       {entry.highlights ? <p className="photo-highlights">{entry.highlights}</p> : null}
@@ -891,7 +907,7 @@ function Apply() {
   async function uploadIcon(file: File | null) {
     if (!file) return;
     const body = new FormData();
-    body.set("file", file);
+    body.set("file", await squareIconFile(file));
     try {
       const saved = await api<{ path: string }>("/api/uploads/icon", { method: "POST", body });
       set("iconPath", saved.path);
@@ -1276,7 +1292,7 @@ function Me() {
   async function uploadIcon(file: File | null) {
     if (!file) return;
     const body = new FormData();
-    body.set("file", file);
+    body.set("file", await squareIconFile(file));
     try {
       const saved = await api<{ path: string }>("/api/uploads/icon", { method: "POST", body });
       setIconKey(saved.path);

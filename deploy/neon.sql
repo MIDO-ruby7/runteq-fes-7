@@ -222,3 +222,7 @@ CREATE TABLE IF NOT EXISTS login_approvals (
 ALTER TABLE votes ADD COLUMN IF NOT EXISTS comment TEXT;
 
 ALTER TABLE entries ADD COLUMN IF NOT EXISTS og_image TEXT;
+
+-- Submitted apps are public immediately. Older rows saved with verified = 0 never appeared.
+-- Idempotent: rows that are already 1 stay 1. The hidden flag is left alone.
+UPDATE entries SET verified = 1 WHERE verified = 0;

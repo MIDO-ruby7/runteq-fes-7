@@ -26,9 +26,14 @@ export function entryMatchesQuery(entry: SearchableEntry, raw: string): boolean 
   return haystack.includes(needle);
 }
 
-export function matchesOwnReactions(mine: string[], filters: { like: boolean; stamped: boolean; stamp: string }): boolean {
+/** `stamp=kusa` and `stamp=kusa,sugoi` both parse. Empty pieces are dropped. */
+export function parseStampParam(raw: string): string[] {
+  return [...new Set(raw.split(",").map((part) => part.trim()).filter(Boolean))];
+}
+
+export function matchesOwnReactions(mine: string[], filters: { like: boolean; stamped: boolean; stamps: string[] }): boolean {
   if (filters.like && !mine.includes(HEART_STAMP)) return false;
   if (filters.stamped && !mine.some((stamp) => stamp !== HEART_STAMP)) return false;
-  if (filters.stamp && !mine.includes(filters.stamp)) return false;
+  if (filters.stamps.length > 0 && !filters.stamps.some((stamp) => mine.includes(stamp))) return false;
   return true;
 }

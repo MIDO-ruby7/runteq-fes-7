@@ -455,7 +455,7 @@ export async function saveEntry(
     id,
     ownerId: input.owner.id,
     hidden: 0,
-    verified: 0,
+    verified: 1,
     createdAt: now,
     ...stored,
   });

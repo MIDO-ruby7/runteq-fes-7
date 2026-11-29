@@ -149,6 +149,39 @@ function coverLook(name: string) {
   return COVER_LOOKS[hash] ?? COVER_LOOKS[0];
 }
 
+function httpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function EntryLinks({ appUrl, repoUrl }: { appUrl?: string | null; repoUrl?: string | null }) {
+  const app = httpUrl(appUrl);
+  const repo = repoUrl && repoUrl.startsWith("https://github.com/") ? repoUrl : null;
+  if (!app && !repo) return null;
+  return (
+    <div className="photo-links">
+      {app ? (
+        <a href={app} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z" /></svg>
+          アプリ
+        </a>
+      ) : null}
+      {repo ? (
+        <a href={repo} target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+          リポジトリ
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 function OgCover({ name, line }: { name: string; line: string }) {
   const look = coverLook(name);
   return (
@@ -258,6 +291,7 @@ export function PhotoPost({
     mine: string[];
     commentCount: number;
     repoUrl?: string | null;
+    appUrl?: string | null;
   };
   user: SessionUser;
   large?: boolean;
@@ -324,14 +358,7 @@ export function PhotoPost({
         {large && xVariant === "icon" ? <EntryXShare name={entry.name} url={`${location.origin}/apps/${entry.id}`} variant="icon" /> : null}
       </h2>
       <p className="photo-desc">{entry.description}</p>
-      {large && entry.repoUrl && entry.repoUrl.startsWith("https://github.com/") ? (
-        <p className="photo-repo">
-          <a href={entry.repoUrl} target="_blank" rel="noreferrer">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
-            リポジトリ
-          </a>
-        </p>
-      ) : null}
+      <EntryLinks appUrl={entry.appUrl} repoUrl={large ? entry.repoUrl : null} />
       <StampRow counts={counts} mine={mine} onToggle={press} user={user} />
       <div className="photo-actions">
         <Link to={`/apps/${entry.id}#comments`}>コメント {entry.commentCount}</Link>

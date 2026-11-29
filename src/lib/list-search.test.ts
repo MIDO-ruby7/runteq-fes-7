@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryMatchesQuery, matchesOwnReactions } from "./list-search";
+import { entryMatchesQuery, matchesOwnReactions, parseStampParam } from "./list-search";
 import { HEART_STAMP } from "./stamps";
 
 const entry = {
@@ -26,10 +26,19 @@ describe("list keyword search", () => {
 describe("own reaction filters", () => {
   it("keeps an entry only when every selected reaction is the viewer's", () => {
     const mine = [HEART_STAMP, "kusa"];
-    expect(matchesOwnReactions(mine, { like: true, stamped: false, stamp: "" })).toBe(true);
-    expect(matchesOwnReactions(mine, { like: true, stamped: true, stamp: "kusa" })).toBe(true);
-    expect(matchesOwnReactions(mine, { like: false, stamped: true, stamp: "sugoi" })).toBe(false);
-    expect(matchesOwnReactions([], { like: true, stamped: false, stamp: "" })).toBe(false);
-    expect(matchesOwnReactions([HEART_STAMP], { like: false, stamped: true, stamp: "" })).toBe(false);
+    expect(matchesOwnReactions(mine, { like: true, stamped: false, stamps: [] })).toBe(true);
+    expect(matchesOwnReactions(mine, { like: true, stamped: true, stamps: ["kusa"] })).toBe(true);
+    expect(matchesOwnReactions(mine, { like: false, stamped: true, stamps: ["sugoi"] })).toBe(false);
+    expect(matchesOwnReactions([], { like: true, stamped: false, stamps: [] })).toBe(false);
+    expect(matchesOwnReactions([HEART_STAMP], { like: false, stamped: true, stamps: [] })).toBe(false);
+  });
+
+  it("treats several stamps as any-of, and still accepts a single stamp", () => {
+    expect(parseStampParam("kusa")).toEqual(["kusa"]);
+    expect(parseStampParam("kusa,sugoi,kusa")).toEqual(["kusa", "sugoi"]);
+    expect(parseStampParam(" kusa, ,sugoi ")).toEqual(["kusa", "sugoi"]);
+    const mine = ["sugoi"];
+    expect(matchesOwnReactions(mine, { like: false, stamped: false, stamps: ["kusa", "sugoi"] })).toBe(true);
+    expect(matchesOwnReactions(mine, { like: false, stamped: false, stamps: ["kusa", "use"] })).toBe(false);
   });
 });

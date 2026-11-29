@@ -57,7 +57,8 @@ describe("applicant contacts", () => {
     });
     expect(saved.ok).toBe(true);
     if (!saved.ok) return;
-    await opened.db.update(entries).set({ verified: 1 }).where(eq(entries.id, saved.id));
+    const published = await opened.db.select({ verified: entries.verified }).from(entries).where(eq(entries.id, saved.id));
+    expect(published[0]?.verified).toBe(1);
     const listed = await listPublicEntries(opened.db, {});
     const detail = await getEntryDetail(opened.db, saved.id);
     const body = JSON.stringify({
