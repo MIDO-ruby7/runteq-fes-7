@@ -14,7 +14,7 @@ import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/st
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
-import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote } from "../../src/lib/phase";
+import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNotice, listUpdateNotice } from "../../src/lib/phase";
 import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from "../../src/lib/settings";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
@@ -85,6 +85,8 @@ export function createApp() {
       schedule: scheduleFromCalendar(calendar),
       updateNotice: updateNotice(calendar),
       openNote: applicationsOpenNote(calendar),
+      emptyNotice: emptyListNotice(calendar),
+      entryNotice: listUpdateNotice(calendar),
       explainer: {
         src: mediaSrc(stored.video),
         poster: mediaSrc(stored.poster) ?? "/illust/explainer-poster.webp",

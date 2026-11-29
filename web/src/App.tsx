@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, eventHoldLine, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, emptyListNotice, eventHoldLine, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, StampArt, StampCatalogProvider, StampPicker, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
@@ -51,6 +51,8 @@ type Guide = {
   schedule: ScheduleRow[];
   updateNotice: string;
   openNote: string;
+  emptyNotice: string;
+  entryNotice: string;
   explainer: { src: string | null; poster: string };
 };
 
@@ -58,6 +60,8 @@ const guideFallback: Guide = {
   schedule: scheduleFromCalendar(),
   updateNotice: updateNotice(),
   openNote: applicationsOpenNote(),
+  emptyNotice: emptyListNotice(),
+  entryNotice: listUpdateNotice(),
   explainer: { src: null, poster: "/illust/explainer-poster.webp" },
 };
 
@@ -184,15 +188,14 @@ function Apps() {
       <h1 className="paper-sign">作品一覧</h1>
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 ? (
         <div>
-          <p className="update-note">{guide.openNote}</p>
-          <p className="update-note">{guide.updateNotice}</p>
+          <p className="update-note">{guide.emptyNotice}</p>
           <Explainer guide={guide} />
           <ScheduleList rows={guide.schedule} />
           <p className="empty-state">まだ応募されたアプリはありません。</p>
         </div>
       ) : (
         <>
-          <p className="update-note">{guide.updateNotice}</p>
+          <p className="update-note">{guide.entryNotice}</p>
           <ScheduleList rows={guide.schedule} compact />
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             {entries.map((entry) => (
@@ -410,6 +413,7 @@ function ShotGrid({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]
                   }}
                 >
                   <img src={mediaSrc(shot.path)} alt={shot.alt || `スクリーンショット${index + 1}`} />
+                  {index === 0 ? <span className="shot-badge">メイン画像</span> : null}
                   <button type="button" className="shot-remove" aria-label={`${index + 1}枚目を削除`} onClick={() => setShots(withCover(shots.filter((_, i) => i !== index)))}>×</button>
                   <div className="shot-move">
                     <button type="button" aria-label={`${index + 1}枚目を前へ`} disabled={index === 0} onClick={() => move(index, index - 1)}>←</button>
@@ -443,7 +447,6 @@ function ShotGrid({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]
                   if (files.length) void uploadAt(placeIndex(index), files);
                 }}
               />
-              {index === 0 ? <p className="shot-main">メイン画像（一覧と動画の最初に使われます）</p> : null}
               {error ? <p className="shot-error" role="alert">{error}</p> : null}
             </div>
           );
@@ -549,7 +552,7 @@ function Apply() {
     : githubIcon;
   if (!ready) return <p className="px-6 py-16">読み込んでいます。</p>;
   return (
-    <div className="mx-auto max-w-xl px-6 py-12">
+    <div className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="paper-sign">{editing ? "応募を更新する" : "応募する"}</h1>
       <p className="mt-3 text-sm leading-7">{guide.updateNotice}</p>
       <form className="apply-form mt-6" onSubmit={submit}>

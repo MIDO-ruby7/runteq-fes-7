@@ -7,7 +7,9 @@ import {
   getPhase,
   isVotingOpen,
   resolveNow,
+  emptyListNotice,
   eventHoldLine,
+  listUpdateNotice,
   scheduleFromCalendar,
   updateNotice,
 } from "./phase";
@@ -62,6 +64,8 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(updateNotice()).toBe("応募締切（12/26）までは、応募されたアプリの内容が更新されることがあります。");
     expect(applicationsOpenNote()).toContain("応募は12/1から受け付けます");
     expect(applicationsOpenNote()).toContain("12/26");
+    expect(emptyListNotice()).toBe("応募は12/1から受け付けます。応募締切（12/26）までは、アプリの内容が更新されることがあります。");
+    expect(listUpdateNotice()).toBe("応募締切（12/26）までは、アプリの内容が更新されることがあります。");
   });
 
   it("treats event day as 15:00 inclusive and 16:00 exclusive", () => {

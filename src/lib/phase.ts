@@ -137,6 +137,18 @@ export function applicationsOpenNote(calendar: FestivalCalendar = festivalCalend
   return `応募は${start}から受け付けます。締切（${deadline}）までは、応募したアプリの内容を更新できます。`;
 }
 
+/** Shown on the list once apps exist. The second sentence of the empty-list notice. */
+export function listUpdateNotice(calendar: FestivalCalendar = festivalCalendar): string {
+  const deadline = monthDay(inclusiveEnd(calendar.applications));
+  return `応募締切（${deadline}）までは、アプリの内容が更新されることがあります。`;
+}
+
+/** One notice when the list has no entries yet. */
+export function emptyListNotice(calendar: FestivalCalendar = festivalCalendar): string {
+  const start = monthDay(calendar.applications.start);
+  return `応募は${start}から受け付けます。${listUpdateNotice(calendar)}`;
+}
+
 export function phaseMessage(phase: Phase, calendar: FestivalCalendar = festivalCalendar): string {
   const appEnd = inclusiveEnd(calendar.applications);
   const voteEnd = inclusiveEnd(calendar.voting);
