@@ -604,13 +604,6 @@ function Apply() {
         <input type="hidden" name="category" value="ミニアプリ" />
         <input type="hidden" name="iconSource" value={draft.iconSource} />
         <input type="hidden" name="iconPath" value={draft.iconPath} />
-        <fieldset>
-          <legend>アイコン</legend>
-          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => setDraft((current) => ({ ...current, iconSource: "github", iconPath: "" }))} /> GitHubのアイコンを使う</label>
-          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource === "upload"} onChange={() => set("iconSource", "upload")} /> 画像をアップロードする</label>
-          {draft.iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
-          {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインすると GitHub のアイコンを選べます。</p>}
-        </fieldset>
         <label>アプリ名
           <input name="name" required maxLength={32} value={draft.name} onChange={(event) => set("name", event.target.value)} />
         </label>
@@ -638,6 +631,13 @@ function Apply() {
         <label>作成者名またはチーム名の読みがな（任意。紹介動画の読み上げに使います）
           <input name="nameReading" maxLength={60} value={draft.nameReading} onChange={(event) => set("nameReading", event.target.value)} placeholder="ゆい" />
         </label>
+        <fieldset>
+          <legend>アイコン</legend>
+          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => setDraft((current) => ({ ...current, iconSource: "github", iconPath: "" }))} /> GitHubのアイコンを使う</label>
+          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource === "upload"} onChange={() => set("iconSource", "upload")} /> 画像をアップロードする</label>
+          {draft.iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
+          {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインすると GitHub のアイコンを選べます。</p>}
+        </fieldset>
         <fieldset className="ops-only">
           <legend>運営だけが見る項目</legend>
           <label>お名前（任意）
