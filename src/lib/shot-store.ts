@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import type { FestivalDb } from "./db/client";
 import { entryShots } from "./db/schema";
 import { normalizeShots, type ShotInput } from "./shots";
@@ -17,6 +17,20 @@ export async function listShots(database: FestivalDb, entryId: string): Promise<
     cover: row.cover === 1,
     sortOrder: row.sortOrder,
   }));
+}
+
+export async function coverPaths(database: FestivalDb, entryIds: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (entryIds.length === 0) return map;
+  const rows = await database
+    .select()
+    .from(entryShots)
+    .where(inArray(entryShots.entryId, entryIds))
+    .orderBy(asc(entryShots.sortOrder));
+  for (const row of rows) {
+    if (!map.has(row.entryId)) map.set(row.entryId, row.path);
+  }
+  return map;
 }
 
 export async function replaceShots(database: FestivalDb, entryId: string, input: ShotInput[]): Promise<{ ok: true } | { ok: false; error: string }> {

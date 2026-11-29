@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitFrameSize, planIntroScenes } from "./render";
+import { containShotFilter, fitFrameSize, planIntroScenes } from "./render";
 import { ZUNDA_CREDIT } from "./script";
 
 const story = {
@@ -40,5 +40,15 @@ describe("screenshot fit", () => {
     expect(fitted.scale).toBeLessThanOrEqual(1);
     expect(fitted.width).toBeLessThanOrEqual(1280);
     expect(fitted.height).toBeLessThanOrEqual(800);
+  });
+
+  it("letterboxes a portrait screenshot inside the 16:9 slot", () => {
+    const fitted = fitFrameSize(720, 1280, 1240, 700);
+    expect(fitted.width).toBeLessThanOrEqual(1240);
+    expect(fitted.height).toBeLessThanOrEqual(700);
+    expect(fitted.height).toBeGreaterThan(fitted.width);
+    const filter = containShotFilter(720, 1280, 4);
+    expect(filter).toContain("pad=1240:700:(ow-iw)/2:(oh-ih)/2:color=0xF4F4F4");
+    expect(filter).toContain(`scale=${fitted.width}:${fitted.height}`);
   });
 });

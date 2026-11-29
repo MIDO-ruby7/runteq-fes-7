@@ -80,6 +80,13 @@ const FRAME_H = 1080;
 const SLOT_W = 1560;
 const SLOT_H = 760;
 
+/** Fit a screenshot inside the device slot, then pad the rest. Portrait stays letterboxed. */
+export function containShotFilter(srcW: number, srcH: number, seconds: number, slotW = 1240, slotH = 700): string {
+  const fitted = fitFrameSize(srcW, srcH, slotW, slotH);
+  const frames = Math.max(25, Math.round(seconds * 25));
+  return `scale=${fitted.width}:${fitted.height}:flags=lanczos,pad=${slotW}:${slotH}:(ow-iw)/2:(oh-ih)/2:color=0xF4F4F4,zoompan=z='1+0.04*on/${frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=${frames}:s=${slotW}x${slotH}:fps=25`;
+}
+
 export function fitFrameSize(srcW: number, srcH: number, maxW = SLOT_W, maxH = SLOT_H) {
   const scale = Math.min(1, maxW / srcW, maxH / srcH);
   const evenDown = (value: number) => Math.max(2, Math.floor(value / 2) * 2);
@@ -179,12 +186,6 @@ async function deviceShot(
   image: string,
 ) {
   const source = await probeSize(image);
-  const slotW = 1240;
-  const slotH = 700;
-  const frames = Math.max(25, Math.round(seconds * 25));
-  const focusX = focus === "right" ? "0.78" : focus === "left" ? "0.08" : "0.4";
-  const evenW = source.width - (source.width % 2);
-  const evenH = source.height - (source.height % 2);
   const font = fontArg();
   const ring = focus === "right" ? "x=730:y=175:w=500:h=270" : focus === "left" ? "x=100:y=198:w=1060:h=108" : "x=430:y=200:w=430:h=320";
   const label = focus === "right" ? "x=730:y=128:w=280:h=42" : focus === "left" ? "x=100:y=148:w=280:h=42" : "x=430:y=150:w=280:h=42";
@@ -192,7 +193,7 @@ async function deviceShot(
   const calloutDraw = callout
     ? `,drawbox=${ring}:color=0xF2C14E:t=8,drawbox=${label}:color=0xF2C14E:t=fill,drawtext=${font}text='${escapeDrawtext(callout)}':fontsize=28:fontcolor=0x2A1020:${labelText}`
     : "";
-  const picture = `scale=${evenW}:${evenH}:flags=lanczos,zoompan=z='1+0.07*on/${frames}':x='(iw-iw/zoom)*${focusX}':y='(ih-ih/zoom)*0.42':d=${frames}:s=${slotW}x${slotH}:fps=25,pad=1288:748:24:24:color=0x2A2118${calloutDraw}`;
+  const picture = `${containShotFilter(source.width, source.height, seconds)},pad=1288:748:24:24:color=0x2A2118${calloutDraw}`;
   const plate = `[1:v]${festivalLook("")}[bg];[0:v]${picture}[shot];[bg][shot]overlay=x=(W-w)/2:y=300:shortest=1,${textFilters(headline, sub, "", "banner")}`;
   await run("ffmpeg", [
     "-y",

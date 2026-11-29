@@ -19,7 +19,7 @@ import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { publicEntry } from "../../src/lib/public-entry";
 import { squareWebp } from "#image-fit";
-import { listShots, replaceShots } from "../../src/lib/shot-store";
+import { coverPaths, listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
 import { buildIntroScript } from "../../src/lib/video/script";
@@ -129,9 +129,19 @@ export function createApp() {
       entryType: c.req.query("type"),
       sort: c.req.query("sort"),
     });
-    const counts = await reactionCounts(database, "entry", entries.map((entry) => entry.id));
+    const ids = entries.map((entry) => entry.id);
+    const [counts, covers] = await Promise.all([
+      reactionCounts(database, "entry", ids),
+      coverPaths(database, ids),
+    ]);
     return c.json({
-      entries: entries.map((entry) => publicEntry({ ...entry, stamps: counts.get(entry.id) ?? [] })),
+      entries: entries.map((entry) =>
+        publicEntry({
+          ...entry,
+          imageUrl: covers.get(entry.id) ?? entry.imageUrl,
+          stamps: counts.get(entry.id) ?? [],
+        }),
+      ),
     });
   });
 

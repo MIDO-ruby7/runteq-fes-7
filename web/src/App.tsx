@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState, type ReactNode } from "react";
+import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
@@ -197,7 +197,7 @@ function Apps() {
           <div className="mt-6 grid gap-5 sm:grid-cols-2">
             {entries.map((entry) => (
               <article key={entry.id} className="polaroid">
-                <img src={entry.imageUrl || "/seed/key.svg"} alt="" />
+                <img className="shot" src={mediaSrc(entry.imageUrl || "/seed/key.svg")} alt="" />
                 <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
                 <p className="mt-2 text-sm leading-7">{entry.description}</p>
                 <p className="entry-by">
@@ -232,13 +232,13 @@ function Gallery({ shots }: { shots: Shot[] }) {
       <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
         {shots.map((shot, index) => (
           <button key={shot.path + index} type="button" className="shrink-0" onClick={() => setOpen(index)}>
-            <img src={src(shot.path)} alt={shot.alt || "スクリーンショット"} className="h-36 w-56 border border-[#e6e6e6] object-cover" />
+            <img src={src(shot.path)} alt={shot.alt || "スクリーンショット"} className="shot" />
           </button>
         ))}
       </div>
       {open !== null ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-white/95 p-6" onClick={() => setOpen(null)}>
-          <img src={src(shots[open].path)} alt={shots[open].alt || ""} className="max-h-[80vh] max-w-full" />
+          <img src={src(shots[open].path)} alt={shots[open].alt || ""} className="shot-lightbox" />
           <p className="mt-3 text-sm">{shots[open].alt}</p>
         </div>
       ) : null}
@@ -293,40 +293,161 @@ function Detail() {
   );
 }
 
-function ShotEditor({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]) => void }) {
-  const [error, setError] = useState("");
-  async function add(files: FileList | null) {
-    if (!files) return;
-    const next = [...shots];
-    for (const file of files) {
-      if (next.length >= 8) break;
-      const body = new FormData();
-      body.set("file", file);
-      try {
-        const saved = await api<Shot>("/api/uploads/shots", { method: "POST", body });
-        next.push({ ...saved, cover: next.length === 0, alt: "" });
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : "画像を送れませんでした。");
-      }
-    }
-    setShots(next);
+function mediaSrc(path: string) {
+  return path.startsWith("/") || path.startsWith("http") ? path : `/api/media/${path}`;
+}
+
+const SHOT_SLOTS = 8;
+const SHOT_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+function uploadShot(file: File, onProgress: (ratio: number) => void): Promise<Shot> {
+  return new Promise((resolve, reject) => {
+    const body = new FormData();
+    body.set("file", file);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/uploads/shots");
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      const data = JSON.parse(xhr.responseText || "{}") as Shot & { error?: string };
+      if (xhr.status >= 200 && xhr.status < 300) resolve({ ...data, alt: data.alt ?? "", cover: false });
+      else reject(new Error(data.error || "画像を送れませんでした。"));
+    };
+    xhr.onerror = () => reject(new Error("画像を送れませんでした。"));
+    xhr.send(body);
+  });
+}
+
+function withCover(shots: Shot[]): Shot[] {
+  return shots.map((shot, index) => ({ ...shot, cover: index === 0 }));
+}
+
+function ShotGrid({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]) => void }) {
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const [busy, setBusy] = useState<Record<number, number>>({});
+  const [errors, setErrors] = useState<Record<number, string>>({});
+
+  function placeIndex(index: number) {
+    return index < shots.length ? index : shots.length;
   }
+
+  async function uploadAt(index: number, files: File[]) {
+    let next = [...shots];
+    for (const file of files) {
+      const target = index < next.length ? index : next.length;
+      if (target >= SHOT_SLOTS) {
+        setErrors((current) => ({ ...current, [SHOT_SLOTS - 1]: "画像は8枚までです。" }));
+        break;
+      }
+      if (!SHOT_TYPES.includes(file.type)) {
+        setErrors((current) => ({ ...current, [target]: "PNG、JPEG、WebPのいずれかを選んでください。" }));
+        continue;
+      }
+      if (file.size > 5_000_000) {
+        setErrors((current) => ({ ...current, [target]: "画像は1枚5MBまでです。" }));
+        continue;
+      }
+      setErrors((current) => ({ ...current, [target]: "" }));
+      setBusy((current) => ({ ...current, [target]: 0 }));
+      try {
+        const saved = await uploadShot(file, (ratio) => setBusy((current) => ({ ...current, [target]: ratio })));
+        if (target < next.length) next[target] = { ...saved, alt: next[target]?.alt ?? "", cover: target === 0 };
+        else next = [...next, { ...saved, alt: "", cover: next.length === 0 }];
+        next = withCover(next);
+        setShots(next);
+        setBusy((current) => {
+          const copy = { ...current };
+          delete copy[target];
+          return copy;
+        });
+      } catch (reason) {
+        setBusy((current) => {
+          const copy = { ...current };
+          delete copy[target];
+          return copy;
+        });
+        setErrors((current) => ({ ...current, [target]: reason instanceof Error ? reason.message : "画像を送れませんでした。" }));
+      }
+      index = target + 1;
+    }
+  }
+
+  function move(from: number, to: number) {
+    if (to < 0 || to >= shots.length || from === to) return;
+    const next = [...shots];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setShots(withCover(next));
+  }
+
   return (
-    <div>
-      <p className="text-sm font-bold">スクリーンショット（8枚まで）</p>
-      <input aria-label="スクリーンショット" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple onChange={(event) => add(event.target.files)} />
-      {error ? <p className="text-sm text-[#b11b3d]">{error}</p> : null}
-      <div className="mt-3 flex gap-3 overflow-x-auto">
-        {shots.map((shot, index) => (
-          <div key={shot.path} className="w-40 shrink-0">
-            <img src={shot.path.startsWith("/") || shot.path.startsWith("http") ? shot.path : `/api/media/${shot.path}`} alt={shot.alt || ""} className="h-24 w-full object-cover" />
-            <input className="mt-1 w-full border border-[#e6e6e6] px-1 text-xs" placeholder="代替テキスト（任意）" value={shot.alt} onChange={(event) => setShots(shots.map((item, i) => (i === index ? { ...item, alt: event.target.value } : item)))} />
-            <div className="mt-1 flex gap-2 text-xs">
-              <button type="button" onClick={() => index > 0 && setShots([shots[index], ...shots.filter((_, i) => i !== index)])}>前へ</button>
-              <button type="button" onClick={() => setShots(shots.map((item, i) => ({ ...item, cover: i === index })))}>{shot.cover ? "表紙" : "表紙にする"}</button>
+    <div className="shot-field">
+      <p className="text-sm font-bold">スクリーンショット</p>
+      <p className="shot-help">横長（16:9）推奨・1280×720以上。スマホアプリの縦長画面もOK（余白付きで表示します）。PNG/JPEG/WebP、最大8枚。</p>
+      <div className="shot-grid">
+        {Array.from({ length: SHOT_SLOTS }, (_, index) => {
+          const shot = shots[index];
+          const progress = busy[index];
+          const error = errors[index];
+          return (
+            <div key={shot?.path ?? `empty-${index}`} className="shot-cell">
+              {shot ? (
+                <div
+                  className="shot-slot"
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("application/x-shot-index", String(index));
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const from = event.dataTransfer.getData("application/x-shot-index");
+                    if (from !== "") move(Number(from), index);
+                    else if (event.dataTransfer.files.length) void uploadAt(index, [...event.dataTransfer.files]);
+                  }}
+                >
+                  <img src={mediaSrc(shot.path)} alt={shot.alt || `スクリーンショット${index + 1}`} />
+                  <button type="button" className="shot-remove" aria-label={`${index + 1}枚目を削除`} onClick={() => setShots(withCover(shots.filter((_, i) => i !== index)))}>×</button>
+                  <div className="shot-move">
+                    <button type="button" aria-label={`${index + 1}枚目を前へ`} disabled={index === 0} onClick={() => move(index, index - 1)}>←</button>
+                    <button type="button" aria-label={`${index + 1}枚目を次へ`} disabled={index === shots.length - 1} onClick={() => move(index, index + 1)}>→</button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="shot-slot shot-slot-empty"
+                  aria-label={index === 0 ? "メイン画像を追加" : `${index + 1}枚目の画像を追加`}
+                  onClick={() => inputs.current[index]?.click()}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (event.dataTransfer.files.length) void uploadAt(index, [...event.dataTransfer.files]);
+                  }}
+                >
+                  {progress === undefined ? <span aria-hidden="true">＋</span> : <span>送信中 {Math.round(progress * 100)}%</span>}
+                  {progress !== undefined ? <span className="shot-progress" style={{ width: `${Math.round(progress * 100)}%` }} /> : null}
+                </button>
+              )}
+              <input
+                ref={(node) => { inputs.current[index] = node; }}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={(event) => {
+                  const files = event.target.files ? [...event.target.files] : [];
+                  event.target.value = "";
+                  if (files.length) void uploadAt(placeIndex(index), files);
+                }}
+              />
+              {index === 0 ? <p className="shot-main">メイン画像（一覧と動画の最初に使われます）</p> : null}
+              {error ? <p className="shot-error" role="alert">{error}</p> : null}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -464,7 +585,7 @@ function Apply() {
         <label>アプリのURL
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
         </label>
-        <ShotEditor shots={shots} setShots={setShots} />
+        <ShotGrid shots={shots} setShots={setShots} />
         <fieldset className="ops-only">
           <legend>運営だけが見る項目</legend>
           <label>お名前（任意）
