@@ -13,15 +13,26 @@ import { ensureDevGallery } from "../shot-store";
 export type FestivalDb = LibSQLDatabase<typeof schema>;
 
 export function openDatabase(url: string, authToken?: string): { client: Client; db: FestivalDb } {
+  if (process.env.VITEST && DEV_FESTIVAL_DB.test(url)) {
+    throw new Error("Tests cannot open data/festival.db. Use :memory: so fixture stamps stay out of the dev list.");
+  }
   const client = createClient(authToken ? { url, authToken } : { url });
   const db = drizzle(client, { schema });
   return { client, db };
 }
 
+const DEV_FESTIVAL_DB = /(?:^|\/)festival\.db(?:\?|$)/;
+
+export function databaseUrl(): string {
+  const configured = process.env.DATABASE_URL || "file:data/festival.db";
+  if (process.env.VITEST && DEV_FESTIVAL_DB.test(configured)) return "file:/tmp/runteq-fes-vitest.db";
+  return configured;
+}
+
 function ensureFileDir(url: string) {
   if (!url.startsWith("file:")) return;
   const file = url.slice("file:".length);
-  if (!file || file === ":memory:") return;
+  if (!file || file === ":memory:" || file.startsWith(":memory:")) return;
   const absolute = path.isAbsolute(file) ? file : path.resolve(file);
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
 }
@@ -32,7 +43,7 @@ const globalForDb = globalThis as unknown as { festivalDb?: Bundle };
 
 export function getDbBundle(): Bundle {
   if (!globalForDb.festivalDb) {
-    const url = process.env.DATABASE_URL || "file:data/festival.db";
+    const url = databaseUrl();
     const authToken = process.env.DATABASE_AUTH_TOKEN || undefined;
     ensureFileDir(url);
     const opened = openDatabase(url, authToken);

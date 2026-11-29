@@ -515,7 +515,7 @@ function OpsStamps() {
       <ul className="mt-8 grid gap-3">
         {rows.map((row, index) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 border-t border-[#eee] py-3">
-            <img src={row.src} alt={row.label} title={row.label} width={48} height={48} />
+            <img className="stamp-ops" src={row.src} alt={row.label} title={row.label} width={48} height={48} />
             <input className="h-10 border border-[#e6e6e6] px-2" defaultValue={row.label} aria-label={`${row.label}の表示名`} onBlur={(event) => { if (event.target.value !== row.label) api(`/api/ops/stamps/${row.id}`, { method: "POST", body: JSON.stringify({ event: "rename", label: event.target.value }) }).then(load); }} />
             <button type="button" className="text-sm underline" onClick={() => move(index, -1)}>上へ</button>
             <button type="button" className="text-sm underline" onClick={() => move(index, 1)}>下へ</button>

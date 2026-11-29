@@ -99,7 +99,16 @@ export function StampArt({ id, size }: { id: string; size: number }) {
     };
   }, [animated, stamp, size]);
   if (!stamp) return <span title={id}>{id}</span>;
-  return <img src={still ?? stamp.src} alt={stamp.label} title={stamp.label} width={size} height={size} />;
+  return (
+    <img
+      src={still ?? stamp.src}
+      alt={stamp.label}
+      title={stamp.label}
+      width={size}
+      height={size}
+      style={{ width: size, height: size, objectFit: "contain", objectPosition: "center" }}
+    />
+  );
 }
 
 function shortTime(ts: number) {

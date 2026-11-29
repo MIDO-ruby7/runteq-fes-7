@@ -4,5 +4,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "api/**/*.test.ts"],
+    env: {
+      DATABASE_URL: "file:/tmp/runteq-fes-vitest.db",
+    },
   },
 });

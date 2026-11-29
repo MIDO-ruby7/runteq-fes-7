@@ -565,7 +565,7 @@
 .stamp-counts li { display: flex; align-items: center; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; }
 .stamp-picker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
 .stamp-form { position: relative; }
-.stamp-button { display: inline-flex; align-items: center; gap: 0.25rem; border: 0; background: #fff; padding: 0.15rem 0.35rem; }
+.stamp-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: 0 0 auto; border: 0; background: #fff; padding: 0.15rem 0.35rem; overflow: visible; }
 .stamp-button.on { background: #ffe3ea; }
 .stamp-who { display: none; position: absolute; left: 0; top: 100%; z-index: 5; background: #222; color: #fff; padding: 0.25rem 0.4rem; font-size: 0.75rem; white-space: nowrap; }
 .stamp-button:hover .stamp-who, .stamp-button:focus-visible .stamp-who { display: block; }
@@ -620,8 +620,10 @@
 .vote-steps .done { color: #168a45; }
 .stamp-label { font-size: 0.72rem; }
 .stamp-button { min-height: 44px; min-width: 44px; }
-.stamp-button img { width: 48px; height: 48px; object-fit: contain; }
-.stamp-counts img { width: 36px; height: 36px; object-fit: contain; }
+.stamp-button img { width: 48px; height: 48px; max-width: none; object-fit: contain; object-position: center; }
+.stamp-counts img, .talk-actions img, .talk-mini-picker img, .stamp-ops { width: 48px; height: 48px; max-width: none; object-fit: contain; object-position: center; }
+.stamp-counts img { width: 36px; height: 36px; }
+.stamp-ops { display: block; background: #fff; }
 .talk { position: relative; margin-top: 2.4rem; padding-top: 1.2rem; border-top: 1px solid #eee; }
 .talk h2 { font-family: "RocknRoll One", sans-serif; font-size: 1.6rem; }
 .talk-compose, .talk-row { display: grid; grid-template-columns: 44px 1fr; gap: 0.75rem; }
@@ -650,7 +652,7 @@
 .talk-body { margin-top: 0.2rem; line-height: 1.7; white-space: pre-wrap; }
 .talk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.45rem; }
 .talk-actions button { display: inline-flex; align-items: center; gap: 0.2rem; }
-.talk-actions img { width: 28px; height: 28px; object-fit: contain; }
+.talk-actions img { width: 28px; height: 28px; object-fit: contain; object-position: center; }
 .talk-actions button.on, .talk-heart.on { background: #ffe3ea; }
 .talk-heart { color: #b11b3d; }
 .talk-mini-picker { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
