@@ -26,6 +26,7 @@ type EntryRow = {
   appUrl: string;
   repoUrl: string | null;
   imageUrl: string | null;
+  ogImage: string | null;
   techStack: string;
   entryType: string;
   teamMemberNames: string;
@@ -87,6 +88,7 @@ function toPublic(row: EntryRow): PublicEntry {
     description: row.description,
     appUrl: row.appUrl,
     imageUrl: row.imageUrl,
+    ogImage: row.ogImage,
     techStack: row.techStack,
     entryType: row.entryType === "team" ? "team" : "individual",
     teamMemberNames: row.teamMemberNames,
@@ -139,6 +141,7 @@ const entryColumns = {
   appUrl: entries.appUrl,
   repoUrl: entries.repoUrl,
   imageUrl: entries.imageUrl,
+  ogImage: entries.ogImage,
   techStack: entries.techStack,
   entryType: entries.entryType,
   teamMemberNames: entries.teamMemberNames,

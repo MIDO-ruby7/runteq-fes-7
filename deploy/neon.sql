@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS entries (
   app_url TEXT NOT NULL UNIQUE,
   repo_url TEXT,
   image_url TEXT,
+  og_image TEXT,
   tech_stack TEXT NOT NULL,
   entry_type TEXT NOT NULL,
   team_member_names TEXT NOT NULL DEFAULT '',
@@ -219,3 +220,5 @@ CREATE TABLE IF NOT EXISTS login_approvals (
 );
 
 ALTER TABLE votes ADD COLUMN IF NOT EXISTS comment TEXT;
+
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS og_image TEXT;

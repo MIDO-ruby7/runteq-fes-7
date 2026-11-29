@@ -19,6 +19,7 @@ export const entries = pgTable("entries", {
   appUrl: text("app_url").notNull().unique(),
   repoUrl: text("repo_url"),
   imageUrl: text("image_url"),
+  ogImage: text("og_image"),
   techStack: text("tech_stack").notNull(),
   entryType: text("entry_type").notNull(),
   teamMemberNames: text("team_member_names").notNull().default(""),

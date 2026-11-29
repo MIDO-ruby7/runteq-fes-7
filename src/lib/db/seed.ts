@@ -56,7 +56,26 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
   });
   await ensureSeedFaces(database);
   await ensureSeedOshi(database);
+  await ensureSeedCovers(database);
   return true;
+}
+
+const seedCovers: Record<string, string> = {
+  entry_asagohan: "/seed/covers/asagohan.png",
+  entry_piano: "/seed/covers/piano.png",
+  entry_register: "/seed/covers/register.png",
+  entry_plant: "/seed/covers/plant.png",
+  entry_news: "/seed/covers/news.png",
+  entry_walk: "/seed/covers/walk.png",
+  entry_key: "/seed/covers/key.png",
+  entry_recipe: "/seed/covers/recipe.png",
+};
+
+/** Local sample only. An uploaded cover is left alone. */
+export async function ensureSeedCovers(database: FestivalDb): Promise<void> {
+  for (const [id, ogImage] of Object.entries(seedCovers)) {
+    await database.update(entries).set({ ogImage }).where(and(eq(entries.id, id), isNull(entries.ogImage)));
+  }
 }
 
 /** Local sample only. A comment someone already saved is left alone. */

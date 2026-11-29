@@ -9,6 +9,7 @@ export type PublicEntry = {
   appUrl: string;
   repoUrl: string | null;
   imageUrl: string | null;
+  ogImage: string | null;
   techStack: string;
   entryType: EntryType;
   teamMemberNames: string;

@@ -131,6 +131,34 @@ function bump(counts: StampCount[], stamp: string, added: boolean): StampCount[]
     .filter((item) => item.count > 0);
 }
 
+const COVER_LOOKS = [
+  { background: "linear-gradient(135deg,#fff7ed,#fdba74)", color: "#7c2d12", mark: "🍳" },
+  { background: "linear-gradient(135deg,#eef2ff,#a5b4fc)", color: "#1e1b4b", mark: "🎹" },
+  { background: "linear-gradient(135deg,#fff1f2,#fda4af)", color: "#881337", mark: "💴" },
+  { background: "linear-gradient(135deg,#ecfdf5,#6ee7b7)", color: "#064e3b", mark: "🪴" },
+  { background: "linear-gradient(135deg,#fefce8,#fde047)", color: "#713f12", mark: "📰" },
+  { background: "linear-gradient(135deg,#eff6ff,#93c5fd)", color: "#1e3a8a", mark: "🚶" },
+  { background: "linear-gradient(135deg,#f5f3ff,#c4b5fd)", color: "#4c1d95", mark: "🔑" },
+  { background: "linear-gradient(135deg,#fff1e6,#fb7185)", color: "#7f1d1d", mark: "📝" },
+];
+
+function coverLook(name: string) {
+  let hash = 0;
+  for (const char of name) hash = (hash + char.charCodeAt(0)) % COVER_LOOKS.length;
+  return COVER_LOOKS[hash] ?? COVER_LOOKS[0];
+}
+
+function OgCover({ name, line }: { name: string; line: string }) {
+  const look = coverLook(name);
+  return (
+    <div className="og-cover" style={{ background: look.background, color: look.color }}>
+      <span className="og-mark" aria-hidden="true">{look.mark}</span>
+      <strong>{name}</strong>
+      <p>{line}</p>
+    </div>
+  );
+}
+
 function Face({ src, name }: { src?: string | null; name: string }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken) return <span className="photo-fallback">{name.slice(0, 1) || "?"}</span>;
@@ -223,6 +251,7 @@ export function PhotoPost({
     authorIcon?: string;
     createdAt: number;
     images: string[];
+    coverUrl?: string | null;
     stamps: StampCount[];
     mine: string[];
     commentCount: number;
@@ -266,6 +295,7 @@ export function PhotoPost({
   const likes = counts.find((item) => item.stamp === HEART_STAMP)?.count ?? 0;
   const liked = mine.includes(HEART_STAMP);
   const images = entry.images.length > 0 ? entry.images : [];
+  const cover = entry.coverUrl && (entry.coverUrl.startsWith("/") || entry.coverUrl.startsWith("http")) ? entry.coverUrl : entry.coverUrl ? `/api/media/${entry.coverUrl}` : "";
   return (
     <article className={large ? "photo-post photo-post-large" : "photo-post"}>
       <header className="photo-head">
@@ -276,9 +306,15 @@ export function PhotoPost({
           <time dateTime={new Date(entry.createdAt).toISOString()}>{whenAgo(entry.createdAt)}</time>
         </div>
       </header>
-      <div className="photo-stage">
-        {images.map((src) => <img key={src} src={src.startsWith("/") || src.startsWith("http") ? src : `/api/media/${src}`} alt="" />)}
-      </div>
+      {large ? (
+        <div className="photo-stage">
+          {images.map((src) => <img key={src} src={src.startsWith("/") || src.startsWith("http") ? src : `/api/media/${src}`} alt="" />)}
+        </div>
+      ) : (
+        <div className="photo-cover">
+          {cover ? <img src={cover} alt="" /> : <OgCover name={entry.name} line={entry.description} />}
+        </div>
+      )}
       <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
       <p className="photo-desc">{entry.description}</p>
       <StampRow counts={counts} mine={mine} onToggle={press} user={user} />

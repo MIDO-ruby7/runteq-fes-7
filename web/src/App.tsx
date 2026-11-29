@@ -241,6 +241,7 @@ type EntryCard = {
   iconUrl: string;
   authorIcon?: string;
   imageUrl: string | null;
+  ogImage?: string | null;
   images?: string[];
   stamps: StampCount[];
   mine?: string[];
@@ -278,7 +279,8 @@ function Apps() {
                 user={user}
                 entry={{
                   ...entry,
-                  images: (entry.images && entry.images.length > 0 ? entry.images : [entry.imageUrl || "/seed/key.svg"]).map((src) => mediaSrc(src)),
+                  images: [],
+                  coverUrl: entry.ogImage,
                   mine: entry.mine ?? [],
                   commentCount: entry.commentCount ?? 0,
                 }}
