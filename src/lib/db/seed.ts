@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { answers, comments, entries, entryContacts, reactions, users, videoJobs, votes } from "./schema";
 import type { FestivalDb } from "./client";
 import { seedEntries, seedUsers, seedVotes } from "./seed-data";
@@ -51,7 +51,30 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
     });
     await tx.insert(votes).values([...seedVotes]);
   });
+  await ensureSeedFaces(database);
   return true;
+}
+
+const seedFaces: Record<string, string> = {
+  user_tanaka: "seed/avatars/tanaka-yui.svg",
+  user_sato: "seed/avatars/sato-ren.svg",
+  user_suzuki: "seed/avatars/suzuki-mio.svg",
+  user_takahashi: "seed/avatars/takahashi-ken.svg",
+  user_watanabe: "seed/avatars/watanabe-aoi.svg",
+  user_nakamura: "seed/avatars/nakamura-sora.svg",
+  user_yamamoto: "seed/avatars/yamamoto-haru.svg",
+  user_kobayashi: "seed/avatars/kobayashi-rin.svg",
+  user_ito: "seed/avatars/ito-mei.svg",
+  user_fujita: "seed/avatars/fujita-natsu.svg",
+  user_hayashi: "seed/avatars/hayashi-ren.svg",
+  user_admin: "seed/avatars/festival-admin.svg",
+};
+
+/** Local sample users only. A saved upload is left alone. */
+export async function ensureSeedFaces(database: FestivalDb): Promise<void> {
+  for (const [id, iconKey] of Object.entries(seedFaces)) {
+    await database.update(users).set({ iconKey }).where(and(eq(users.id, id), isNull(users.iconKey)));
+  }
 }
 
 export async function resetDatabase(database: FestivalDb): Promise<void> {

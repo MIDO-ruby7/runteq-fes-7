@@ -4,7 +4,7 @@ import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } fr
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
 import { getAdminIds, getAdminLogins } from "../config";
-import { avatarFor, devGithubId, loginFor, rememberLogin } from "../github-identity";
+import { avatarFor, devGithubId, loginFor, rememberLogin, userIcon } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import { withTransaction, type FestivalDb } from "./client";
 import { saveContact } from "../contacts";
@@ -55,6 +55,7 @@ type EntryRow = {
   devStyle: string;
   createdAt: number;
   ownerGithubId: string;
+  ownerIconKey: string | null;
 };
 
 function iconUrl(row: EntryRow): string {
@@ -96,6 +97,7 @@ function toPublic(row: EntryRow): PublicEntry {
     displayName: row.displayName,
     devStyle: row.devStyle === "team" ? "team" : "solo",
     iconUrl: iconUrl(row),
+    authorIcon: userIcon(row.ownerIconKey, row.ownerGithubId) ?? iconUrl(row),
     nameReading: row.nameReading,
     appReading: row.appReading,
     xUrl: row.xUrl,
@@ -166,6 +168,7 @@ const entryColumns = {
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
   ownerGithubId: users.githubId,
+  ownerIconKey: users.iconKey,
 };
 
 export async function findUserById(database: FestivalDb, id: string): Promise<DbUser | null> {

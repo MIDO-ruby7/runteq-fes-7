@@ -99,8 +99,9 @@ export async function prepareDatabase(client: SqlClient, database: FestivalDb): 
   await migrate(client);
   await ensureStampCatalog(database);
   if (shouldSeedOnEmpty()) {
-    const { seedIfEmpty } = await import("./seed");
+    const { ensureSeedFaces, seedIfEmpty } = await import("./seed");
     await seedIfEmpty(database);
+    await ensureSeedFaces(database);
     await ensureDevGallery(database);
     await ensureDevTalk(database);
   }

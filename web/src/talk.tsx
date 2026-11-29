@@ -1,4 +1,4 @@
-import { createContext, FormEvent, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
 import { api, type SessionUser } from "./api";
@@ -220,6 +220,7 @@ export function PhotoPost({
     displayName: string;
     devStyle?: string;
     iconUrl?: string;
+    authorIcon?: string;
     createdAt: number;
     images: string[];
     stamps: StampCount[];
@@ -268,7 +269,7 @@ export function PhotoPost({
   return (
     <article className={large ? "photo-post photo-post-large" : "photo-post"}>
       <header className="photo-head">
-        <Face src={entry.iconUrl} name={entry.displayName || "名"} />
+        <Face src={entry.authorIcon || entry.iconUrl} name={entry.displayName || "名"} />
         <div>
           <strong>{entry.displayName || "名前は非公開"}</strong>
           <span className="photo-style">{entry.devStyle === "team" ? "チーム" : "個人"}</span>
@@ -359,7 +360,15 @@ function Composer({
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
   const left = 500 - body.length;
+
+  useEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    node.style.height = "0px";
+    node.style.height = `${Math.min(node.scrollHeight, 160)}px`;
+  }, [body]);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -379,15 +388,20 @@ function Composer({
 
   return (
     <form className="talk-compose" onSubmit={submit}>
-      {user.avatarUrl ? <img className="talk-avatar" src={user.avatarUrl} alt="" /> : <span className="talk-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>}
+      <Face src={user.avatarUrl} name={user.name} />
       <div className="talk-compose-main">
-        <textarea
-          value={body}
-          maxLength={500}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          onChange={(event) => setBody(event.target.value)}
-        />
+        <div className="talk-compose-line">
+          <textarea
+            ref={box}
+            rows={1}
+            value={body}
+            maxLength={500}
+            placeholder={placeholder}
+            aria-label={placeholder}
+            onChange={(event) => setBody(event.target.value)}
+          />
+          <button className="talk-send" type="submit" disabled={busy || body.trim().length === 0}>送る</button>
+        </div>
         <div className="talk-chips">
           {CHIPS.map((chip) => (
             <button
@@ -398,12 +412,9 @@ function Composer({
               {chip}
             </button>
           ))}
-        </div>
-        <div className="talk-compose-bar">
           <span className={left < 40 ? "talk-count warn" : "talk-count"}>{body.length} / 500</span>
-          {error ? <span className="talk-error">{error}</span> : null}
-          <button className="talk-send" type="submit" disabled={busy || body.trim().length === 0}>コメントする</button>
         </div>
+        {error ? <p className="talk-error">{error}</p> : null}
       </div>
     </form>
   );

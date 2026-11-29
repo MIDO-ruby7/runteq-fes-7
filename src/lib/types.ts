@@ -19,6 +19,7 @@ export type PublicEntry = {
   displayName: string;
   devStyle: "solo" | "team";
   iconUrl: string;
+  authorIcon: string;
   nameReading: string;
   appReading: string;
   xUrl: string | null;
