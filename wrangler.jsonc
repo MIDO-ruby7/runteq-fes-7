@@ -26,5 +26,8 @@
   },
   "routes": [
     { "pattern": "runteq-fes.kanzen-ni-rikaishita.com", "custom_domain": true }
-  ]
+  ],
+  "triggers": {
+    "crons": ["0 15 * * *"]
+  }
 }

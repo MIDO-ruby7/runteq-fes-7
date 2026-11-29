@@ -19,6 +19,19 @@ describe("VOICEVOX readings", () => {
     expect(script.narration.join("\n")).toContain("RUNTEQ祭");
     expect(script.readings.join("\n")).toContain("ランテックさい");
     expect(script.readings.join("\n")).not.toMatch(/[A-Za-z]/);
+    const named = await buildIntroScript(
+      {
+        name: "朝ごはん当番",
+        description: "当番を回すアプリです。",
+        highlights: "- 公平なくじ",
+        repoUrl: null,
+        readings: [{ surface: "朝ごはん当番", reading: "あさごはんとうばん" }],
+      },
+      async () => new Response("missing", { status: 404 }),
+    );
+    expect(named.narration.join("\n")).toContain("朝ごはん当番");
+    expect(named.readings.join("\n")).toContain("あさごはんとうばん");
+    expect(named.readings.join("\n")).not.toContain("朝ごはん当番");
   });
 
   it("turns a leftover ASCII word into kana before TTS", () => {

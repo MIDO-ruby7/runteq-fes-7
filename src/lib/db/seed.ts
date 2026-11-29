@@ -1,4 +1,5 @@
-import { answers, comments, entries, reactions, users, videoJobs, votes } from "./schema";
+import { eq } from "drizzle-orm";
+import { answers, comments, entries, entryContacts, reactions, users, videoJobs, votes } from "./schema";
 import type { FestivalDb } from "./client";
 import { seedEntries, seedUsers, seedVotes } from "./seed-data";
 
@@ -11,6 +12,36 @@ export async function seedIfEmpty(database: FestivalDb): Promise<boolean> {
     if (again.length > 0) return;
     await tx.insert(users).values([...seedUsers]);
     await tx.insert(entries).values([...seedEntries]);
+    const nicknames: Record<string, string> = {
+      entry_asagohan: "ゆい",
+      entry_piano: "みお",
+      entry_register: "けん",
+      entry_plant: "そら",
+      entry_news: "はる",
+      entry_walk: "りん",
+      entry_key: "めい",
+      entry_recipe: "なつ",
+    };
+    for (const entry of seedEntries) {
+      await tx
+        .update(entries)
+        .set({
+          displayName: nicknames[entry.id] ?? "参加者",
+          iconSource: "upload",
+          iconPath: entry.imageUrl,
+          nameReading: "",
+          appReading: "",
+        })
+        .where(eq(entries.id, entry.id));
+    }
+    await tx.insert(entryContacts).values({
+      entryId: "entry_asagohan",
+      realName: "田中ゆい",
+      email: "yui@example.com",
+      mattermostId: "yui",
+      cohort: "52",
+      consentedAt: Date.parse("2026-12-03T09:30:00+09:00"),
+    });
     await tx.insert(votes).values([...seedVotes]);
   });
   return true;
@@ -22,6 +53,7 @@ export async function resetDatabase(database: FestivalDb): Promise<void> {
   await database.delete(answers);
   await database.delete(videoJobs);
   await database.delete(votes);
+  await database.delete(entryContacts);
   await database.delete(entries);
   await database.delete(users);
   await seedIfEmpty(database);

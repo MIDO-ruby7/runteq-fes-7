@@ -17,6 +17,9 @@ export type PublicEntry = {
   ownerLogin: string;
   createdAt: number;
   displayName: string;
+  iconUrl: string;
+  nameReading: string;
+  appReading: string;
   xUrl: string | null;
   publicTimes: string | null;
   highlights: string;
@@ -37,6 +40,8 @@ export type EntryDetail = PublicEntry & {
   verified: boolean;
   ownerId: string;
   teamGithubLogins: string[];
+  iconPath: string;
+  iconSource: string;
   cohort: string;
   timesUrl: string | null;
   showTimes: string;
@@ -62,6 +67,10 @@ export type EntryDraft = {
   teamGithubLogins: string;
   category: string;
   displayName: string;
+  nameReading: string;
+  appReading: string;
+  iconPath: string;
+  iconSource: string;
   cohort: string;
   xUrl: string;
   timesUrl: string;

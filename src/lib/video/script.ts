@@ -1,4 +1,4 @@
-import { readingsFor, toReading } from "./reading";
+import { readingsFor, toReading, type ReadingPair } from "./reading";
 
 export const ZUNDA_CREDIT = "VOICEVOX:ずんだもん";
 
@@ -123,7 +123,7 @@ function beatsFor(name: string, features: string[]): { headline: string; spoken:
 }
 
 export async function buildIntroScript(
-  input: { name: string; description: string; highlights: string; repoUrl: string | null },
+  input: { name: string; description: string; highlights: string; repoUrl: string | null; readings?: ReadingPair[] },
   fetchImpl: typeof fetch = fetch,
 ): Promise<IntroScript> {
   const repo = await readPublicRepo(input.repoUrl, fetchImpl);
@@ -141,6 +141,7 @@ export async function buildIntroScript(
   const narration = beats.map((beat) => beat.spoken);
   const slides = beats.map((beat, index) => slide(beat.headline, beat.spoken, beat.callout, timed[index] ?? 5));
   const seconds = slides.reduce((sum, item) => sum + item.seconds, 0);
+  const extra = input.readings ?? [];
   const script: IntroScript = {
     title: input.name,
     credit: ZUNDA_CREDIT,
@@ -148,13 +149,13 @@ export async function buildIntroScript(
     codeUsed,
     note: codeUsed ? "公開リポジトリのREADMEとファイル名だけを読みました。コードは実行していません。" : repo.skipped,
     narration,
-    readings: readingsFor(narration),
+    readings: readingsFor(narration, extra),
     slides,
   };
-  return polishNarration(script, fetchImpl);
+  return polishNarration(script, fetchImpl, extra);
 }
 
-async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Promise<IntroScript> {
+async function polishNarration(script: IntroScript, fetchImpl: typeof fetch, extra: ReadingPair[]): Promise<IntroScript> {
   const url = process.env.LLM_API_URL;
   const key = process.env.LLM_API_KEY;
   if (!url || !key) return script;
@@ -190,7 +191,7 @@ async function polishNarration(script: IntroScript, fetchImpl: typeof fetch): Pr
     if (!pairs.some((line) => line.display.includes("投票してね"))) pairs.push({ display: "RUNTEQ祭で投票してね", reading: "" });
     if (!pairs.some((line) => line.display.includes(ZUNDA_CREDIT))) pairs.push({ display: `ナレーションは${ZUNDA_CREDIT}`, reading: "" });
     const narration = pairs.map((line) => line.display);
-    const readings = pairs.map((line) => toReading(line.reading || line.display));
+    const readings = pairs.map((line) => toReading(line.reading || line.display, extra));
     const timed = assignSeconds(narration.length);
     return {
       ...script,

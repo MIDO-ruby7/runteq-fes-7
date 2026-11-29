@@ -19,7 +19,6 @@ function Shell({ children }: { children: ReactNode }) {
   const links = [
     ["/apps", "一覧"],
     ["/vote", "投票"],
-    ["/live", "LIVE"],
     ["/apply", "応募"],
     ["/me", "マイページ"],
   ];
@@ -172,7 +171,7 @@ function Home() {
   );
 }
 
-type EntryCard = { id: string; name: string; description: string; displayName: string; imageUrl: string | null; stamps: StampCount[] };
+type EntryCard = { id: string; name: string; description: string; displayName: string; iconUrl: string; imageUrl: string | null; stamps: StampCount[] };
 
 function Apps() {
   const guide = useGuide();
@@ -201,7 +200,10 @@ function Apps() {
                 <img src={entry.imageUrl || "/seed/key.svg"} alt="" />
                 <h3 className="font-display mt-3 text-2xl"><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h3>
                 <p className="mt-2 text-sm leading-7">{entry.description}</p>
-                <p className="mt-3 text-xs font-bold">{entry.displayName || "名前は非公開"}</p>
+                <p className="entry-by">
+              {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={40} height={40} /> : null}
+              <span>{entry.displayName || "名前は非公開"}</span>
+            </p>
                 {entry.stamps?.length ? (
                   <ul className="stamp-counts">
                     {entry.stamps.slice(0, 6).map((item) => (
@@ -247,14 +249,14 @@ function Gallery({ shots }: { shots: Shot[] }) {
 function Detail() {
   const { id } = useParams();
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; highlights: string; ownerId: string } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; highlights: string; ownerId: string };
+      entry: { name: string; description: string; displayName: string; iconUrl?: string; nameReading?: string; appReading?: string; highlights: string; ownerId: string };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -273,8 +275,15 @@ function Detail() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="paper-sign">{entry.name}</h1>
+      <p className="entry-by mt-4">
+        {entry.iconUrl ? <img className="entry-icon" src={entry.iconUrl} alt="" width={48} height={48} /> : null}
+        <span>
+          <strong>{entry.displayName || "名前は非公開"}</strong>
+          {entry.nameReading ? <span className="reading"> {entry.nameReading}</span> : null}
+        </span>
+      </p>
       <p className="mt-3">{entry.description}</p>
-      <p className="mt-2 text-sm">{entry.displayName || "名前は非公開"}</p>
+      {entry.appReading ? <p className="reading">読み: {entry.appReading}</p> : null}
       <Gallery shots={shots} />
       <h2 className="mt-8 text-sm font-bold">スタンプ</h2>
       <StampPicker targetType="entry" targetId={id} counts={stamps} mine={mine} user={user} />
@@ -323,12 +332,84 @@ function ShotEditor({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot
   );
 }
 
+type ApplyDraft = {
+  name: string;
+  description: string;
+  highlights: string;
+  appUrl: string;
+  displayName: string;
+  nameReading: string;
+  appReading: string;
+  iconSource: string;
+  iconPath: string;
+  realName: string;
+  email: string;
+  mattermostId: string;
+  cohort: string;
+};
+
+const emptyDraft: ApplyDraft = {
+  name: "",
+  description: "",
+  highlights: "",
+  appUrl: "",
+  displayName: "",
+  nameReading: "",
+  appReading: "",
+  iconSource: "github",
+  iconPath: "",
+  realName: "",
+  email: "",
+  mattermostId: "",
+  cohort: "",
+};
+
 function Apply() {
+  const { user } = useSession();
   const [shots, setShots] = useState<Shot[]>([]);
+  const [draft, setDraft] = useState<ApplyDraft>(emptyDraft);
+  const [editing, setEditing] = useState(false);
+  const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
+  function set<K extends keyof ApplyDraft>(key: K, value: ApplyDraft[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
   useEffect(() => {
-    api<{ shots: Shot[] }>("/api/me/entry").then((data) => setShots(data.shots)).catch(() => undefined);
+    api<{
+      entry: ApplyDraft | null;
+      contact: { realName: string; email: string; mattermostId: string; cohort: string } | null;
+      shots: Shot[];
+    }>("/api/me/entry")
+      .then((data) => {
+        if (data.entry) {
+          setEditing(true);
+          setDraft({
+            ...emptyDraft,
+            ...data.entry,
+            realName: data.contact?.realName ?? "",
+            email: data.contact?.email ?? "",
+            mattermostId: data.contact?.mattermostId ?? "",
+            cohort: data.contact?.cohort ?? "",
+          });
+          setShots(data.shots);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setReady(true));
   }, []);
+  async function uploadIcon(file: File | null) {
+    if (!file) return;
+    const body = new FormData();
+    body.set("file", file);
+    try {
+      const saved = await api<{ path: string }>("/api/uploads/icon", { method: "POST", body });
+      set("iconPath", saved.path);
+      set("iconSource", "upload");
+      setMessage("");
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "アイコンを送れませんでした。");
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -340,20 +421,73 @@ function Apply() {
       setMessage(reason instanceof Error ? reason.message : "送れませんでした。");
     }
   }
+  const githubIcon = user ? `https://avatars.githubusercontent.com/u/${user.githubId}` : "";
+  const iconPreview = draft.iconSource === "upload" && draft.iconPath
+    ? (draft.iconPath.startsWith("/") ? draft.iconPath : `/api/media/${draft.iconPath}`)
+    : githubIcon;
+  if (!ready) return <p className="px-6 py-16">読み込んでいます。</p>;
   return (
     <div className="mx-auto max-w-xl px-6 py-12">
-      <h1 className="paper-sign">応募する</h1>
-      <form className="mt-6 grid gap-3" onSubmit={submit}>
-        <label>個人<input type="radio" name="entryType" value="individual" defaultChecked /> チーム<input type="radio" name="entryType" value="team" /></label>
-        <input name="name" required placeholder="アプリ名" className="h-11 border border-[#e6e6e6] px-2" />
-        <input name="appUrl" required placeholder="アプリのURL" className="h-11 border border-[#e6e6e6] px-2" />
-        <input name="description" required placeholder="一行の説明" className="h-11 border border-[#e6e6e6] px-2" />
-        <textarea name="highlights" required placeholder="手を入れた点" className="min-h-24 border border-[#e6e6e6] p-2" />
-        <select name="category" defaultValue="ミニアプリ" className="h-11 border border-[#e6e6e6] px-2"><option>ミニアプリ</option><option>ポートフォリオ</option></select>
+      <h1 className="paper-sign">{editing ? "応募を更新する" : "応募する"}</h1>
+      <p className="mt-3 text-sm leading-7">締切（12/26）までは、表示名・アイコン・アプリの内容・連絡先を更新できます。</p>
+      <form className="apply-form mt-6" onSubmit={submit}>
+        <input type="hidden" name="entryType" value="individual" />
         <input type="hidden" name="repoNone" value="1" />
+        <input type="hidden" name="category" value="ミニアプリ" />
+        <input type="hidden" name="iconSource" value={draft.iconSource} />
+        <input type="hidden" name="iconPath" value={draft.iconPath} />
+        <label>表示名（ニックネームで大丈夫です）
+          <input name="displayName" required maxLength={40} value={draft.displayName} onChange={(event) => set("displayName", event.target.value)} />
+        </label>
+        <label>表示名の読みがな（任意。紹介動画の読み上げに使います）
+          <input name="nameReading" maxLength={60} value={draft.nameReading} onChange={(event) => set("nameReading", event.target.value)} placeholder="ゆい" />
+        </label>
+        <fieldset>
+          <legend>アイコン</legend>
+          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource !== "upload"} onChange={() => set("iconSource", "github")} /> GitHubのアイコンを使う</label>
+          <label className="choice"><input type="radio" name="iconChoice" checked={draft.iconSource === "upload"} onChange={() => set("iconSource", "upload")} /> 画像をアップロードする</label>
+          {draft.iconSource === "upload" ? <input aria-label="アイコン画像" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => uploadIcon(event.target.files?.[0] ?? null)} /> : null}
+          {iconPreview ? <img className="entry-icon" src={iconPreview} alt="選んだアイコン" width={64} height={64} /> : <p className="text-sm">ログインすると GitHub のアイコンを選べます。</p>}
+        </fieldset>
+        <label>アプリ名
+          <input name="name" required maxLength={32} value={draft.name} onChange={(event) => set("name", event.target.value)} />
+        </label>
+        <label>アプリ名の読みがな（任意）
+          <input name="appReading" maxLength={60} value={draft.appReading} onChange={(event) => set("appReading", event.target.value)} placeholder="あさごはんとうばん" />
+        </label>
+        <label>一行のキャッチコピー
+          <input name="description" required maxLength={80} value={draft.description} onChange={(event) => set("description", event.target.value)} />
+        </label>
+        <label>説明
+          <textarea name="highlights" required maxLength={2000} value={draft.highlights} onChange={(event) => set("highlights", event.target.value)} />
+        </label>
+        <label>アプリのURL
+          <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
+        </label>
         <ShotEditor shots={shots} setShots={setShots} />
+        <fieldset className="ops-only">
+          <legend>運営だけが見る項目</legend>
+          <label>お名前（任意）
+            <input name="realName" maxLength={40} value={draft.realName} onChange={(event) => set("realName", event.target.value)} />
+          </label>
+          <label>メールアドレス
+            <input name="email" type="email" maxLength={200} value={draft.email} onChange={(event) => set("email", event.target.value)} />
+          </label>
+          <label>Mattermost ID
+            <input name="mattermostId" maxLength={40} value={draft.mattermostId} onChange={(event) => set("mattermostId", event.target.value)} placeholder="@なしでも大丈夫です" />
+          </label>
+          <p className="text-sm">メールアドレスか Mattermost IDのどちらかは必要です。</p>
+          <label>RUNTEQ期（任意）
+            <input name="cohort" maxLength={20} value={draft.cohort} onChange={(event) => set("cohort", event.target.value)} placeholder="52" />
+          </label>
+        </fieldset>
+        <fieldset id="consent" className="consent">
+          <legend>公開と連絡先</legend>
+          <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 表示名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
+          <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
+        </fieldset>
         {message ? <p className="text-sm text-[#b11b3d]">{message}</p> : null}
-        <button className={tones.red} type="submit">応募する</button>
+        <button className={tones.red} type="submit">{editing ? "更新する" : "応募する"}</button>
       </form>
     </div>
   );
@@ -441,30 +575,6 @@ function Vote() {
   );
 }
 
-function Live() {
-  const [posts, setPosts] = useState<{ id: string; name: string; login: string; text: string; appName: string }[]>([]);
-  useEffect(() => {
-    api<{ posts: typeof posts }>("/api/live").then((data) => setPosts(data.posts)).catch(() => setPosts([]));
-  }, []);
-  return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="paper-sign">ライブ</h1>
-      <ol className="timeline mt-4">
-        {posts.map((post) => (
-          <li key={post.id} className="timeline-post">
-            <span className="timeline-avatar">{post.name.slice(0, 1)}</span>
-            <div>
-              <p className="timeline-name"><strong>{post.name}</strong><span>@{post.login}</span></p>
-              <p>{post.text}</p>
-              <p className="text-sm">{post.appName}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -486,7 +596,8 @@ function Login() {
       </div>
       <aside className="mt-6 border-2 border-[#2a2118] bg-[#fff6e8] p-4 text-base leading-8">
         <p>ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
-        <p className="mt-3">ログインのためにデータベースに保存する個人情報は、GitHubのID（数字のID）だけです。名前・メールアドレス・アイコン画像などは保存しません。</p>
+        <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
+        <p className="mt-3">応募フォームでは、表示名・アイコン・連絡先を自分で入力します。表示名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、2027年1月31日を過ぎたら消します。</p>
         <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
       </aside>
       {denied ? <p className="mt-4 border border-[#b11b3d] bg-white p-3 text-sm leading-7 text-[#b11b3d]">{accessDeniedMessage(denied)}</p> : null}
@@ -506,7 +617,10 @@ function Privacy() {
     <div className="mx-auto max-w-xl px-6 py-16 text-base leading-8">
       <h1 className="paper-sign">個人情報の扱い</h1>
       <p className="mt-4">ログインできるのは、RUNTEQのGitHub Organizationに所属しているメンバーだけです。</p>
-      <p className="mt-3">ログインのためにデータベースに保存する個人情報は、GitHubのID（数字のID）だけです。名前・メールアドレス・アイコン画像などは保存しません。</p>
+      <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
+      <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
+      <p className="mt-3">公開されるもの: 表示名、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
+      <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、2027年1月31日を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">画面のアイコンとユーザー名は、その場でGitHubから取り、データベースには書きません。OAuthのトークンも保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
@@ -544,6 +658,56 @@ function ScriptView({ script }: { script: string }) {
   } catch {
     return <pre className="mt-3 whitespace-pre-wrap text-sm">{script}</pre>;
   }
+}
+
+function OpsContacts() {
+  const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; realName: string; email: string; mattermostId: string; cohort: string }[]>([]);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    api<{ contacts: typeof rows }>("/api/ops/contacts").then((data) => setRows(data.contacts)).catch(() => setRows([]));
+  }, []);
+  return (
+    <section className="mt-6">
+      <h2 className="text-2xl">応募者の連絡先</h2>
+      <p className="mt-2 text-sm leading-7">お名前、メール、Mattermost ID、RUNTEQ期はここだけです。2027年1月31日を過ぎると、毎日の処理で消えます。</p>
+      <p className="mt-3 flex flex-wrap gap-3">
+        <a className="underline" href="/api/ops/contacts.csv">CSVを書き出す</a>
+        <button
+          className="text-sm underline"
+          type="button"
+          onClick={() => {
+            if (!window.confirm("連絡先を今すぐ全部消します。")) return;
+            api<{ removed: number }>("/api/ops/contacts/delete", { method: "POST", body: "{}" }).then((data) => {
+              setRows([]);
+              setNote(`${data.removed}件を削除しました。`);
+            }).catch(() => setNote("削除できませんでした。"));
+          }}
+        >
+          連絡先を今すぐ削除
+        </button>
+      </p>
+      {note ? <p className="mt-2 text-sm">{note}</p> : null}
+      <div className="mt-4 overflow-x-auto">
+        <table className="contact-table">
+          <thead>
+            <tr><th>アプリ</th><th>表示名</th><th>お名前</th><th>メール</th><th>Mattermost</th><th>期</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.entryId}>
+                <td>{row.name}</td>
+                <td>{row.displayName}</td>
+                <td>{row.realName}</td>
+                <td>{row.email}</td>
+                <td>{row.mattermostId}</td>
+                <td>{row.cohort}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 function ExplainerForm() {
@@ -594,7 +758,9 @@ function OpsVideos() {
   }, []);
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="paper-sign">紹介動画</h1>
+      <h1 className="paper-sign">運営</h1>
+      <OpsContacts />
+      <h2 className="mt-10 text-2xl">紹介動画</h2>
       <ExplainerForm />
       <p className="mt-3 text-sm"><Link to="/ops/stamps">スタンプを編集する</Link></p>
       <p className="mt-3 text-sm">承認するまで作品ページには出ません。ナレーションは VOICEVOX:ずんだもん。立ち絵はありません。</p>
@@ -704,7 +870,6 @@ export function App() {
         <Route path="/apps/:id" element={<Detail />} />
         <Route path="/apply" element={<Apply />} />
         <Route path="/vote" element={<Vote />} />
-        <Route path="/live" element={<Live />} />
         <Route path="/login" element={<Login />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/me" element={<Me />} />

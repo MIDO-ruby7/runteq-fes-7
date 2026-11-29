@@ -16,6 +16,9 @@ import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
 import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote } from "../../src/lib/phase";
 import { loadCalendar, loadExplainer, mediaSrc, saveSettings, settingKeys } from "../../src/lib/settings";
+import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
+import { publicEntry } from "../../src/lib/public-entry";
+import { squareWebp } from "#image-fit";
 import { listShots, replaceShots } from "../../src/lib/shot-store";
 import { validateShotFile } from "../../src/lib/shots";
 import { objectStore } from "../../src/lib/video/storage";
@@ -128,7 +131,7 @@ export function createApp() {
     });
     const counts = await reactionCounts(database, "entry", entries.map((entry) => entry.id));
     return c.json({
-      entries: entries.map((entry) => ({ ...entry, stamps: counts.get(entry.id) ?? [] })),
+      entries: entries.map((entry) => publicEntry({ ...entry, stamps: counts.get(entry.id) ?? [] })),
     });
   });
 
@@ -163,7 +166,7 @@ export function createApp() {
       });
     }
     return c.json({
-      entry,
+      entry: publicEntry(entry),
       shots,
       stamps: entryCounts.get(entry.id) ?? [],
       mine: entryMine.get(entry.id) ?? [],
@@ -174,7 +177,7 @@ export function createApp() {
   app.get("/api/vote", async (c) => {
     const user = await userFrom(c);
     const { entries, used } = await listForVoting(await db(), user ? { id: user.id, githubId: user.githubId } : null);
-    return c.json({ entries, used });
+    return c.json({ entries: entries.map((entry) => publicEntry(entry)), used });
   });
 
   app.post("/api/entries", async (c) => {
@@ -212,6 +215,22 @@ export function createApp() {
     const key = `shots/${crypto.randomUUID()}.${ext}`;
     await objectStore().put(key, Buffer.from(await file.arrayBuffer()), file.type);
     return c.json({ path: key, alt: "" });
+  });
+
+  app.post("/api/uploads/icon", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    const form = await c.req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return c.json({ error: "ファイルがありません。" }, 400);
+    const allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+    if (!allowed.includes(file.type) || file.size > 5_000_000) {
+      return c.json({ error: "アイコンは5MBまでのPNG、JPEG、WebP、GIFにしてください。" }, 400);
+    }
+    const webp = await squareWebp(new Uint8Array(await file.arrayBuffer()));
+    const key = `icons/${crypto.randomUUID()}.webp`;
+    await objectStore().put(key, Buffer.from(webp), "image/webp");
+    return c.json({ path: key });
   });
 
   app.get("/api/media/*", async (c) => {
@@ -356,8 +375,9 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user) return c.json({ entry: null, shots: [] });
     const entry = await findOwnedEntry(await db(), user.id);
-    if (!entry) return c.json({ entry: null, shots: [] });
-    return c.json({ entry, shots: await listShots(await db(), entry.id) });
+    if (!entry) return c.json({ entry: null, shots: [], contact: null });
+    const database = await db();
+    return c.json({ entry, contact: await loadContact(database, entry.id), shots: await listShots(database, entry.id) });
   });
 
   app.post("/api/ops/allowlist", async (c) => {
@@ -374,6 +394,29 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
     return c.json(await dashboardCounts(await db()));
+  });
+
+  app.get("/api/ops/contacts", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json({ contacts: await listContactsForOps(await db()) });
+  });
+
+  app.get("/api/ops/contacts.csv", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const csv = contactsCsv(await listContactsForOps(await db()));
+    return c.body(csv, 200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": "attachment; filename=\"runteq-fes-contacts.csv\"",
+    });
+  });
+
+  app.post("/api/ops/contacts/delete", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const removed = await deleteContacts(await db(), { force: true });
+    return c.json({ removed });
   });
 
   app.get("/api/ops/videos", async (c) => {

@@ -36,12 +36,32 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 | repo_url, repo_public, repo_none | リポジトリ | URLにユーザー名が含まれることがある |
 | image_url, highlights, clip_path, clip_mime | サムネイル、説明、作者クリップ | 映像に顔や名前が映ればはい |
 | entry_type, team_name | 個人かチームか、チーム名 | チーム名はグループの呼び名 |
-| display_name, cohort, team_member_names, member_line, rep_name | 以前の任意欄。応募フォームではもう聞きません | 残っていればはい。新規は空 |
+| display_name | 応募者が自分で書く表示名。ニックネームでよい | はい。一覧と紹介動画に出る |
+| icon_path, icon_source | アップロードした正方形のアイコン、または GitHub のアイコンを使う指定 | アイコンは公開する。GitHubの数値IDそのものは users にだけある |
+| name_reading, app_reading | 表示名とアプリ名の読みがな。紹介動画の読み上げに使う | 公開する |
+| cohort | 以前の期の欄。新規は空。期は entry_contacts に入れる | ここに新しい値は書かない |
 | x_url, times_url, member_times, show_times | X と Times の連絡先 | はい。すべて任意 |
 | team_github_logins | 投票から外す GitHub ユーザー名 | はい |
 | organizer_note | 運営だけが見るメモ | 書いた内容による |
 | acknowledged, hidden, verified | 確認と公開のフラグ | いいえ |
 | created_at, updated_at | 時刻 | いいえ |
+
+### entry_contacts（運営だけが見る連絡先）
+
+応募の公開情報とは別の表です。公開の一覧APIと作品APIは、この表を読みません。
+
+| 列 | 内容 | 個人情報 |
+| --- | --- | --- |
+| entry_id | どの応募か | はい（応募と結びつく） |
+| real_name | お名前。任意 | はい |
+| email | メールアドレス。Mattermost IDとどちらか必須 | はい |
+| mattermost_id | Mattermost ID。メールとどちらか必須 | はい |
+| cohort | RUNTEQ期。任意 | 期だけなら弱いが、人と結びつくので、はい |
+| consented_at | 公開と連絡先の確認にチェックした時刻 | いいえ |
+
+連絡先は運営からの連絡にだけ使います。2027年1月31日を過ぎたあとは消します。消す時刻は `CONTACT_DELETE_AT`（2027-02-01 00:00 日本時間）です。Worker の cron が毎日 0:00（日本時間）に、その時刻を過ぎていればこの表を空にします。運営画面の「連絡先を今すぐ削除」でも消せます。
+
+応募者が自分のデータを消したときも、その応募の連絡先は消します。
 
 ### votes（投票）
 

@@ -1,0 +1,117 @@
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { squareWebp } from "#image-fit";
+import { deleteContacts, parseContactFields, saveContact } from "./contacts";
+import { openDatabase } from "./db/client";
+import { migrate } from "./db/migrate";
+import { getEntryDetail, listPublicEntries, saveEntry } from "./db/queries";
+import { entries, entryContacts, users } from "./db/schema";
+import { publicEntry } from "./public-entry";
+import { eq } from "drizzle-orm";
+
+const during = new Date("2026-12-10T12:00:00+09:00");
+
+function form(extra: Record<string, string> = {}): Record<string, string> {
+  return {
+    name: "朝ごはん当番",
+    description: "当番を公平に回します。",
+    highlights: "くじで回します。",
+    appUrl: "https://example.com/asa",
+    entryType: "individual",
+    category: "ミニアプリ",
+    repoNone: "1",
+    displayName: "ゆい",
+    acknowledged: "1",
+    publicConsent: "1",
+    contactConsent: "1",
+    email: "yui@example.com",
+    ...extra,
+  };
+}
+
+describe("applicant contacts", () => {
+  it("requires a checkbox pair and at least one way to reach the person", () => {
+    expect(parseContactFields({ publicConsent: "", contactConsent: "1", email: "a@b.co" }).ok).toBe(false);
+    expect(parseContactFields({ publicConsent: "1", contactConsent: "1" }).ok).toBe(false);
+    expect(parseContactFields({ publicConsent: "1", contactConsent: "1", email: "not-an-email" }).ok).toBe(false);
+    const ok = parseContactFields({ publicConsent: "1", contactConsent: "1", mattermostId: "@yui" });
+    expect(ok.ok && ok.value.mattermostId).toBe("yui");
+  });
+
+  it("keeps real name, email, Mattermost, and cohort out of the public entry payloads", async () => {
+    const opened = await openDatabase(":memory:");
+    await migrate(opened.client);
+    await opened.db.insert(users).values({ id: "owner", githubId: "424242", role: "user", createdAt: 1 });
+    const saved = await saveEntry(opened.db, {
+      owner: { id: "owner" },
+      now: during,
+      raw: form({
+        realName: "本名シークレット",
+        email: "leak-me@example.com",
+        mattermostId: "mm-secret",
+        cohort: "期シークレット",
+      }),
+    });
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    await opened.db.update(entries).set({ verified: 1 }).where(eq(entries.id, saved.id));
+    const listed = await listPublicEntries(opened.db, {});
+    const detail = await getEntryDetail(opened.db, saved.id);
+    const body = JSON.stringify({
+      listed: listed.map((entry) => publicEntry(entry)),
+      detail: detail ? publicEntry(detail) : null,
+    });
+    expect(body).not.toContain("本名シークレット");
+    expect(body).not.toContain("leak-me@example.com");
+    expect(body).not.toContain("mm-secret");
+    expect(body).not.toContain("期シークレット");
+    expect(listed[0]).not.toHaveProperty("email");
+    expect(listed[0]).not.toHaveProperty("realName");
+    expect(listed[0]).not.toHaveProperty("mattermostId");
+    expect(listed[0]).not.toHaveProperty("cohort");
+    expect(detail).not.toHaveProperty("email");
+    expect(detail?.cohort).toBe("");
+    expect(listed[0]?.displayName).toBe("ゆい");
+    const stored = await opened.db.select().from(entryContacts).where(eq(entryContacts.entryId, saved.id));
+    expect(stored[0]?.email).toBe("leak-me@example.com");
+    expect(stored[0]?.cohort).toBe("期シークレット");
+    const row = (await opened.db.select().from(entries))[0];
+    expect(row?.cohort).toBe("");
+  });
+
+  it("deletes contact rows after 2027-01-31 and can delete them immediately", async () => {
+    const opened = await openDatabase(":memory:");
+    await migrate(opened.client);
+    await opened.db.insert(users).values({ id: "owner", githubId: "7", role: "user", createdAt: 1 });
+    await opened.db.insert(entries).values({
+      id: "app",
+      ownerId: "owner",
+      name: "作品",
+      description: "説明",
+      appUrl: "https://example.com/app",
+      techStack: "ミニアプリ",
+      entryType: "individual",
+      acknowledged: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await saveContact(opened.db, "app", { realName: "名前", email: "a@b.co", mattermostId: "", cohort: "1" }, 1);
+    expect(await deleteContacts(opened.db, { now: new Date("2027-01-31T23:00:00+09:00") })).toBe(0);
+    expect(await opened.db.select().from(entryContacts)).toHaveLength(1);
+    expect(await deleteContacts(opened.db, { now: new Date("2027-02-01T00:00:00+09:00") })).toBe(1);
+    expect(await opened.db.select().from(entryContacts)).toHaveLength(0);
+    await saveContact(opened.db, "app", { realName: "名前", email: "a@b.co", mattermostId: "", cohort: "" }, 2);
+    expect(await deleteContacts(opened.db, { force: true, now: new Date("2026-12-01T00:00:00+09:00") })).toBe(1);
+  });
+
+  it("makes an uploaded icon a 512px WebP square", async () => {
+    const png = await sharp({
+      create: { width: 800, height: 400, channels: 3, background: { r: 200, g: 40, b: 80 } },
+    }).png().toBuffer();
+    const webp = await squareWebp(png);
+    const meta = await sharp(webp).metadata();
+    expect(meta.format).toBe("webp");
+    expect(meta.width).toBe(512);
+    expect(meta.height).toBe(512);
+  });
+});

@@ -5,6 +5,13 @@
 
 export const DEFAULT_MAX_VOTES_PER_USER = 3;
 
+/** Contacts are removed once this instant is reached: the moment after 2027-01-31 in Japan. */
+export const CONTACT_DELETE_AT = "2027-02-01T00:00:00+09:00";
+
+export function contactDeletionDue(now = new Date()): boolean {
+  return now.getTime() >= new Date(CONTACT_DELETE_AT).getTime();
+}
+
 export function parseMaxVotes(
   raw: string | undefined,
   fallback = DEFAULT_MAX_VOTES_PER_USER,

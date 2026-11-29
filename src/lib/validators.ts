@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseContactFields, type ContactInput } from "./contacts";
 import { normalizeHttpUrl, normalizeRepoUrl, parseGithubLogins } from "./urls";
 
 export const ENTRY_CATEGORIES = ["ポートフォリオ", "ミニアプリ", "現役エンジニア", "卒業生"] as const;
@@ -14,7 +15,16 @@ export const entryFields = z.object({
   imageData: z.string().max(1_200_000).default(""),
   entryType: z.enum(["individual", "team"], "個人開発かチーム開発かを選んでください。"),
   category: z.enum(ENTRY_CATEGORIES, "カテゴリを選んでください。"),
-  displayName: z.string().trim().max(40).default(""),
+  displayName: z.string().trim().min(1, "表示名を書いてください。").max(40, "表示名は40字までです。"),
+  nameReading: z.string().trim().max(60).default(""),
+  appReading: z.string().trim().max(60).default(""),
+  iconSource: z.string().default("github"),
+  iconPath: z.string().trim().max(200).default(""),
+  realName: z.string().trim().max(40).default(""),
+  email: z.string().trim().max(200).default(""),
+  mattermostId: z.string().trim().max(40).default(""),
+  publicConsent: z.string().default(""),
+  contactConsent: z.string().default(""),
   cohort: z.string().trim().max(20).default(""),
   xUrl: z.string().trim().max(300).default(""),
   timesUrl: z.string().trim().max(300).default(""),
@@ -45,6 +55,11 @@ export type ParsedEntry = {
   teamGithubLogins: string[];
   category: string;
   displayName: string;
+  nameReading: string;
+  appReading: string;
+  iconSource: "github" | "upload";
+  iconPath: string;
+  contact: ContactInput;
   cohort: string;
   xUrl: string | null;
   timesUrl: string | null;
@@ -74,6 +89,15 @@ export function parseEntryForm(
   }
   const data = parsed.data;
   if (!data.acknowledged) return { ok: false, error: "確認のチェックを入れてください。" };
+  const contact = parseContactFields(data);
+  if (!contact.ok) return contact;
+  const iconSource: "github" | "upload" = data.iconSource === "upload" ? "upload" : "github";
+  const iconPath = data.iconPath.trim();
+  const seedIcon = iconPath.startsWith("/seed/") && !iconPath.includes("..");
+  const uploadedIcon = /^icons\/[0-9a-f-]{36}\.webp$/.test(iconPath);
+  if (iconSource === "upload" && !seedIcon && !uploadedIcon) {
+    return { ok: false, error: "アイコン画像を選ぶか、GitHubのアイコンを使ってください。" };
+  }
 
   const appUrl = normalizeHttpUrl(data.appUrl);
   if (!appUrl) return { ok: false, error: "アプリのURLは http か https で書いてください。" };
@@ -126,6 +150,13 @@ export function parseEntryForm(
     highlights: data.highlights,
     organizerNote: data.organizerNote,
     clipId: data.clipId,
+    displayName: data.displayName,
+    nameReading: data.nameReading,
+    appReading: data.appReading,
+    iconSource,
+    iconPath: iconSource === "upload" ? iconPath : "",
+    contact: contact.value,
+    cohort: contact.value.cohort,
     teamGithubLogins: [] as string[],
   };
 
@@ -136,7 +167,7 @@ export function parseEntryForm(
         ...shared,
         entryType: "individual",
         displayName: data.displayName,
-        cohort: data.cohort,
+        cohort: contact.value.cohort,
         showTimes: data.showTimes === "1" || data.showTimes === "on" || data.showTimes === "yes" ? "yes" : "no",
         teamName: "",
         memberLine: "",
@@ -156,8 +187,8 @@ export function parseEntryForm(
     value: {
       ...shared,
       entryType: "team",
-      displayName: data.repName,
-      cohort: "",
+      displayName: data.displayName,
+      cohort: contact.value.cohort,
       showTimes: show,
       teamName: data.teamName,
       memberLine: data.memberLine,

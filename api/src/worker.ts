@@ -2,6 +2,7 @@ import { createApp } from "./festival";
 import { bindWorkerEnv } from "../../src/lib/runtime";
 import { db } from "../../src/lib/db/client";
 import { markRenderWaiting } from "../../src/lib/video/queue";
+import { deleteContacts } from "../../src/lib/contacts";
 
 const app = createApp();
 
@@ -20,6 +21,10 @@ export default {
     if (url.pathname.startsWith("/api/")) return app.fetch(request);
     if (env.ASSETS) return env.ASSETS.fetch(request);
     return new Response("not found", { status: 404 });
+  },
+  async scheduled(_event: unknown, env: WorkerEnv) {
+    applyEnv(env);
+    await deleteContacts(await db(), { now: new Date() });
   },
   async queue(batch: { messages: { body: unknown }[] }, env: WorkerEnv) {
     applyEnv(env);

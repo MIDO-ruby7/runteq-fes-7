@@ -7,6 +7,7 @@ import { getAdminIds, getAdminLogins } from "../config";
 import { devGithubId, loginFor, rememberLogin } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import type { FestivalDb } from "./client";
+import { saveContact } from "../contacts";
 import { entries, users, votes } from "./schema";
 
 export type DbUser = {
@@ -45,9 +46,21 @@ type EntryRow = {
   organizerNote: string;
   clipPath: string | null;
   clipMime: string | null;
+  iconPath: string;
+  iconSource: string;
+  nameReading: string;
+  appReading: string;
   createdAt: number;
   ownerGithubId: string;
 };
+
+function iconUrl(row: EntryRow): string {
+  if (row.iconSource === "upload" && row.iconPath) {
+    if (row.iconPath.startsWith("/") || row.iconPath.startsWith("https://")) return row.iconPath;
+    return `/api/media/${row.iconPath}`;
+  }
+  return /^\d+$/.test(row.ownerGithubId) ? `https://avatars.githubusercontent.com/u/${row.ownerGithubId}` : "";
+}
 
 function publicTimes(row: EntryRow): string | null {
   if (row.showTimes === "no" || row.showTimes === "none") return null;
@@ -78,6 +91,9 @@ function toPublic(row: EntryRow): PublicEntry {
     ownerLogin: "",
     createdAt: row.createdAt,
     displayName: row.displayName,
+    iconUrl: iconUrl(row),
+    nameReading: row.nameReading,
+    appReading: row.appReading,
     xUrl: row.xUrl,
     publicTimes: publicTimes(row),
     highlights: row.highlights,
@@ -97,6 +113,8 @@ function toDetail(row: EntryRow): EntryDetail {
     verified: row.verified !== 0,
     ownerId: row.ownerId,
     teamGithubLogins: splitLogins(row.teamGithubLogins),
+    iconPath: row.iconPath,
+    iconSource: row.iconSource,
     cohort: row.cohort,
     timesUrl: row.timesUrl,
     showTimes: row.showTimes,
@@ -135,6 +153,10 @@ const entryColumns = {
   repoNone: entries.repoNone,
   highlights: entries.highlights,
   organizerNote: entries.organizerNote,
+  iconPath: entries.iconPath,
+  iconSource: entries.iconSource,
+  nameReading: entries.nameReading,
+  appReading: entries.appReading,
   clipPath: entries.clipPath,
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
@@ -305,6 +327,10 @@ export function toDraft(entry: EntryDetail): EntryDraft {
     teamGithubLogins: entry.teamGithubLogins.join(", "),
     category: entry.category,
     displayName: entry.displayName,
+    nameReading: entry.nameReading,
+    appReading: entry.appReading,
+    iconPath: entry.iconPath,
+    iconSource: entry.iconSource,
     cohort: entry.cohort,
     xUrl: entry.xUrl ?? "",
     timesUrl: entry.timesUrl ?? "",
@@ -364,7 +390,11 @@ export async function saveEntry(
     teamGithubLogins: parsed.value.teamGithubLogins.join(","),
     category: parsed.value.category,
     displayName: parsed.value.displayName,
-    cohort: parsed.value.cohort,
+    nameReading: parsed.value.nameReading,
+    appReading: parsed.value.appReading,
+    iconPath: parsed.value.iconPath,
+    iconSource: parsed.value.iconSource,
+    cohort: "",
     xUrl: parsed.value.xUrl,
     timesUrl: parsed.value.timesUrl,
     showTimes: parsed.value.showTimes,
@@ -382,6 +412,7 @@ export async function saveEntry(
 
   if (owned) {
     await database.update(entries).set(stored).where(eq(entries.id, owned.id));
+    await saveContact(database, owned.id, parsed.value.contact, now);
     return { ok: true, id: owned.id };
   }
 
@@ -394,6 +425,7 @@ export async function saveEntry(
     createdAt: now,
     ...stored,
   });
+  await saveContact(database, id, parsed.value.contact, now);
   return { ok: true, id };
 }
 

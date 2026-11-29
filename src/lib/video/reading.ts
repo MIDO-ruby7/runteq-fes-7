@@ -92,16 +92,21 @@ function asciiWordToKana(word: string): string {
   return romajiToKana(word) ?? [...word.toLowerCase()].map((char) => LETTER[char] ?? "").join("");
 }
 
-/** Subtitles keep Latin words. This is the line VOICEVOX should receive. */
-export function toReading(text: string): string {
+export type ReadingPair = { surface: string; reading: string };
+
+/** Subtitles keep the written words. This is the line VOICEVOX should receive. */
+export function toReading(text: string, extra: ReadingPair[] = []): string {
   let reading = text;
-  for (const entry of READING_DICTIONARY) {
-    reading = reading.replace(new RegExp(escapeRegExp(entry.surface), "gi"), entry.reading);
+  const pairs = [...extra.filter((pair) => pair.surface && pair.reading), ...READING_DICTIONARY].sort(
+    (a, b) => b.surface.length - a.surface.length,
+  );
+  for (const entry of pairs) {
+    reading = reading.replace(new RegExp(escapeRegExp(entry.surface), "g"), entry.reading);
   }
   reading = reading.replace(/[A-Za-z][A-Za-z0-9.+#-]*/g, (word) => asciiWordToKana(word));
   return reading;
 }
 
-export function readingsFor(lines: string[]): string[] {
-  return lines.map((line) => toReading(line));
+export function readingsFor(lines: string[], extra: ReadingPair[] = []): string[] {
+  return lines.map((line) => toReading(line, extra));
 }

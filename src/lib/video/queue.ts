@@ -56,6 +56,10 @@ async function pump() {
       description: entry.description,
       highlights: entry.highlights,
       repoUrl: entry.repoUrl,
+      readings: [
+        { surface: entry.displayName, reading: entry.nameReading },
+        { surface: entry.name, reading: entry.appReading },
+      ],
     });
     await database.update(videoJobs).set({ script: JSON.stringify(script), updatedAt: Date.now() }).where(eq(videoJobs.id, job.id));
     const audioParts = await synthesizeZunda(script.readings);

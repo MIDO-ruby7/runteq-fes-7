@@ -40,8 +40,21 @@ export const entries = pgTable("entries", {
   organizerNote: text("organizer_note").notNull().default(""),
   clipPath: text("clip_path"),
   clipMime: text("clip_mime"),
+  iconPath: text("icon_path").notNull().default(""),
+  iconSource: text("icon_source").notNull().default("github"),
+  nameReading: text("name_reading").notNull().default(""),
+  appReading: text("app_reading").notNull().default(""),
   createdAt: ts("created_at").notNull(),
   updatedAt: ts("updated_at").notNull(),
+});
+
+export const entryContacts = pgTable("entry_contacts", {
+  entryId: text("entry_id").primaryKey(),
+  realName: text("real_name").notNull().default(""),
+  email: text("email").notNull().default(""),
+  mattermostId: text("mattermost_id").notNull().default(""),
+  cohort: text("cohort").notNull().default(""),
+  consentedAt: ts("consented_at").notNull(),
 });
 
 export const votes = pgTable("votes", {

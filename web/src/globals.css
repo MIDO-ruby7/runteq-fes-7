@@ -177,6 +177,25 @@
 .explainer img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #eee; }
 .explainer figcaption { margin-top: 0.45rem; font-size: 0.82rem; color: #5c5c5c; }
 .explainer-empty p { margin-top: 0.8rem; line-height: 1.7; }
+.entry-by { margin-top: 0.8rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; }
+.entry-icon { width: 40px; height: 40px; border-radius: 999px; object-fit: cover; background: #f4f4f4; }
+.reading { color: #5c5c5c; font-weight: 500; }
+.apply-form { display: grid; gap: 0.9rem; }
+.apply-form label, .apply-form legend { display: grid; gap: 0.35rem; font-size: 0.92rem; }
+.apply-form input, .apply-form textarea, .apply-form select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #e6e6e6;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+}
+.apply-form textarea { min-height: 7rem; }
+.apply-form fieldset { border: 1px solid #e6e6e6; padding: 0.8rem; display: grid; gap: 0.6rem; }
+.apply-form .choice { display: flex; align-items: flex-start; gap: 0.55rem; min-height: 44px; }
+.apply-form .choice input { width: auto; min-height: 0; margin-top: 0.2rem; }
+.consent { background: #fff4f6; border-color: #b11b3d; }
+.contact-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.contact-table th, .contact-table td { border-top: 1px solid #e6e6e6; padding: 0.55rem 0.4rem; text-align: left; vertical-align: top; }
 .update-note {
   margin-top: 1rem;
   padding: 0.9rem 1rem;

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { deleteContactsForEntries } from "./contacts";
 import type { FestivalDb } from "./db/client";
 import { answers, comments, entries, loginAllowlist, reactions, users, votes } from "./db/schema";
 
@@ -15,6 +16,10 @@ const PERSONAL_ENTRY = {
   repName: "",
   organizerNote: "",
   showTimes: "no",
+  iconPath: "",
+  iconSource: "github",
+  nameReading: "",
+  appReading: "",
 };
 
 export async function listAllowlist(database: FestivalDb): Promise<string[]> {
@@ -54,6 +59,8 @@ export async function deleteUserData(database: FestivalDb, userId: string): Prom
   await database.delete(comments).where(eq(comments.userId, userId));
   await database.delete(answers).where(eq(answers.userId, userId));
   await database.delete(votes).where(eq(votes.userId, userId));
+  const owned = await database.select({ id: entries.id }).from(entries).where(eq(entries.ownerId, userId));
+  await deleteContactsForEntries(database, owned.map((row) => row.id));
   await database
     .update(entries)
     .set({ ownerId: TOMBSTONE_USER_ID, ...PERSONAL_ENTRY, updatedAt: Date.now() })
