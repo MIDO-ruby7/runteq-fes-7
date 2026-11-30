@@ -854,6 +854,7 @@ function ShotGrid({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]
     <div className="shot-field">
       <p className="text-sm font-bold">スクリーンショット</p>
       <p className="shot-help">横長（16:9）推奨・1280×720以上。スマホアプリの縦長画面もOK（余白付きで表示します）。PNG/JPEG/WebP、最大8枚。</p>
+      <p className="shot-help">一覧のサムネイルには、画像の1枚目を使います。YouTube動画がある場合は動画を使います。</p>
       <div className="shot-grid">
         {Array.from({ length: SHOT_SLOTS }, (_, index) => {
           const shot = shots[index];
