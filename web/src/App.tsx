@@ -616,11 +616,22 @@ function OwnerMenu({ id }: { id: string }) {
   );
 }
 
+function DetailStory({ title, text }: { title: string; text?: string }) {
+  const value = text?.trim() ?? "";
+  if (!value) return null;
+  return (
+    <section className="detail-story">
+      <h2>{title}</h2>
+      <p>{value}</p>
+    </section>
+  );
+}
+
 function Detail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
@@ -628,7 +639,7 @@ function Detail() {
   const [video, setVideo] = useState<{ src: string | null; pending: boolean; failed: boolean } | null>(null);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -687,6 +698,9 @@ function Detail() {
       {appHref ? <a className="detail-open" href={appHref} target="_blank" rel="noopener noreferrer">アプリを開く</a> : null}
       <ShotGallery shots={gallery} tone="b" />
       {entry.highlights ? <div className="detail-copy markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.highlights) }} /> : null}
+      <DetailStory title="なぜ作ったか" text={entry.whyMade} />
+      <DetailStory title="技術構成" text={entry.techComposition} />
+      <DetailStory title="工夫した点" text={entry.craftPoints} />
       {repoHref ? (
         <p className="detail-meta">
           <a href={repoHref} target="_blank" rel="noreferrer">リポジトリ</a>
@@ -1345,7 +1359,7 @@ function Privacy() {
       <p className="mt-4">ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
-      <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
+      <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、なぜ作ったか、技術構成、工夫した点、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
       <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>

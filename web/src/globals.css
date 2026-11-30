@@ -1179,6 +1179,9 @@
 .detail-open { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; border-radius: 12px; background: #ea580c; color: #fff; font-weight: 700; text-decoration: none; }
 .detail-open:hover { background: #c2410c; color: #fff; }
 .detail-copy { margin-top: 20px; color: #4a453f; font-size: 0.92rem; line-height: 1.75; }
+.detail-story { margin-top: 20px; color: #4a453f; font-size: 0.92rem; line-height: 1.75; }
+.detail-story h2 { margin: 0; color: #1c1c1c; font-size: 0.92rem; font-weight: 700; line-height: 1.5; }
+.detail-story p { margin: 8px 0 0; white-space: pre-wrap; }
 .detail-meta { margin: 12px 0 0; }
 .detail-meta a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; text-decoration: underline; }
 .detail-react { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #eee; }
@@ -1239,7 +1242,7 @@
 }
 @media (max-width: 799px) {
   .detail-catch { font-size: 1.15rem; }
-  .detail-copy { font-size: 0.88rem; }
+  .detail-copy, .detail-story { font-size: 0.88rem; }
 }
 .photo-post h2 { margin: 12px 0 0; display: flex; align-items: center; gap: 0.55rem; font-size: 1.25rem; font-weight: 700; }
 .story-share { margin: 0 auto; max-width: 52rem; padding: 0 1.25rem 4.5rem; }

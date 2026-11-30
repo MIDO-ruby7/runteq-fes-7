@@ -60,7 +60,7 @@ describe("apply form story fields", () => {
     if (!tooLong.ok) expect(tooLong.error).toBe("なぜ作ったかは1000字までです。");
   });
 
-  it("saves the fields for the owner and keeps them off public payloads", async () => {
+  it("saves the fields for the owner and includes them on public payloads", async () => {
     const opened = await openDatabase(":memory:");
     await migrate(opened.client);
     await opened.db.insert(users).values({ id: "owner", githubId: "424242", role: "user", createdAt: 1 });
@@ -89,19 +89,42 @@ describe("apply form story fields", () => {
     expect(toDraft(detail!).craftPoints).toBe("公平なくじにする");
 
     const listed = await listPublicEntries(opened.db, {});
+    expect(listed[0]?.whyMade).toBe("当番でもめないようにしたかった");
+    expect(listed[0]?.techComposition).toBe("HonoとReact");
+    expect(listed[0]?.craftPoints).toBe("公平なくじにする");
+    const published = detail ? publicEntry(detail) : null;
+    expect(published?.whyMade).toBe("当番でもめないようにしたかった");
+    expect(published?.techComposition).toBe("HonoとReact");
+    expect(published?.craftPoints).toBe("公平なくじにする");
     const body = JSON.stringify({
       listed: listed.map((entry) => publicEntry(entry)),
-      detail: detail ? publicEntry(detail) : null,
+      detail: published,
     });
-    expect(body).not.toContain("当番でもめないようにしたかった");
-    expect(body).not.toContain("HonoとReact");
-    expect(body).not.toContain("公平なくじにする");
-    expect(listed[0]).not.toHaveProperty("whyMade");
-    expect(listed[0]).not.toHaveProperty("techComposition");
-    expect(listed[0]).not.toHaveProperty("craftPoints");
-    expect(publicEntry(detail!)).not.toHaveProperty("whyMade");
-    expect(publicEntry(detail!)).not.toHaveProperty("techComposition");
-    expect(publicEntry(detail!)).not.toHaveProperty("craftPoints");
+    expect(body).toContain("当番でもめないようにしたかった");
+    expect(body).toContain("HonoとReact");
+    expect(body).toContain("公平なくじにする");
+  });
+
+  it("stores raw text so the page can escape it, including tags and line breaks", async () => {
+    const opened = await openDatabase(":memory:");
+    await migrate(opened.client);
+    await opened.db.insert(users).values({ id: "owner", githubId: "9", role: "user", createdAt: 1 });
+    const saved = await saveEntry(opened.db, {
+      owner: { id: "owner" },
+      now: during,
+      raw: form({
+        appUrl: "https://example.com/asa-story-xss",
+        whyMade: "<script>alert(1)</script>\n二行目",
+        techComposition: "Hono & React",
+        craftPoints: "公平なくじにする",
+      }),
+    });
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    const detail = await getEntryDetail(opened.db, saved.id);
+    const published = publicEntry(detail!);
+    expect(published.whyMade).toBe("<script>alert(1)</script>\n二行目");
+    expect(published.techComposition).toBe("Hono & React");
   });
 
   it("accepts an existing entry update that omits the new fields", async () => {

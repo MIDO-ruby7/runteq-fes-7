@@ -26,6 +26,9 @@ export type PublicEntry = {
   xUrl: string | null;
   publicTimes: string | null;
   highlights: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
   teamName: string;
   memberLine: string;
   repName: string;

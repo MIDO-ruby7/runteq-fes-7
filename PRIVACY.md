@@ -35,7 +35,7 @@ GitHubログインそのものには、学校の在籍チェックはありま�
 | name, description, app_url, tech_stack, category | 作品の内容 | いいえ（作品名に本名を入れた場合ははい） |
 | repo_url, repo_public, repo_none | リポジトリ | URLにユーザー名が含まれることがある |
 | image_url, highlights, clip_path, clip_mime | サムネイル、説明、作者クリップ | 映像に顔や名前が映ればはい |
-| why_made, tech_composition, craft_points | なぜ作ったか、技術構成、工夫した点。応募フォームで任意入力。紹介動画を作る材料として保存する。作品ページには出していない | いいえ（本文に本名を入れた場合ははい） |
+| why_made, tech_composition, craft_points | なぜ作ったか、技術構成、工夫した点。応募フォームで任意入力。作品ページと公開APIに出す。紹介動画の材料にも使う | いいえ（本文に本名を入れた場合ははい） |
 | entry_type, team_name | 個人かチームか、チーム名 | チーム名はグループの呼び名 |
 | display_name | 応募者が自分で書く表示名。ニックネームでよい | はい。一覧と紹介動画に出る |
 | icon_path, icon_source | アップロードした正方形のアイコン、または GitHub のアイコンを使う指定 | アイコンは公開する。GitHubの数値IDそのものは users にだけある |

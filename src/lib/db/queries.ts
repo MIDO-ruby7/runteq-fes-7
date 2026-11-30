@@ -110,6 +110,9 @@ function toPublic(row: EntryRow): PublicEntry {
     xUrl: row.xUrl,
     publicTimes: publicTimes(row),
     highlights: row.highlights,
+    whyMade: row.whyMade,
+    techComposition: row.techComposition,
+    craftPoints: row.craftPoints,
     teamName: row.teamName,
     memberLine: row.memberLine,
     repName: row.repName,
@@ -135,9 +138,6 @@ function toDetail(row: EntryRow): EntryDetail {
     repoPublic: row.repoPublic === 1,
     repoNone: row.repoNone === 1,
     organizerNote: row.organizerNote,
-    whyMade: row.whyMade,
-    techComposition: row.techComposition,
-    craftPoints: row.craftPoints,
   };
 }
 
