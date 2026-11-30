@@ -25,6 +25,7 @@ function form(extra: Record<string, string> = {}): Record<string, string> {
     devStyle: "solo",
     appReading: "あさごはんとうばん",
     acknowledged: "1",
+    deployed: "1",
     publicConsent: "1",
     contactConsent: "1",
     contact: "yui@example.com",

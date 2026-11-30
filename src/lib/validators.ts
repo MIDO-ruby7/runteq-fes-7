@@ -38,6 +38,7 @@ export const entryFields = z.object({
   highlights: z.string().trim().min(1, "手を入れた点を書いてください。").max(2000),
   organizerNote: z.string().trim().max(1000).default(""),
   acknowledged: z.string().default(""),
+  deployed: z.string().default(""),
   clipId: z.string().trim().max(80).default(""),
 });
 
@@ -102,6 +103,9 @@ export function parseEntryForm(
   }
   const data = parsed.data;
   if (!data.acknowledged) return { ok: false, error: "確認のチェックを入れてください。" };
+  if (data.deployed !== "1" && data.deployed !== "on" && data.deployed !== "true") {
+    return { ok: false, error: "「アプリはデプロイされていますか？」にチェックを入れてください。" };
+  }
   const contact = parseContactFields(data);
   if (!contact.ok) return contact;
   const iconSource: "github" | "upload" = data.iconSource === "upload" ? "upload" : "github";

@@ -268,6 +268,7 @@
 .apply-form textarea { min-height: 7rem; }
 .apply-form fieldset { border: 1px solid #eee; border-radius: 16px; padding: 0.9rem 1rem; display: grid; gap: 0.6rem; background: #fff; }
 .apply-form .choice { display: flex; align-items: flex-start; gap: 0.55rem; min-height: 44px; }
+.apply-form button:disabled { opacity: 0.45; cursor: not-allowed; }
 .apply-form .choice input { width: auto; min-height: 0; margin-top: 0.2rem; }
 .consent { background: #fff1e6; border-color: #ffd7bf; }
 .page { margin: 0 auto; width: 100%; max-width: 40rem; padding: 1.75rem 1rem 3rem; }

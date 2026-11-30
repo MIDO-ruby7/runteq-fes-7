@@ -13,6 +13,7 @@ function form(extra: Record<string, string> = {}): Record<string, string> {
     devStyle: "solo",
     appReading: "あさごはんとうばん",
     acknowledged: "1",
+    deployed: "1",
     publicConsent: "1",
     contactConsent: "1",
     contact: "yui@example.com",
@@ -37,6 +38,15 @@ describe("optional GitHub repository", () => {
     expect(parsed.value.repoUrl).toBe("https://github.com/tanaka-yui/asagohan-tob");
     expect(parsed.value.repoNone).toBe(false);
     expect(parsed.value.repoPublic).toBe(true);
+  });
+
+  it("rejects a submission that does not confirm the app is deployed", () => {
+    const missing = parseEntryForm(form({ deployed: "" }));
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.error).toBe("「アプリはデプロイされていますか？」にチェックを入れてください。");
+    const confirmed = parseEntryForm(form());
+    expect(confirmed.ok).toBe(true);
+    if (confirmed.ok) expect(confirmed.value).not.toHaveProperty("deployed");
   });
 
   it("rejects a repository that is not https://github.com/", () => {

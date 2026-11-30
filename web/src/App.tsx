@@ -931,6 +931,7 @@ function Apply() {
   const [editing, setEditing] = useState(false);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
+  const [deployed, setDeployed] = useState(false);
   function set<K extends keyof ApplyDraft>(key: K, value: ApplyDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
   }
@@ -1057,8 +1058,15 @@ function Apply() {
           <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 作成者名またはチーム名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
           <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
         </fieldset>
+        <fieldset className="consent">
+          <label className="choice">
+            <input type="checkbox" name="deployed" value="1" checked={deployed} onChange={(event) => setDeployed(event.target.checked)} />
+            アプリはデプロイされていますか？
+          </label>
+          <p className="field-hint">運営では提出されたアプリの動作確認は行いません。エラーなどがないか、ご自身で確認してから応募してください。応募後も、アプリの修正・改修は自由に行って大丈夫です。</p>
+        </fieldset>
         {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
-        <button className={tones.red} type="submit">{editing ? "更新する" : "応募する"}</button>
+        <button className={tones.red} type="submit" disabled={!deployed}>{editing ? "更新する" : "応募する"}</button>
       </form>
       <ReactionFilters />
     </div>
