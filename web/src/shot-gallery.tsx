@@ -14,7 +14,7 @@ export function ShotGallery({ shots, tone = "a" }: { shots: GalleryShot[]; tone?
   function scrollTo(next: number) {
     const bounded = galleryIndex(next, shots.length, 0);
     const node = rail.current?.children[bounded] as HTMLElement | undefined;
-    node?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    node?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     setIndex(bounded);
   }
 

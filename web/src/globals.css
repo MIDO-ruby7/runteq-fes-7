@@ -1165,11 +1165,11 @@
 .owner-pop a, .owner-pop button { border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; text-align: left; font: inherit; font-weight: 700; color: #1c1c1c; text-decoration: none; cursor: pointer; }
 .owner-pop a:hover, .owner-pop button:hover { background: #fff1e6; }
 .shot-gallery { margin-top: 24px; }
-.shot-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: center; }
+.shot-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: center; justify-content: safe center; }
 .shot-rail::-webkit-scrollbar { display: none; }
-.shot-slide { flex: 0 0 auto; scroll-snap-align: start; height: min(440px, 58vh); margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
-.shot-rail.single { justify-content: flex-start; }
-.shot-slide img { height: 100%; width: auto; max-width: min(640px, 82%); object-fit: contain; display: block; border-radius: 16px; background: #f3f3f3; }
+.shot-slide { flex: 0 0 auto; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; height: min(440px, 58vh); margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.shot-rail.single { justify-content: center; }
+.shot-slide img { height: 100%; width: auto; max-width: min(640px, 82%); object-fit: contain; object-position: center; display: block; border-radius: 16px; background: #f3f3f3; }
 .shot-chrome { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; min-height: 36px; }
 .shot-arrow { width: 36px; height: 36px; border: 1px solid #e6e6e6; border-radius: 999px; background: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .shot-arrow:disabled { opacity: 0.35; cursor: default; }
