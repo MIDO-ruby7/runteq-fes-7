@@ -35,6 +35,7 @@ export async function galleryPaths(database: FestivalDb, entryIds: string[]): Pr
   return map;
 }
 
+/** First registered screenshot for each entry (lowest sort_order). The cover flag is ignored. */
 export async function coverPaths(database: FestivalDb, entryIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (entryIds.length === 0) return map;

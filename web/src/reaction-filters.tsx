@@ -15,6 +15,7 @@ type Card = {
   authorIcon?: string;
   imageUrl: string | null;
   ogImage?: string | null;
+  youtubeId?: string;
   stamps: StampCount[];
   mine?: string[];
   commentCount?: number;
@@ -108,7 +109,8 @@ export function ReactionFilters() {
               entry={{
                 ...entry,
                 images: [],
-                coverUrl: entry.ogImage || entry.imageUrl,
+                coverUrl: entry.imageUrl,
+                youtubeId: entry.youtubeId,
                 mine: entry.mine ?? [],
                 commentCount: entry.commentCount ?? 0,
               }}

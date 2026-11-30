@@ -435,6 +435,7 @@ type EntryCard = {
   authorIcon?: string;
   imageUrl: string | null;
   ogImage?: string | null;
+  youtubeId?: string;
   images?: string[];
   stamps: StampCount[];
   mine?: string[];
@@ -525,7 +526,8 @@ function Apps() {
                 entry={{
                   ...entry,
                   images: [],
-                  coverUrl: entry.ogImage || entry.imageUrl,
+                  coverUrl: entry.imageUrl,
+                  youtubeId: entry.youtubeId,
                   mine: entry.mine ?? [],
                   commentCount: entry.commentCount ?? 0,
                   appUrl: entry.appUrl,

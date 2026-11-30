@@ -40,7 +40,9 @@ export function youtubeWatchUrl(id: string): string {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-export function youtubeEmbedSrc(id: string, options?: { autoplay?: boolean }): string {
+export function youtubeEmbedSrc(id: string, options?: { autoplay?: boolean; muted?: boolean; loop?: boolean }): string {
   const autoplay = options?.autoplay === false ? "0" : "1";
-  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=${autoplay}&rel=0&playsinline=1`;
+  const mute = options?.muted ? "&mute=1" : "";
+  const loop = options?.loop ? `&loop=1&playlist=${id}` : "";
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=${autoplay}&rel=0&playsinline=1${mute}${loop}`;
 }

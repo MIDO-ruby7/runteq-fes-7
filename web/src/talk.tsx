@@ -1,9 +1,12 @@
-import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, FormEvent, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EntryXShare, type XShareVariant } from "./x-share";
+import { listCardMedia } from "../../src/lib/list-card-media";
 import { stripMarkdown } from "../../src/lib/markdown";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
+import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { api, type SessionUser } from "./api";
+import { claimCardPlayer, releaseCardPlayer } from "./card-player";
 
 export type StampCount = { stamp: string; count: number };
 
@@ -323,6 +326,92 @@ export function StampRow({
   );
 }
 
+function mediaSrc(path: string): string {
+  if (path.startsWith("/") || path.startsWith("http")) return path;
+  return `/api/media/${path}`;
+}
+
+function fineHover(): boolean {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function ListCover({
+  entryId,
+  name,
+  description,
+  youtubeId,
+  imageUrl,
+}: {
+  entryId: string;
+  name: string;
+  description: string;
+  youtubeId?: string;
+  imageUrl?: string | null;
+}) {
+  const media = listCardMedia({ youtubeId, imageUrl });
+  const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+
+  function start() {
+    if (media.kind !== "youtube") return;
+    setPlaying(true);
+    claimCardPlayer(entryId, { stop: () => setPlaying(false) });
+  }
+
+  function stop() {
+    setPlaying(false);
+    releaseCardPlayer(entryId);
+  }
+
+  useEffect(() => () => {
+    if (playingRef.current) releaseCardPlayer(entryId);
+  }, [entryId]);
+
+  function onMouseEnter() {
+    if (media.kind !== "youtube") return;
+    if (!fineHover() || prefersReducedMotion()) return;
+    start();
+  }
+
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (media.kind !== "youtube") return;
+    if (fineHover()) return;
+    event.preventDefault();
+    if (playing) stop();
+    else start();
+  }
+
+  return (
+    <Link
+      to={`/apps/${entryId}`}
+      className={media.kind === "image" ? "photo-cover photo-cover-shot" : "photo-cover"}
+      aria-label={`${name}の詳細`}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={() => { if (media.kind === "youtube") stop(); }}
+      onClick={onClick}
+    >
+      {media.kind === "youtube" && playing ? (
+        <iframe
+          src={youtubeEmbedSrc(media.id, { autoplay: true, muted: true, loop: true })}
+          title={`${name}のYouTube動画`}
+          allow="autoplay; encrypted-media; picture-in-picture"
+        />
+      ) : media.kind === "youtube" ? (
+        <img src={media.poster} alt="" />
+      ) : media.kind === "image" ? (
+        <img src={mediaSrc(media.src)} alt="" />
+      ) : (
+        <OgCover name={name} line={description} />
+      )}
+    </Link>
+  );
+}
+
 export function PhotoPost({
   entry,
   user,
@@ -340,6 +429,7 @@ export function PhotoPost({
     createdAt: number;
     images: string[];
     coverUrl?: string | null;
+    youtubeId?: string;
     stamps: StampCount[];
     mine: string[];
     commentCount: number;
@@ -386,7 +476,6 @@ export function PhotoPost({
   const likes = counts.find((item) => item.stamp === HEART_STAMP)?.count ?? 0;
   const liked = mine.includes(HEART_STAMP);
   const images = entry.images.length > 0 ? entry.images : [];
-  const cover = entry.coverUrl && (entry.coverUrl.startsWith("/") || entry.coverUrl.startsWith("http")) ? entry.coverUrl : entry.coverUrl ? `/api/media/${entry.coverUrl}` : "";
   return (
     <article className={large ? "photo-post photo-post-large" : "photo-post"}>
       <header className="photo-head">
@@ -402,9 +491,13 @@ export function PhotoPost({
           {images.map((src) => <img key={src} src={src.startsWith("/") || src.startsWith("http") ? src : `/api/media/${src}`} alt="" />)}
         </div>
       ) : (
-        <Link to={`/apps/${entry.id}`} className="photo-cover" aria-label={`${entry.name}の詳細`}>
-          {cover ? <img src={cover} alt="" /> : <OgCover name={entry.name} line={entry.description} />}
-        </Link>
+        <ListCover
+          entryId={entry.id}
+          name={entry.name}
+          description={entry.description}
+          youtubeId={entry.youtubeId}
+          imageUrl={entry.coverUrl}
+        />
       )}
       <h2>
         <Link to={`/apps/${entry.id}`}>{entry.name}</Link>
