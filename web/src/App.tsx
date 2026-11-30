@@ -7,9 +7,11 @@ import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
-import { parseStampParam } from "../../src/lib/list-search";
+import { renderMarkdown } from "../../src/lib/markdown";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { squareIconFile } from "./icon-file";
+import { ReactionFilters } from "./reaction-filters";
+import { compressShotFile } from "./shot-file";
 import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
 import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
@@ -446,21 +448,11 @@ function Apps() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
-  const like = params.get("like") === "1";
-  const stamped = params.get("stamped") === "1";
-  const stamp = params.get("stamp") ?? "";
-  const selectedStamps = parseStampParam(stamp);
+  const sort = params.get("sort") === "old" ? "old" : "new";
   const [draft, setDraft] = useState(q);
-  const [stamps, setStamps] = useState<{ id: string; label: string; src: string; hidden?: boolean }[]>([]);
   const [entries, setEntries] = useState<EntryCard[] | null>(null);
-  const filtering = Boolean(q || (user && (like || stamped || stamp)));
+  const filtering = Boolean(q);
   useEffect(() => setDraft(q), [q]);
-  useEffect(() => {
-    if (!user) return;
-    api<{ stamps: { id: string; label: string; src: string; hidden?: boolean }[] }>("/api/stamps")
-      .then((data) => setStamps(data.stamps.filter((item) => !item.hidden && item.id !== "❤️" && item.src)))
-      .catch(() => setStamps([]));
-  }, [user]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const next = draft.trim();
@@ -477,32 +469,18 @@ function Apps() {
   useEffect(() => {
     const query = new URLSearchParams();
     if (q) query.set("q", q);
-    if (user && like) query.set("like", "1");
-    if (user && stamped) query.set("stamped", "1");
-    if (user && selectedStamps.length > 0) query.set("stamp", selectedStamps.join(","));
+    if (sort === "old") query.set("sort", "old");
     const suffix = query.toString();
     setEntries(null);
     api<{ entries: EntryCard[] }>(`/api/entries${suffix ? `?${suffix}` : ""}`)
       .then((data) => setEntries(data.entries))
       .catch(() => setEntries([]));
-  }, [q, like, stamped, stamp, selectedStamps.join(","), user]);
-  function setFlag(key: "like" | "stamped", on: boolean) {
+  }, [q, sort, user]);
+  function setSort(value: "new" | "old") {
     setParams((current) => {
       const copy = new URLSearchParams(current);
-      if (on) copy.set(key, "1");
-      else copy.delete(key);
-      return copy;
-    }, { replace: true });
-  }
-  function toggleStamp(id: string) {
-    const next = new Set(selectedStamps);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    const value = [...next].join(",");
-    setParams((current) => {
-      const copy = new URLSearchParams(current);
-      if (value) copy.set("stamp", value);
-      else copy.delete("stamp");
+      if (value === "old") copy.set("sort", "old");
+      else copy.delete("sort");
       return copy;
     }, { replace: true });
   }
@@ -510,28 +488,19 @@ function Apps() {
     <div className="page page-feed">
       <h1 className="paper-sign">作品一覧</h1>
       <form className="list-tools" role="search" onSubmit={(event) => event.preventDefault()}>
-        <label className="list-search">
-          <span className="sr-only">キーワード</span>
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="アプリ名、読みがな、説明、作者" />
-        </label>
-        {user ? (
-          <div className="list-filters">
-            <div className="filter-pills">
-              <button type="button" className={like ? "filter-pill on" : "filter-pill"} aria-pressed={like} onClick={() => setFlag("like", !like)}>いいねした作品</button>
-              <button type="button" className={stamped ? "filter-pill on" : "filter-pill"} aria-pressed={stamped} onClick={() => setFlag("stamped", !stamped)}>スタンプを押した作品</button>
-            </div>
-            <div className="stamp-picks" role="group" aria-label="スタンプ">
-              {stamps.map((item) => {
-                const on = selectedStamps.includes(item.id);
-                return (
-                  <button key={item.id} type="button" className={on ? "stamp-pick on" : "stamp-pick"} aria-pressed={on} aria-label={item.label} onClick={() => toggleStamp(item.id)}>
-                    <img src={item.src} alt="" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
+        <div className="list-search-row">
+          <label className="list-search">
+            <span className="sr-only">キーワード</span>
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="アプリ名、読みがな、説明、作者" />
+          </label>
+          <label className="list-sort">
+            <span className="sr-only">並び順</span>
+            <select value={sort} onChange={(event) => setSort(event.target.value === "old" ? "old" : "new")}>
+              <option value="new">新着順</option>
+              <option value="old">投稿順</option>
+            </select>
+          </label>
+        </div>
         {filtering ? <button className="list-clear" type="button" onClick={() => { setDraft(""); setParams({}, { replace: true }); }}>条件をクリア</button> : null}
       </form>
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 && !filtering ? (
@@ -553,7 +522,7 @@ function Apps() {
                 entry={{
                   ...entry,
                   images: [],
-                  coverUrl: entry.ogImage,
+                  coverUrl: entry.ogImage || entry.imageUrl,
                   mine: entry.mine ?? [],
                   commentCount: entry.commentCount ?? 0,
                   appUrl: entry.appUrl,
@@ -586,6 +555,38 @@ function Gallery({ shots }: { shots: Shot[] }) {
           <p className="mt-3 text-sm">{shots[open].alt}</p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function OwnerActions({ id }: { id: string }) {
+  const navigate = useNavigate();
+  const [phase, setPhase] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ phase: string }>("/api/phase").then((data) => setPhase(data.phase)).catch(() => setPhase(""));
+  }, []);
+  const editable = phase === "applications";
+  async function remove() {
+    try {
+      await api(`/api/entries/${id}`, { method: "DELETE" });
+      navigate("/apps");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "削除できませんでした。");
+    }
+  }
+  return (
+    <div className="owner-actions">
+      {editable ? <Link to={`/apply?id=${id}`}>編集</Link> : <span>応募期間のあいだだけ編集できます。</span>}
+      {editable ? confirming ? (
+        <>
+          <span>削除しますか？</span>
+          <button type="button" onClick={() => void remove()}>削除する</button>
+          <button type="button" onClick={() => setConfirming(false)}>やめる</button>
+        </>
+      ) : <button type="button" onClick={() => setConfirming(true)}>削除</button> : null}
+      {error ? <span>{error}</span> : null}
     </div>
   );
 }
@@ -642,7 +643,8 @@ function Detail() {
           appUrl: entry.appUrl,
         }}
       />
-      {entry.highlights ? <p className="photo-highlights">{entry.highlights}</p> : null}
+      {entry.highlights ? <div className="photo-highlights markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.highlights) }} /> : null}
+      {user?.id === entry.ownerId ? <OwnerActions id={id} /> : null}
       <CommentSection entryId={id} ownerId={entry.ownerId} initial={comments} />
     </div>
   );
@@ -727,7 +729,8 @@ function ShotGrid({ shots, setShots }: { shots: Shot[]; setShots: (shots: Shot[]
       setErrors((current) => ({ ...current, [target]: "" }));
       setBusy((current) => ({ ...current, [target]: 0 }));
       try {
-        const saved = await uploadShot(file, (ratio) => setBusy((current) => ({ ...current, [target]: ratio })));
+        const prepared = await compressShotFile(file);
+        const saved = await uploadShot(prepared, (ratio) => setBusy((current) => ({ ...current, [target]: ratio })));
         if (target < next.length) next[target] = { ...saved, alt: next[target]?.alt ?? "", cover: target === 0 };
         else next = [...next, { ...saved, alt: "", cover: next.length === 0 }];
         next = withCover(next);
@@ -954,6 +957,7 @@ function Apply() {
         </label>
         <label>説明
           <textarea name="highlights" required maxLength={2000} value={draft.highlights} onChange={(event) => set("highlights", event.target.value)} />
+          <span className="field-hint">マークダウンが使えます</span>
         </label>
         <label>アプリのURL
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
@@ -1000,6 +1004,7 @@ function Apply() {
         {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
         <button className={tones.red} type="submit">{editing ? "更新する" : "応募する"}</button>
       </form>
+      <ReactionFilters />
     </div>
   );
 }

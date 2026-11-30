@@ -1,6 +1,7 @@
 import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EntryXShare, type XShareVariant } from "./x-share";
+import { stripMarkdown } from "../../src/lib/markdown";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
 import { api, type SessionUser } from "./api";
 
@@ -15,6 +16,8 @@ export type TalkComment = {
   login: string;
   avatarUrl?: string | null;
   author: boolean;
+  own?: boolean;
+  edited?: boolean;
   stamps: StampCount[];
   hearts: number;
   mine: string[];
@@ -216,6 +219,43 @@ function HeartIcon({ on }: { on: boolean }) {
   );
 }
 
+function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const stamps = usePickerStamps();
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    function onPointer(event: PointerEvent) {
+      const anchor = ref.current?.parentElement;
+      if (anchor?.contains(event.target as Node)) return;
+      onClose();
+    }
+    const box = ref.current?.getBoundingClientRect();
+    if (box && box.right > window.innerWidth - 8) {
+      ref.current!.style.left = "auto";
+      ref.current!.style.right = "0";
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [onClose]);
+  return (
+    <div className="stamp-pop" ref={ref} role="dialog" aria-label="スタンプ">
+      <div className="stamp-pop-grid">
+        {stamps.map((stamp) => (
+          <button key={stamp.id} type="button" title={stamp.label} aria-label={stamp.label} onClick={() => onPick(stamp.id)}>
+            <StampArt id={stamp.id} size={28} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function StampRow({
   counts,
   mine,
@@ -229,7 +269,6 @@ export function StampRow({
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const stamps = usePickerStamps();
   const used = counts.filter((item) => item.stamp !== HEART_STAMP && item.count > 0);
   return (
     <div className="stamp-row">
@@ -241,31 +280,22 @@ export function StampRow({
           title={stampById(item.stamp)?.label ?? item.stamp}
           onClick={() => onToggle(item.stamp)}
         >
-          <StampArt id={item.stamp} size={44} />
+          <StampArt id={item.stamp} size={28} />
           <span className="stamp-badge">{item.count}</span>
         </button>
       ))}
-      <button
-        type="button"
-        className="stamp-plus"
-        aria-label="スタンプを追加"
-        onClick={() => (user ? setOpen(true) : navigate("/login"))}
-      >
-        <span aria-hidden="true">☺＋</span>
-      </button>
-      {open ? (
-        <div className="stamp-sheet-back" onClick={() => setOpen(false)}>
-          <div className="stamp-sheet" role="dialog" aria-label="スタンプ" onClick={(event) => event.stopPropagation()}>
-            <div className="stamp-sheet-grid">
-              {stamps.map((stamp) => (
-                <button key={stamp.id} type="button" title={stamp.label} onClick={() => { onToggle(stamp.id); setOpen(false); }}>
-                  <StampArt id={stamp.id} size={48} />
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <span className="stamp-anchor">
+        <button
+          type="button"
+          className="stamp-plus"
+          aria-label="スタンプを追加"
+          aria-expanded={open}
+          onClick={() => (user ? setOpen((value) => !value) : navigate("/login"))}
+        >
+          <span aria-hidden="true">☺＋</span>
+        </button>
+        {open ? <StampPopover onClose={() => setOpen(false)} onPick={(id) => { onToggle(id); setOpen(false); }} /> : null}
+      </span>
     </div>
   );
 }
@@ -357,7 +387,7 @@ export function PhotoPost({
         <Link to={`/apps/${entry.id}`}>{entry.name}</Link>
         {large && xVariant === "icon" ? <EntryXShare name={entry.name} url={`${location.origin}/apps/${entry.id}`} variant="icon" /> : null}
       </h2>
-      <p className="photo-desc">{entry.description}</p>
+      <p className="photo-desc">{stripMarkdown(entry.description)}</p>
       <EntryLinks appUrl={entry.appUrl} repoUrl={large ? entry.repoUrl : null} />
       <StampRow counts={counts} mine={mine} onToggle={press} user={user} />
       <div className="photo-actions">
@@ -418,7 +448,7 @@ export function StampPicker({
         const on = localMine.includes(stamp.id);
         return (
           <button key={stamp.id} type="button" className={on ? "stamp-button on" : "stamp-button"} title={stamp.label} onClick={() => press(stamp.id)}>
-            <StampArt id={stamp.id} size={48} />
+            <StampArt id={stamp.id} size={28} />
             {count > 0 ? <span>{count}</span> : null}
           </button>
         );
@@ -519,6 +549,12 @@ function CommentRow({
   const [hearts, setHearts] = useState(comment.hearts);
   const [mine, setMine] = useState(comment.mine);
   const [stamps, setStamps] = useState(comment.stamps);
+  const [body, setBody] = useState(comment.body);
+  const [edited, setEdited] = useState(Boolean(comment.edited));
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(comment.body);
+  const [confirming, setConfirming] = useState(false);
+  const [gone, setGone] = useState(false);
   const navigate = useNavigate();
   const liked = mine.includes(HEART_STAMP);
 
@@ -541,6 +577,19 @@ function CommentRow({
     }
   }
 
+  if (gone) return null;
+  async function saveEdit() {
+    const next = draft.trim();
+    if (!next) return;
+    const saved = await api<{ body: string }>(`/api/comments/${comment.id}`, { method: "PATCH", body: JSON.stringify({ body: next }) });
+    setBody(saved.body);
+    setEdited(true);
+    setEditing(false);
+  }
+  async function remove() {
+    await api(`/api/comments/${comment.id}`, { method: "DELETE" });
+    setGone(true);
+  }
   return (
     <article className={depth === "reply" ? "talk-row talk-reply" : "talk-row"}>
       <Face src={comment.avatarUrl} name={comment.name} />
@@ -549,8 +598,31 @@ function CommentRow({
           <strong>{comment.name}</strong>
           {comment.author ? <span className="talk-author">作者</span> : null}
           <time dateTime={new Date(comment.createdAt).toISOString()}>{shortTime(comment.createdAt)}</time>
+          {edited ? <span className="talk-edited">（編集済み）</span> : null}
         </p>
-        <p className="talk-body">{comment.body}</p>
+        {editing ? (
+          <form className="talk-edit" onSubmit={(event) => { event.preventDefault(); void saveEdit(); }}>
+            <textarea value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} aria-label="コメントを編集" />
+            <button type="submit">保存</button>
+            <button type="button" onClick={() => { setDraft(body); setEditing(false); }}>やめる</button>
+          </form>
+        ) : (
+          <p className="talk-body">{body}</p>
+        )}
+        {comment.own && !editing ? (
+          <p className="talk-manage">
+            <button type="button" onClick={() => setEditing(true)}>編集</button>
+            {confirming ? (
+              <>
+                <span>削除しますか？</span>
+                <button type="button" onClick={() => void remove()}>削除する</button>
+                <button type="button" onClick={() => setConfirming(false)}>やめる</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)}>削除</button>
+            )}
+          </p>
+        ) : null}
         <StampRow counts={stamps} mine={mine} onToggle={react} user={user} />
         <div className="photo-actions">
           {depth === "top" ? (

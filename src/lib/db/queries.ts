@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { entryMatchesQuery } from "../list-search";
 import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import { loadVotingOpen } from "../settings";
@@ -254,6 +254,7 @@ export type EntryFilters = {
 
 async function selectEntries(database: FestivalDb, filters: EntryFilters): Promise<EntryRow[]> {
   const conditions = [];
+  conditions.push(isNull(entries.deletedAt));
   if (!filters.includeHidden) {
     conditions.push(eq(entries.hidden, 0));
     conditions.push(eq(entries.verified, 1));
@@ -262,13 +263,13 @@ async function selectEntries(database: FestivalDb, filters: EntryFilters): Promi
     conditions.push(eq(entries.entryType, filters.entryType));
   }
   if (filters.category) conditions.push(eq(entries.category, filters.category));
-  const order = filters.sort === "name" ? asc(entries.name) : desc(entries.createdAt);
+  const oldest = filters.sort === "old";
   const rows = await database
     .select(entryColumns)
     .from(entries)
     .innerJoin(users, eq(entries.ownerId, users.id))
-    .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(order);
+    .where(and(...conditions))
+    .orderBy(oldest ? asc(entries.createdAt) : desc(entries.createdAt), asc(entries.id));
   const query = filters.q?.trim() ?? "";
   if (!query) return rows;
   return rows.filter((row) => entryMatchesQuery(row, query));
@@ -601,6 +602,23 @@ export async function listAdminEntries(database: FestivalDb): Promise<AdminEntry
     .groupBy(votes.entryId);
   const byEntry = new Map(totals.map((row) => [row.entryId, Number(row.total)]));
   return rows.map((row) => ({ ...toDetail(row), voteCount: byEntry.get(row.id) ?? 0 }));
+}
+
+/** Soft-delete. Allowed only while applications are open. Related rows stay, but the entry leaves public pages. */
+export async function deleteOwnEntry(
+  database: FestivalDb,
+  input: { id: string; userId: string; now: Date; calendar?: FestivalCalendar },
+): Promise<{ ok: true } | { ok: false; status: 403 | 404; error: string }> {
+  if (!canEditEntry(input.now, input.calendar)) {
+    return { ok: false, status: 403, error: "応募期間のあいだだけ削除できます。" };
+  }
+  const rows = await database.select().from(entries).where(eq(entries.id, input.id)).limit(1);
+  const row = rows[0];
+  if (!row || row.deletedAt) return { ok: false, status: 404, error: "作品が見つかりません。" };
+  if (row.ownerId !== input.userId) return { ok: false, status: 403, error: "自分の作品だけ削除できます。" };
+  const now = Date.now();
+  await database.update(entries).set({ deletedAt: now, hidden: 1, updatedAt: now }).where(eq(entries.id, input.id));
+  return { ok: true };
 }
 
 export async function setEntryHidden(database: FestivalDb, id: string, hidden: boolean): Promise<boolean> {

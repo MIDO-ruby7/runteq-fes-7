@@ -41,6 +41,7 @@ export const entries = pgTable("entries", {
   repoNone: integer("repo_none").notNull().default(0),
   highlights: text("highlights").notNull().default(""),
   organizerNote: text("organizer_note").notNull().default(""),
+  deletedAt: ts("deleted_at"),
   clipPath: text("clip_path"),
   clipMime: text("clip_mime"),
   iconPath: text("icon_path").notNull().default(""),
@@ -105,6 +106,8 @@ export const comments = pgTable("comments", {
   body: text("body").notNull(),
   hidden: integer("hidden").notNull().default(0),
   createdAt: ts("created_at").notNull(),
+  updatedAt: ts("updated_at"),
+  deletedAt: ts("deleted_at"),
 });
 
 export const videoJobs = pgTable("video_jobs", {

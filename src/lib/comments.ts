@@ -7,6 +7,8 @@ export type CommentRow = {
   login: string;
   avatarUrl?: string | null;
   author: boolean;
+  own?: boolean;
+  edited?: boolean;
   stamps: { stamp: string; count: number }[];
   hearts: number;
   mine: string[];

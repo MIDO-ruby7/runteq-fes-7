@@ -226,3 +226,7 @@ ALTER TABLE entries ADD COLUMN IF NOT EXISTS og_image TEXT;
 -- Submitted apps are public immediately. Older rows saved with verified = 0 never appeared.
 -- Idempotent: rows that are already 1 stay 1. The hidden flag is left alone.
 UPDATE entries SET verified = 1 WHERE verified = 0;
+
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS updated_at BIGINT;
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS deleted_at BIGINT;
+ALTER TABLE entries ADD COLUMN IF NOT EXISTS deleted_at BIGINT;

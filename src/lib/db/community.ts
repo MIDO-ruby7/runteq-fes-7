@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { FestivalDb } from "./client";
 import { answers, comments, entries, reactions, users, videoJobs, voteQuestions, votes } from "./schema";
 import { isQuestionKind, type QuestionKind } from "../vote-config";
@@ -140,6 +140,7 @@ export async function listComments(database: FestivalDb, entryId: string, includ
       body: comments.body,
       hidden: comments.hidden,
       createdAt: comments.createdAt,
+      updatedAt: comments.updatedAt,
       userId: users.id,
       githubId: users.githubId,
       nickname: users.nickname,
@@ -147,9 +148,37 @@ export async function listComments(database: FestivalDb, entryId: string, includ
     })
     .from(comments)
     .innerJoin(users, eq(comments.userId, users.id))
-    .where(eq(comments.entryId, entryId))
+    .where(and(eq(comments.entryId, entryId), isNull(comments.deletedAt)))
     .orderBy(asc(comments.createdAt));
   return includeHidden ? rows : rows.filter((row) => row.hidden === 0);
+}
+
+export async function updateOwnComment(
+  database: FestivalDb,
+  input: { id: string; userId: string; body: string },
+): Promise<{ ok: true; body: string; updatedAt: number } | { ok: false; status: 400 | 403 | 404; error: string }> {
+  const body = input.body.trim();
+  if (!body || body.length > 500) return { ok: false, status: 400, error: "コメントは1字から500字までです。" };
+  const rows = await database.select().from(comments).where(eq(comments.id, input.id)).limit(1);
+  const row = rows[0];
+  if (!row || row.deletedAt) return { ok: false, status: 404, error: "コメントが見つかりません。" };
+  if (row.userId !== input.userId) return { ok: false, status: 403, error: "自分のコメントだけ編集できます。" };
+  const updatedAt = Date.now();
+  await database.update(comments).set({ body, updatedAt }).where(eq(comments.id, input.id));
+  return { ok: true, body, updatedAt };
+}
+
+export async function deleteOwnComment(
+  database: FestivalDb,
+  input: { id: string; userId: string },
+): Promise<{ ok: true } | { ok: false; status: 403 | 404; error: string }> {
+  const rows = await database.select().from(comments).where(eq(comments.id, input.id)).limit(1);
+  const row = rows[0];
+  if (!row || row.deletedAt) return { ok: false, status: 404, error: "コメントが見つかりません。" };
+  if (row.userId !== input.userId) return { ok: false, status: 403, error: "自分のコメントだけ削除できます。" };
+  await database.delete(reactions).where(and(eq(reactions.targetType, "comment"), eq(reactions.targetId, input.id)));
+  await database.update(comments).set({ deletedAt: Date.now() }).where(eq(comments.id, input.id));
+  return { ok: true };
 }
 
 export async function addComment(
@@ -191,7 +220,7 @@ export async function commentCounts(database: FestivalDb, entryIds: string[]) {
   const rows = await database
     .select({ entryId: comments.entryId, total: sql<number>`count(*)` })
     .from(comments)
-    .where(and(eq(comments.hidden, 0), inArray(comments.entryId, entryIds)))
+    .where(and(eq(comments.hidden, 0), isNull(comments.deletedAt), inArray(comments.entryId, entryIds)))
     .groupBy(comments.entryId);
   for (const row of rows) grouped.set(row.entryId, Number(row.total));
   return grouped;

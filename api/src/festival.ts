@@ -4,9 +4,9 @@ import { Hono } from "hono";
 import { appUrl, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
-import { addComment, commentCounts, dashboardCounts, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction } from "../../src/lib/db/community";
+import { addComment, commentCounts, dashboardCounts, deleteOwnComment, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction, updateOwnComment } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
-import { findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
+import { deleteOwnEntry, findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { matchesOwnReactions, parseStampParam } from "../../src/lib/list-search";
@@ -16,7 +16,7 @@ import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/st
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
-import { getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
+import { canEditEntry, getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
 import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
 import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, setVotingOpen, settingKeys } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
@@ -220,6 +220,8 @@ export function createApp() {
         stamps: all.filter((item) => item.stamp !== HEART_STAMP),
         hearts: all.find((item) => item.stamp === HEART_STAMP)?.count ?? 0,
         mine: mine.get(row.id) ?? [],
+        own: viewer?.id === row.userId,
+        edited: Boolean(row.updatedAt),
       });
     }
     return c.json({
@@ -317,7 +319,34 @@ export function createApp() {
     const key = c.req.path.replace(/^\/api\/media\//, "");
     const file = await objectStore().get(key);
     if (!file) return c.notFound();
-    return c.body(new Uint8Array(file.body), 200, { "Content-Type": file.contentType, "Cache-Control": "public, max-age=3600" });
+    return c.body(new Uint8Array(file.body), 200, { "Content-Type": file.contentType, "Cache-Control": "public, max-age=31536000, immutable" });
+  });
+
+  app.patch("/api/comments/:id", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    const body = (await c.req.json()) as { body?: string };
+    const saved = await updateOwnComment(await db(), { id: c.req.param("id"), userId: user.id, body: body.body ?? "" });
+    if (!saved.ok) return c.json({ error: saved.error }, saved.status);
+    return c.json({ ok: true, body: saved.body, edited: true });
+  });
+
+  app.delete("/api/comments/:id", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    const saved = await deleteOwnComment(await db(), { id: c.req.param("id"), userId: user.id });
+    if (!saved.ok) return c.json({ error: saved.error }, saved.status);
+    return c.json({ ok: true });
+  });
+
+  app.delete("/api/entries/:id", async (c) => {
+    const user = await userFrom(c);
+    if (!user) return c.json({ error: "ログインしてください。" }, 401);
+    const { now, calendar } = await clock(null);
+    if (!canEditEntry(now, calendar)) return c.json({ error: "応募期間のあいだだけ削除できます。" }, 403);
+    const saved = await deleteOwnEntry(await db(), { id: c.req.param("id"), userId: user.id, now, calendar });
+    if (!saved.ok) return c.json({ error: saved.error }, saved.status);
+    return c.json({ ok: true });
   });
 
   app.post("/api/votes", async (c) => {
@@ -366,6 +395,8 @@ export function createApp() {
         parentId: body.parentId || null,
         body: (body.body ?? "").trim(),
         createdAt: saved.createdAt,
+        own: true,
+        edited: false,
         name: user.name,
         login: "",
         avatarUrl: user.avatarUrl,
