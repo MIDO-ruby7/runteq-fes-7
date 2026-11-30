@@ -56,6 +56,9 @@ type EntryRow = {
   nameReading: string;
   appReading: string;
   devStyle: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
   createdAt: number;
   ownerGithubId: string;
   ownerIconKey: string | null;
@@ -132,6 +135,9 @@ function toDetail(row: EntryRow): EntryDetail {
     repoPublic: row.repoPublic === 1,
     repoNone: row.repoNone === 1,
     organizerNote: row.organizerNote,
+    whyMade: row.whyMade,
+    techComposition: row.techComposition,
+    craftPoints: row.craftPoints,
   };
 }
 
@@ -169,6 +175,9 @@ const entryColumns = {
   nameReading: entries.nameReading,
   appReading: entries.appReading,
   devStyle: entries.devStyle,
+  whyMade: entries.whyMade,
+  techComposition: entries.techComposition,
+  craftPoints: entries.craftPoints,
   clipPath: entries.clipPath,
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
@@ -365,6 +374,9 @@ export function toDraft(entry: EntryDetail): EntryDraft {
     repoNone: entry.repoNone,
     highlights: entry.highlights,
     organizerNote: entry.organizerNote,
+    whyMade: entry.whyMade,
+    techComposition: entry.techComposition,
+    craftPoints: entry.craftPoints,
   };
 }
 
@@ -441,6 +453,9 @@ export async function saveEntry(
     repoNone: parsed.value.repoNone ? 1 : 0,
     highlights: parsed.value.highlights,
     organizerNote: parsed.value.organizerNote,
+    whyMade: parsed.value.whyMade,
+    techComposition: parsed.value.techComposition,
+    craftPoints: parsed.value.craftPoints,
     acknowledged: 1,
     updatedAt: now,
   };

@@ -53,6 +53,9 @@ export type EntryDetail = PublicEntry & {
   repoPublic: boolean;
   repoNone: boolean;
   organizerNote: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
 };
 
 export type AdminEntry = EntryDetail & {
@@ -87,4 +90,7 @@ export type EntryDraft = {
   repoNone: boolean;
   highlights: string;
   organizerNote: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
 };

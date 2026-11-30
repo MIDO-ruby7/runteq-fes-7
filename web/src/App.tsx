@@ -892,6 +892,9 @@ type ApplyDraft = {
   name: string;
   description: string;
   highlights: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
   appUrl: string;
   repoUrl: string;
   displayName: string;
@@ -909,6 +912,9 @@ const emptyDraft: ApplyDraft = {
   name: "",
   description: "",
   highlights: "",
+  whyMade: "",
+  techComposition: "",
+  craftPoints: "",
   appUrl: "",
   repoUrl: "",
   displayName: "",
@@ -1016,6 +1022,15 @@ function Apply() {
         <label>説明
           <textarea name="highlights" required maxLength={2000} value={draft.highlights} onChange={(event) => set("highlights", event.target.value)} />
           <span className="field-hint">マークダウンが使えます</span>
+        </label>
+        <label>なぜ作ったか（任意）
+          <textarea name="whyMade" maxLength={1000} value={draft.whyMade} onChange={(event) => set("whyMade", event.target.value)} />
+        </label>
+        <label>技術構成（任意）
+          <textarea name="techComposition" maxLength={1000} value={draft.techComposition} onChange={(event) => set("techComposition", event.target.value)} />
+        </label>
+        <label>工夫した点（任意）
+          <textarea name="craftPoints" maxLength={1000} value={draft.craftPoints} onChange={(event) => set("craftPoints", event.target.value)} />
         </label>
         <label>アプリのURL
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />

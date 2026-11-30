@@ -36,6 +36,9 @@ export const entryFields = z.object({
   memberTimes: z.string().trim().max(500).default(""),
   teamGithubLogins: z.string().trim().max(300).default(""),
   highlights: z.string().trim().min(1, "手を入れた点を書いてください。").max(2000),
+  whyMade: z.string().trim().max(1000, "なぜ作ったかは1000字までです。").default(""),
+  techComposition: z.string().trim().max(1000, "技術構成は1000字までです。").default(""),
+  craftPoints: z.string().trim().max(1000, "工夫した点は1000字までです。").default(""),
   organizerNote: z.string().trim().max(1000).default(""),
   acknowledged: z.string().default(""),
   deployed: z.string().default(""),
@@ -72,6 +75,9 @@ export type ParsedEntry = {
   repName: string;
   memberTimes: string;
   highlights: string;
+  whyMade: string;
+  techComposition: string;
+  craftPoints: string;
   organizerNote: string;
   clipId: string;
 };
@@ -161,6 +167,9 @@ export function parseEntryForm(
     xUrl: x.url,
     timesUrl: times.url,
     highlights: data.highlights,
+    whyMade: data.whyMade,
+    techComposition: data.techComposition,
+    craftPoints: data.craftPoints,
     organizerNote: data.organizerNote,
     clipId: data.clipId,
     displayName: data.displayName,

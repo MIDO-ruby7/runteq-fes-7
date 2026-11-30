@@ -49,6 +49,9 @@ export const entries = pgTable("entries", {
   nameReading: text("name_reading").notNull().default(""),
   appReading: text("app_reading").notNull().default(""),
   devStyle: text("dev_style").notNull().default("solo"),
+  whyMade: text("why_made").notNull().default(""),
+  techComposition: text("tech_composition").notNull().default(""),
+  craftPoints: text("craft_points").notNull().default(""),
   createdAt: ts("created_at").notNull(),
   updatedAt: ts("updated_at").notNull(),
 });
