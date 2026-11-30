@@ -1165,6 +1165,7 @@
 .owner-pop a, .owner-pop button { border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; text-align: left; font: inherit; font-weight: 700; color: #1c1c1c; text-decoration: none; cursor: pointer; }
 .owner-pop a:hover, .owner-pop button:hover { background: #fff1e6; }
 .shot-gallery { margin-top: 24px; }
+.shot-frame { display: contents; }
 .shot-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: center; justify-content: safe center; }
 .shot-rail::-webkit-scrollbar { display: none; }
 .shot-slide { flex: 0 0 auto; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; height: min(440px, 58vh); margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
@@ -1184,17 +1185,29 @@
   .shot-chrome { justify-content: center; }
   .detail-id h1 { font-size: 1.45rem; }
 }
-.detail-page .shot-gallery { position: relative; width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 10px; border-radius: 16px; background: #1c1c1c; }
-.detail-page .shot-rail { max-width: 100%; }
-.detail-page .shot-slide { height: auto; background: transparent; }
-.detail-page .shot-slide img { height: auto; width: auto; max-height: min(560px, 70vh); max-width: min(680px, calc(100vw - 48px)); background: transparent; }
-.detail-page .shot-chrome { position: absolute; left: 8px; right: 8px; bottom: 6px; margin-top: 0; min-height: 0; pointer-events: none; }
-.detail-page .shot-arrow, .detail-page .shot-dots, .detail-page .shot-count { pointer-events: auto; }
-.detail-page .shot-arrow { border-color: transparent; background: #fff; }
-.detail-page .shot-count, .detail-page .shot-dots span { color: #fff; }
+.detail-page .shot-gallery { width: 100%; max-width: 100%; margin: 20px 0 0; padding: 0; background: transparent; border-radius: 0; }
+.detail-page .shot-frame { display: block; position: relative; box-sizing: border-box; width: 100%; padding: 10px; border-radius: 16px; background: #1c1c1c; }
+.detail-page .shot-rail { position: relative; width: 100%; max-width: 100%; gap: 8px; align-items: center; justify-content: flex-start; scroll-snap-type: x mandatory; }
+.detail-page .shot-rail.single { justify-content: flex-start; }
+.detail-page .shot-slide { height: auto; background: transparent; scroll-snap-align: start; scroll-snap-stop: always; }
+.detail-page .shot-slide img { height: auto; width: auto; max-height: min(560px, 70vh); max-width: 100%; object-fit: contain; background: transparent; }
+.detail-page .shot-slide.is-portrait { flex: 0 0 auto; width: auto; height: min(560px, 70vh); }
+.detail-page .shot-slide.is-portrait img { height: 100%; width: auto; max-width: none; max-height: none; }
+.detail-page .shot-slide.is-landscape { flex: 0 0 100%; width: 100%; min-width: 0; max-width: 100%; height: auto; }
+.detail-page .shot-slide.is-landscape img { width: 100%; height: auto; max-width: 100%; max-height: none; }
+.detail-page .shot-arrow { position: absolute; top: 50%; z-index: 2; width: 24px; height: 24px; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #e6e6e6; background: #fff; font-size: 16px; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+.detail-page .shot-prev { left: 0; transform: translate(calc(-50% - 2px), -50%); }
+.detail-page .shot-next { right: 0; transform: translate(calc(50% + 2px), -50%); }
+.detail-page .shot-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.detail-page .shot-dots span { width: 7px; height: 7px; background: #c4c4c4; }
+.detail-page .shot-dots span.on { background: #1c1c1c; }
 @media (max-width: 799px) {
-  .detail-page .shot-gallery { padding: 8px; }
-  .detail-page .shot-slide img { max-height: min(480px, 62vh); max-width: calc(100vw - 2rem - 16px); }
+  .detail-page .shot-frame { padding: 8px; }
+  .detail-page .shot-slide.is-portrait { height: min(480px, 62vh); }
+  .detail-page .shot-arrow { display: none; }
+}
+@media (pointer: coarse) {
+  .detail-page .shot-arrow { display: none; }
 }
 @media (max-width: 799px) {
   .detail-catch { font-size: 1.15rem; }
