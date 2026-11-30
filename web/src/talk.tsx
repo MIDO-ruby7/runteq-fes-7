@@ -211,7 +211,7 @@ export function whenAgo(ts: number) {
   return shortTime(ts);
 }
 
-function HeartIcon({ on }: { on: boolean }) {
+export function HeartIcon({ on }: { on: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" />
@@ -261,17 +261,34 @@ export function StampRow({
   mine,
   onToggle,
   user,
+  leadHeart = false,
 }: {
   counts: StampCount[];
   mine: string[];
   onToggle: (stamp: string) => void;
   user: SessionUser;
+  /** Heart is the first stamp. Same stored reaction as the old いいね button. */
+  leadHeart?: boolean;
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const used = counts.filter((item) => item.stamp !== HEART_STAMP && item.count > 0);
+  const hearts = counts.find((item) => item.stamp === HEART_STAMP)?.count ?? 0;
+  const liked = mine.includes(HEART_STAMP);
   return (
     <div className="stamp-row">
+      {leadHeart ? (
+        <button
+          type="button"
+          className={liked ? "stamp-circle on" : "stamp-circle"}
+          aria-label="いいね"
+          aria-pressed={liked}
+          onClick={() => onToggle(HEART_STAMP)}
+        >
+          <HeartIcon on={liked} />
+          {hearts > 0 ? <span className="stamp-badge">{hearts}</span> : null}
+        </button>
+      ) : null}
       {used.map((item) => (
         <button
           key={item.stamp}
@@ -292,7 +309,13 @@ export function StampRow({
           aria-expanded={open}
           onClick={() => (user ? setOpen((value) => !value) : navigate("/login"))}
         >
-          <span aria-hidden="true">☺＋</span>
+          <svg viewBox="1.8 2.6 18.4 18.6" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9.2" cy="13.4" r="6.2" />
+            <circle cx="7.1" cy="11.8" r="0.8" fill="currentColor" stroke="none" />
+            <circle cx="11.3" cy="11.8" r="0.8" fill="currentColor" stroke="none" />
+            <path d="M6.9 14.6c.7 1.15 1.7 1.7 2.9 1.7s2.2-.55 2.9-1.7" />
+            <path d="M16.2 4.3v4.6M13.9 6.6h4.6" />
+          </svg>
         </button>
         {open ? <StampPopover onClose={() => setOpen(false)} onPick={(id) => { onToggle(id); setOpen(false); }} /> : null}
       </span>
@@ -379,9 +402,9 @@ export function PhotoPost({
           {images.map((src) => <img key={src} src={src.startsWith("/") || src.startsWith("http") ? src : `/api/media/${src}`} alt="" />)}
         </div>
       ) : (
-        <div className="photo-cover">
+        <Link to={`/apps/${entry.id}`} className="photo-cover" aria-label={`${entry.name}の詳細`}>
           {cover ? <img src={cover} alt="" /> : <OgCover name={entry.name} line={entry.description} />}
-        </div>
+        </Link>
       )}
       <h2>
         <Link to={`/apps/${entry.id}`}>{entry.name}</Link>
@@ -556,8 +579,6 @@ function CommentRow({
   const [confirming, setConfirming] = useState(false);
   const [gone, setGone] = useState(false);
   const navigate = useNavigate();
-  const liked = mine.includes(HEART_STAMP);
-
   async function react(stamp: string) {
     if (!user) {
       navigate("/login");
@@ -599,6 +620,20 @@ function CommentRow({
           {comment.author ? <span className="talk-author">作者</span> : null}
           <time dateTime={new Date(comment.createdAt).toISOString()}>{shortTime(comment.createdAt)}</time>
           {edited ? <span className="talk-edited">（編集済み）</span> : null}
+          {comment.own && !editing ? (
+            <span className="talk-manage">
+              <button type="button" onClick={() => setEditing(true)}>編集</button>
+              {confirming ? (
+                <>
+                  <span>削除しますか？</span>
+                  <button type="button" onClick={() => void remove()}>削除する</button>
+                  <button type="button" onClick={() => setConfirming(false)}>やめる</button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setConfirming(true)}>削除</button>
+              )}
+            </span>
+          ) : null}
         </p>
         {editing ? (
           <form className="talk-edit" onSubmit={(event) => { event.preventDefault(); void saveEdit(); }}>
@@ -609,31 +644,13 @@ function CommentRow({
         ) : (
           <p className="talk-body">{body}</p>
         )}
-        {comment.own && !editing ? (
-          <p className="talk-manage">
-            <button type="button" onClick={() => setEditing(true)}>編集</button>
-            {confirming ? (
-              <>
-                <span>削除しますか？</span>
-                <button type="button" onClick={() => void remove()}>削除する</button>
-                <button type="button" onClick={() => setConfirming(false)}>やめる</button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setConfirming(true)}>削除</button>
-            )}
-          </p>
-        ) : null}
-        <StampRow counts={stamps} mine={mine} onToggle={react} user={user} />
-        <div className="photo-actions">
+        <div className="talk-tools">
           {depth === "top" ? (
             <button type="button" onClick={() => { setOpen(true); setReplying(true); }}>
               返信 {comment.replies.length}
             </button>
           ) : null}
-          <button type="button" className={liked ? "photo-like on" : "photo-like"} onClick={() => react(HEART_STAMP)}>
-            <HeartIcon on={liked} />
-            <span>{hearts}</span>
-          </button>
+          <StampRow counts={stamps} mine={mine} onToggle={react} user={user} leadHeart />
         </div>
         {replying && user ? (
           <Composer user={user} placeholder={`${comment.name}さんに返信`} onSubmit={async (body) => { await onReply(comment.id, body); setReplying(false); setOpen(true); }} />

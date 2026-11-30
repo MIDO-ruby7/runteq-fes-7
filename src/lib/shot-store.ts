@@ -78,6 +78,7 @@ export async function ensureDevGallery(database: FestivalDb): Promise<void> {
       ["habit-1", "entry_asagohan", "朝ごはん当番の当番表"],
       ["habit-2", "entry_asagohan", "朝ごはん当番のくじ"],
       ["habit-3", "entry_asagohan", "朝ごはん当番の週の表"],
+      ["habit-4", "entry_asagohan", "朝ごはん当番の縦長画面"],
       ["chat-1", "entry_piano", "駅ピアノ日記の会話"],
       ["chat-2", "entry_piano", "駅ピアノ日記の記録"],
       ["chat-3", "entry_piano", "駅ピアノ日記の机上画面"],

@@ -12,9 +12,11 @@ import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { squareIconFile } from "./icon-file";
 import { ReactionFilters } from "./reaction-filters";
 import { compressShotFile } from "./shot-file";
+import { ShotGallery } from "./shot-gallery";
+import { entryShareText, xPostIntent } from "../../src/lib/x-share";
 import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
-import { CommentSection, PhotoPost, StampCatalogProvider, useSession, type StampCount, type TalkComment } from "./talk";
+import { CommentSection, PhotoPost, StampCatalogProvider, StampRow, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
@@ -559,14 +561,31 @@ function Gallery({ shots }: { shots: Shot[] }) {
   );
 }
 
-function OwnerActions({ id }: { id: string }) {
+function OwnerMenu({ id }: { id: string }) {
   const navigate = useNavigate();
+  const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState("");
+  const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     api<{ phase: string }>("/api/phase").then((data) => setPhase(data.phase)).catch(() => setPhase(""));
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    function onPointer(event: PointerEvent) {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
   const editable = phase === "applications";
   async function remove() {
     try {
@@ -577,30 +596,35 @@ function OwnerActions({ id }: { id: string }) {
     }
   }
   return (
-    <div className="owner-actions">
-      {editable ? <Link to={`/apply?id=${id}`}>編集</Link> : <span>応募期間のあいだだけ編集できます。</span>}
-      {editable ? confirming ? (
-        <>
-          <span>削除しますか？</span>
-          <button type="button" onClick={() => void remove()}>削除する</button>
-          <button type="button" onClick={() => setConfirming(false)}>やめる</button>
-        </>
-      ) : <button type="button" onClick={() => setConfirming(true)}>削除</button> : null}
-      {error ? <span>{error}</span> : null}
+    <div className="owner-menu" ref={ref}>
+      <button type="button" aria-label="作品メニュー" aria-expanded={open} onClick={() => setOpen((value) => !value)}>⋯</button>
+      {open ? (
+        <div className="owner-pop" role="menu">
+          {editable ? <Link to={`/apply?id=${id}`}>編集</Link> : <span>応募期間のあいだだけ編集できます。</span>}
+          {editable ? confirming ? (
+            <>
+              <span>削除しますか？</span>
+              <button type="button" onClick={() => void remove()}>削除する</button>
+              <button type="button" onClick={() => setConfirming(false)}>やめる</button>
+            </>
+          ) : <button type="button" onClick={() => setConfirming(true)}>削除</button> : null}
+          {error ? <span>{error}</span> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function Detail() {
   const { id } = useParams();
-  const [params] = useSearchParams();
-  const xVariant = xShareVariant(params.get("xshare"));
+  const navigate = useNavigate();
   const { user } = useSession();
   const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
+  const [video, setVideo] = useState<{ src: string | null; pending: boolean; failed: boolean } | null>(null);
   useEffect(() => {
     api<{
       entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
@@ -608,6 +632,7 @@ function Detail() {
       stamps: StampCount[];
       mine: string[];
       comments: TalkComment[];
+      video?: { src: string | null; pending: boolean; failed: boolean };
     }>(`/api/entries/${id}`)
       .then((data) => {
         setEntry(data.entry);
@@ -615,36 +640,67 @@ function Detail() {
         setStamps(data.stamps);
         setMine(data.mine);
         setComments(data.comments);
+        setVideo(data.video ?? null);
       })
       .catch(() => setEntry(null));
   }, [id]);
   if (!entry || !id) return <p className="px-6 py-16">読み込んでいます…</p>;
-  const images = (shots.length > 0 ? shots.map((shot) => shot.path) : [entry.imageUrl || "/seed/key.svg"]).map((src) => mediaSrc(src));
+  const gallery = (shots.length > 0 ? shots.map((shot) => ({ src: mediaSrc(shot.path), alt: shot.alt || "" })) : [{ src: mediaSrc(entry.imageUrl || "/seed/key.svg"), alt: entry.name }]);
+  const appHref = entry.appUrl && /^https?:\/\//.test(entry.appUrl) ? entry.appUrl : "";
+  const repoHref = entry.repoUrl && entry.repoUrl.startsWith("https://github.com/") ? entry.repoUrl : "";
+  const shareUrl = `${location.origin}/apps/${id}`;
+  async function press(stamp: string) {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    const added = !mine.includes(stamp);
+    const previous = { stamps, mine };
+    setMine(added ? [...mine, stamp] : mine.filter((item) => item !== stamp));
+    setStamps((current) => {
+      const found = current.find((item) => item.stamp === stamp);
+      if (added) return found ? current.map((item) => item.stamp === stamp ? { ...item, count: item.count + 1 } : item) : [...current, { stamp, count: 1 }];
+      return current.map((item) => item.stamp === stamp ? { ...item, count: Math.max(0, item.count - 1) } : item).filter((item) => item.count > 0 || item.stamp === stamp);
+    });
+    try {
+      await api("/api/reactions", { method: "POST", body: JSON.stringify({ targetType: "entry", targetId: id, stamp }) });
+    } catch {
+      setStamps(previous.stamps);
+      setMine(previous.mine);
+    }
+  }
   return (
-    <div className="page">
-      <PhotoPost
-        large
-        xVariant={xVariant}
-        user={user}
-        entry={{
-          id,
-          name: entry.name,
-          description: entry.description,
-          displayName: entry.displayName,
-          devStyle: entry.devStyle,
-          iconUrl: entry.iconUrl,
-          authorIcon: entry.authorIcon,
-          createdAt: entry.createdAt ?? Date.now(),
-          images,
-          stamps,
-          mine,
-          commentCount: comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0),
-          repoUrl: entry.repoUrl,
-          appUrl: entry.appUrl,
-        }}
-      />
-      {entry.highlights ? <div className="photo-highlights markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.highlights) }} /> : null}
-      {user?.id === entry.ownerId ? <OwnerActions id={id} /> : null}
+    <div className="page detail-page">
+      <header className="detail-id">
+        <img className="detail-icon" src={entry.iconUrl || entry.authorIcon || "/seed/key.svg"} alt="" width={72} height={72} />
+        <div className="detail-id-copy">
+          <h1>{entry.name}</h1>
+          <p className="detail-catch">{entry.description}</p>
+          <p className="detail-by">
+            <span>{entry.displayName || "名前は非公開"}</span>
+            <span>{entry.devStyle === "team" ? "チーム" : "個人"}</span>
+          </p>
+        </div>
+        {user?.id === entry.ownerId ? <OwnerMenu id={id} /> : null}
+      </header>
+      {appHref ? <a className="detail-open" href={appHref} target="_blank" rel="noopener noreferrer">アプリを開く</a> : null}
+      <ShotGallery shots={gallery} tone="b" />
+      {entry.highlights ? <div className="detail-copy markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(entry.highlights) }} /> : null}
+      {repoHref ? (
+        <p className="detail-meta">
+          <a href={repoHref} target="_blank" rel="noreferrer">リポジトリ</a>
+        </p>
+      ) : null}
+      {video?.src ? <figure className="entry-video"><video controls playsInline preload="metadata" src={mediaSrc(video.src)} /></figure> : null}
+      {user?.id === entry.ownerId && video?.pending ? <p className="entry-video-note">動画を作成中</p> : null}
+      {user?.id === entry.ownerId && video?.failed ? <p className="entry-video-note">動画を作れませんでした</p> : null}
+      <div className="detail-react">
+        <StampRow counts={stamps} mine={mine} onToggle={(stamp) => void press(stamp)} user={user} leadHeart />
+        <a className="detail-x" href={xPostIntent(entryShareText(entry.name), shareUrl)} target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+          シェアする
+        </a>
+      </div>
       <CommentSection entryId={id} ownerId={entry.ownerId} initial={comments} />
     </div>
   );

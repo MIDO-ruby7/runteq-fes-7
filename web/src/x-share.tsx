@@ -22,10 +22,10 @@ export function XShare({ text, url, variant = "pill" }: { text: string; url: str
       href={xPostIntent(text, url)}
       target="_blank"
       rel="noreferrer"
-      aria-label={variant === "pill" ? "Xでシェア" : undefined}
+      aria-label="Xでシェア"
     >
       <XLogo />
-      {variant === "icon" ? <span className="video-play-label">Xでシェア</span> : <span>{variant === "pill" ? "でシェア" : "Xでシェア"}</span>}
+      {variant === "icon" ? <span className="video-play-label">でシェア</span> : <span>でシェア</span>}
     </a>
   );
 }
