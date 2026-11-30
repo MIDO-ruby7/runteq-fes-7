@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { contactDeletionDue } from "./config";
 import type { FestivalDb } from "./db/client";
 import { entries, entryContacts } from "./db/schema";
+import { clearApprovalPersonalFields } from "./login-approvals";
 
 export type ContactInput = {
   realName: string;
@@ -82,6 +83,7 @@ export async function deleteContacts(
   input: { now?: Date; force?: boolean } = {},
 ): Promise<number> {
   if (!input.force && !contactDeletionDue(input.now ?? new Date())) return 0;
+  await clearApprovalPersonalFields(database);
   const rows = await database.select({ entryId: entryContacts.entryId }).from(entryContacts);
   await database.delete(entryContacts);
   return rows.length;

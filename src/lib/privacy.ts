@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { deleteContactsForEntries } from "./contacts";
 import type { FestivalDb } from "./db/client";
 import { answers, comments, entries, loginAllowlist, reactions, users, votes } from "./db/schema";
+import { clearApprovalPersonalFields } from "./login-approvals";
 
 export const TOMBSTONE_USER_ID = "user_deleted";
 
@@ -54,6 +55,7 @@ async function tombstone(database: FestivalDb): Promise<void> {
 
 export async function deleteUserData(database: FestivalDb, userId: string): Promise<void> {
   if (userId === TOMBSTONE_USER_ID) return;
+  const person = await database.select({ githubId: users.githubId }).from(users).where(eq(users.id, userId)).limit(1);
   await tombstone(database);
   await database.delete(reactions).where(eq(reactions.userId, userId));
   await database.delete(comments).where(eq(comments.userId, userId));
@@ -66,6 +68,7 @@ export async function deleteUserData(database: FestivalDb, userId: string): Prom
     .set({ ownerId: TOMBSTONE_USER_ID, ...PERSONAL_ENTRY, updatedAt: Date.now() })
     .where(eq(entries.ownerId, userId));
   await database.delete(users).where(eq(users.id, userId));
+  if (person[0]?.githubId) await clearApprovalPersonalFields(database, person[0].githubId);
 }
 
 export async function purgePersonalData(database: FestivalDb): Promise<number> {
@@ -76,5 +79,6 @@ export async function purgePersonalData(database: FestivalDb): Promise<number> {
     await deleteUserData(database, person.id);
     removed += 1;
   }
+  await clearApprovalPersonalFields(database);
   return removed;
 }

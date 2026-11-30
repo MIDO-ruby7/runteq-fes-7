@@ -2,11 +2,12 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { squareWebp } from "#image-fit";
 import { deleteContacts, parseContactFields, saveContact } from "./contacts";
+import { requestApproval } from "./login-approvals";
 import { parseEntryForm } from "./validators";
 import { openDatabase } from "./db/client";
 import { migrate } from "./db/migrate";
 import { getEntryDetail, listPublicEntries, saveEntry } from "./db/queries";
-import { entries, entryContacts, users } from "./db/schema";
+import { entries, entryContacts, loginApprovals, users } from "./db/schema";
 import { publicEntry } from "./public-entry";
 import { eq } from "drizzle-orm";
 
@@ -113,6 +114,27 @@ describe("applicant contacts", () => {
     expect(await opened.db.select().from(entryContacts)).toHaveLength(0);
     await saveContact(opened.db, "app", { realName: "名前", contact: "a@b.co", cohort: "" }, 2);
     expect(await deleteContacts(opened.db, { force: true, now: new Date("2026-12-01T00:00:00+09:00") })).toBe(1);
+  });
+
+  it("clears login approval names when contacts are deleted", async () => {
+    const opened = await openDatabase(":memory:");
+    await migrate(opened.client);
+    await requestApproval(opened.db, "4242", { realName: "申請のみどり", cohort: "52" });
+    expect(await deleteContacts(opened.db, { now: new Date("2027-01-31T23:00:00+09:00") })).toBe(0);
+    let stored = await opened.db.select().from(loginApprovals);
+    expect(stored[0]?.realName).toBe("申請のみどり");
+    expect(stored[0]?.cohort).toBe("52");
+    expect(await deleteContacts(opened.db, { now: new Date("2027-02-01T00:00:00+09:00") })).toBe(0);
+    stored = await opened.db.select().from(loginApprovals);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.status).toBe("pending");
+    expect(stored[0]?.realName).toBe("");
+    expect(stored[0]?.cohort).toBe("");
+    await opened.db.update(loginApprovals).set({ realName: "また入れた名前", cohort: "48" });
+    expect(await deleteContacts(opened.db, { force: true, now: new Date("2026-12-01T00:00:00+09:00") })).toBe(0);
+    stored = await opened.db.select().from(loginApprovals);
+    expect(stored[0]?.realName).toBe("");
+    expect(stored[0]?.cohort).toBe("");
   });
 
   it("makes an uploaded icon a 512px WebP square", async () => {

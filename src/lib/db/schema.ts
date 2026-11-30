@@ -147,6 +147,8 @@ export const loginApprovals = pgTable("login_approvals", {
   status: text("status").notNull(),
   requestedAt: ts("requested_at").notNull(),
   decidedAt: ts("decided_at"),
+  cohort: text("cohort").notNull().default(""),
+  realName: text("real_name").notNull().default(""),
 });
 
 export const stamps = pgTable("stamps", {

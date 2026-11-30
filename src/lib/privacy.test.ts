@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "./db/client";
 import { migrate } from "./db/migrate";
-import { comments, entries, users, votes } from "./db/schema";
+import { comments, entries, loginApprovals, users, votes } from "./db/schema";
+import { requestApproval } from "./login-approvals";
 import { deleteUserData, purgePersonalData } from "./privacy";
 
 describe("personal data deletion", () => {
@@ -64,5 +65,34 @@ describe("personal data deletion", () => {
     });
     const removed = await purgePersonalData(opened.db);
     expect(removed).toBe(0);
+  });
+
+  it("clears login approval names when a person or all personal data is deleted", async () => {
+    const opened = await openDatabase(":memory:");
+    await migrate(opened.client);
+    const now = Date.now();
+    await opened.db.insert(users).values({
+      id: "person",
+      githubId: "100",
+      role: "user",
+      createdAt: now,
+    });
+    await requestApproval(opened.db, "100", { realName: "申請した人", cohort: "40" });
+    await requestApproval(opened.db, "999", { realName: "アカウントのない人", cohort: "12" });
+
+    await deleteUserData(opened.db, "person");
+    const own = (await opened.db.select().from(loginApprovals)).find((row) => row.githubId === "100");
+    expect(own?.status).toBe("pending");
+    expect(own?.realName).toBe("");
+    expect(own?.cohort).toBe("");
+    const leftover = (await opened.db.select().from(loginApprovals)).find((row) => row.githubId === "999");
+    expect(leftover?.realName).toBe("アカウントのない人");
+
+    const removed = await purgePersonalData(opened.db);
+    expect(removed).toBe(0);
+    const after = (await opened.db.select().from(loginApprovals)).find((row) => row.githubId === "999");
+    expect(after?.status).toBe("pending");
+    expect(after?.realName).toBe("");
+    expect(after?.cohort).toBe("");
   });
 });

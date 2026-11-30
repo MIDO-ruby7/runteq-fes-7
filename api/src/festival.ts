@@ -3,7 +3,7 @@ import path from "node:path";
 import { Hono } from "hono";
 import { appUrl, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
-import { approvalStatus, approvalView, decideApproval, listApprovalRows, requestApproval } from "../../src/lib/login-approvals";
+import { approvalStatus, approvalView, decideApproval, listApprovalRows, parseApprovalRequest, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, commentCounts, dashboardCounts, deleteOwnComment, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction, updateOwnComment } from "../../src/lib/db/community";
 import { db } from "../../src/lib/db/client";
 import { deleteOwnEntry, findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
@@ -467,7 +467,12 @@ export function createApp() {
   app.post("/api/auth/gate", async (c) => {
     const gate = await openGate(readCookie(c.req.header("cookie"), "runteq_login_gate"));
     if (!gate) return c.json({ error: "ログインを確認してください。" }, 401);
-    const status = await requestApproval(await db(), gate.githubId);
+    const current = await approvalStatus(await db(), gate.githubId);
+    if (current) return c.json({ status: current });
+    const body = (await c.req.json().catch(() => ({}))) as { cohort?: unknown; realName?: unknown };
+    const parsed = parseApprovalRequest(body);
+    if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+    const status = await requestApproval(await db(), gate.githubId, parsed.value);
     return c.json({ status: status ?? "none" });
   });
 

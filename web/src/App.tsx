@@ -1343,6 +1343,8 @@ function Login() {
 function AccessGate() {
   const [gate, setGate] = useState<{ login: string; status: "none" | "pending" | "approved" | "rejected" } | null>(null);
   const [note, setNote] = useState("");
+  const [cohort, setCohort] = useState("");
+  const [realName, setRealName] = useState("");
   useEffect(() => {
     api<{ login: string; status: "none" | "pending" | "approved" | "rejected" }>("/api/auth/gate")
       .then((data) => {
@@ -1355,7 +1357,7 @@ function AccessGate() {
   const login = gate?.login ?? "";
   const peopleUrl = `https://github.com/orgs/runteq/people?query=${encodeURIComponent(login)}`;
   async function request() {
-    const data = await api<{ status: string }>("/api/auth/gate", { method: "POST", body: "{}" });
+    const data = await api<{ status: string }>("/api/auth/gate", { method: "POST", body: JSON.stringify({ cohort, realName }) });
     if (data.status === "pending") setNote("申請を受け付けました。運営の確認を待っています。");
     if (data.status === "rejected") setNote("運営がログインを見送りました。所属を公開すると、申請なしで入れます。");
     if (data.status === "approved") setNote("承認されています。もう一度ログインしてください。");
@@ -1374,8 +1376,19 @@ function AccessGate() {
       <div className="access-actions">
         <a className={tones.green} href={peopleUrl} target="_blank" rel="noreferrer">所属の公開設定を開く</a>
         <a className={tones.red} href="/api/auth/github">もう一度ログインする</a>
-        {gate && gate.status === "none" ? <button className={tones.red} type="button" onClick={() => request().catch(() => setNote("申請を送れませんでした。"))}>運営に申請する</button> : null}
       </div>
+      {gate && gate.status === "none" ? (
+        <form className="access-request" onSubmit={(event) => { event.preventDefault(); request().catch((reason) => setNote(reason instanceof Error ? reason.message : "申請を送れませんでした。")); }}>
+          <label>お名前
+            <input className="line-input" name="realName" required maxLength={50} autoComplete="name" value={realName} onChange={(event) => setRealName(event.target.value)} />
+          </label>
+          <label>RUNTEQ期
+            <input className="line-input" name="cohort" required maxLength={20} value={cohort} onChange={(event) => setCohort(event.target.value)} placeholder="52" />
+          </label>
+          <p className="access-request-note">お名前とRUNTEQ期は運営だけが見ます。1/31を過ぎたら消します。</p>
+          <button className={tones.red} type="submit">運営に申請する</button>
+        </form>
+      ) : null}
       {note ? <p className="access-note">{note}</p> : null}
     </section>
   );
@@ -1390,6 +1403,7 @@ function Privacy() {
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
       <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、なぜ作ったか、技術構成、工夫した点、スクリーンショット、アプリのURL、YouTube動画、読みがな。一覧・作品ページと紹介動画に出ます。</p>
       <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
+      <p className="mt-3">ログインを申請するときに入れるお名前とRUNTEQ期も、運営だけが見ます。1/31を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
@@ -1724,7 +1738,7 @@ function OpsVoteNotes() {
 }
 
 function OpsApprovals() {
-  const [pending, setPending] = useState<{ githubId: string; login: string | null; avatarUrl: string | null; profileUrl: string | null }[]>([]);
+  const [pending, setPending] = useState<{ githubId: string; login: string | null; avatarUrl: string | null; profileUrl: string | null; realName: string; cohort: string }[]>([]);
   const [approved, setApproved] = useState<typeof pending>([]);
   function load() {
     api<{ pending: typeof pending; approved: typeof pending }>("/api/ops/approvals")
@@ -1746,6 +1760,8 @@ function OpsApprovals() {
       <li key={person.githubId} className="approval-row">
         {person.avatarUrl ? <img className="entry-icon" src={person.avatarUrl} alt="" width={40} height={40} /> : null}
         <span>{person.login ?? person.githubId}</span>
+        {person.realName ? <span>お名前 {person.realName}</span> : null}
+        {person.cohort ? <span>期 {person.cohort}</span> : null}
         {person.profileUrl ? <a className="underline" href={person.profileUrl} target="_blank" rel="noreferrer">プロフィール</a> : null}
         {actions}
       </li>
