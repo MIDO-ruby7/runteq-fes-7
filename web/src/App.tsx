@@ -1451,7 +1451,6 @@ const OPS_TABS = [
   { id: "apply", label: "応募" },
   { id: "works", label: "作品" },
   { id: "vote", label: "投票" },
-  { id: "site", label: "サイトの設定" },
 ] as const;
 
 type OpsTab = (typeof OPS_TABS)[number]["id"];
@@ -1510,7 +1509,6 @@ function OpsHome() {
       {tab === "apply" ? <OpsApply /> : null}
       {tab === "works" ? <OpsStamps /> : null}
       {tab === "vote" ? <><OpsVoting onChange={setVotingOpen} /><OpsVoteNotes /></> : null}
-      {tab === "site" ? <ExplainerForm /> : null}
     </div>
   );
 }
@@ -1582,51 +1580,6 @@ function OpsContacts() {
         )}
       </div>
     </section>
-  );
-}
-
-function ExplainerForm() {
-  const [youtube, setYoutube] = useState("");
-  const [about, setAbout] = useState(DEFAULT_EXPLAINER_ABOUT);
-  const [video, setVideo] = useState("");
-  const [poster, setPoster] = useState("");
-  const [saved, setSaved] = useState("");
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api<{ video: string; poster: string; about: string; youtube?: string }>("/api/ops/explainer")
-      .then((data) => {
-        setYoutube(data.youtube ?? "");
-        setVideo(data.video);
-        setPoster(data.poster);
-        if (data.about.trim()) setAbout(data.about);
-      })
-      .catch(() => setError("設定を読めませんでした。"));
-  }, []);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    try {
-      await api("/api/ops/explainer", { method: "POST", body: JSON.stringify({ video, poster, about, youtube }) });
-      setSaved("保存しました。");
-      setError("");
-    } catch (reason) {
-      setSaved("");
-      setError(reason instanceof Error ? reason.message : "保存できませんでした。");
-    }
-  }
-  return (
-    <form className="soft-card grid gap-2" onSubmit={submit}>
-      <h2 className="section-title">トップページの紹介動画</h2>
-      <p className="text-sm leading-7">トップと、応募がまだないときの一覧に出ます。</p>
-      <label className="text-sm">YouTubeのURL
-        <input className="line-input mt-1 h-11 w-full" value={youtube} onChange={(event) => setYoutube(event.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
-      </label>
-      <label className="text-sm">「RUNTEQ祭とは？」の本文
-        <textarea className="line-input mt-1 min-h-32 w-full py-2" value={about} onChange={(event) => setAbout(event.target.value)} />
-      </label>
-      <button className={tones.red} type="submit">紹介動画を保存する</button>
-      {saved ? <p className="text-sm">{saved}</p> : null}
-      {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
-    </form>
   );
 }
 

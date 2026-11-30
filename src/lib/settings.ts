@@ -18,7 +18,7 @@ export const settingKeys = {
   votingOpen: "voting_open",
 } as const;
 
-/** Shown under 「RUNTEQ祭とは？」 until ops saves a replacement. Drawn from the explainer narration and the hero copy. */
+/** Shown under 「RUNTEQ祭とは？」 when no stored text is set. Drawn from the explainer narration and the hero copy. */
 export const DEFAULT_EXPLAINER_ABOUT = [
   "バトランが甲子園なら、RUNTEQ祭は文化祭です。RUNTEQ生の有志が開くイベントで、在校生も卒業生も一緒に参加できます。",
   "作る人はアプリを応募し、触る人はアプリを触って投票します。アプリを出さなくても、触って投票するだけで参加できます。",

@@ -18,7 +18,7 @@ import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
 import { canEditEntry, getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
 import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
-import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, setVotingOpen, settingKeys } from "../../src/lib/settings";
+import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, setVotingOpen } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
 import { voteNotesCsv } from "../../src/lib/vote-notes";
@@ -117,33 +117,6 @@ export function createApp() {
       explainer: explainerView(stored),
       about: stored.about,
     });
-  });
-
-  app.get("/api/ops/explainer", async (c) => {
-    const user = await userFrom(c);
-    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
-    return c.json(await loadExplainer(await db()));
-  });
-
-  app.post("/api/ops/explainer", async (c) => {
-    const user = await userFrom(c);
-    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
-    const body = (await c.req.json()) as { video?: unknown; poster?: unknown; about?: unknown; youtube?: unknown };
-    const video = typeof body.video === "string" ? body.video.trim() : "";
-    const poster = typeof body.poster === "string" ? body.poster.trim() : "";
-    const about = typeof body.about === "string" ? body.about.trim() : "";
-    const youtube = typeof body.youtube === "string" ? body.youtube.trim() : "";
-    if (video && !mediaSrc(video)) return c.json({ error: "動画は http(s) のURLか、R2のキーで指定してください。" }, 400);
-    if (poster && !mediaSrc(poster)) return c.json({ error: "ポスターは http(s) のURLか、R2のキーで指定してください。" }, 400);
-    if (about.length > 2000) return c.json({ error: "紹介文は2000字までです。" }, 400);
-    if (youtube && !youtubeIdFromUrl(youtube)) return c.json({ error: "YouTubeのURLを確認してください。watch、youtu.be、shorts のいずれかです。" }, 400);
-    await saveSettings(await db(), {
-      [settingKeys.explainerVideo]: video,
-      [settingKeys.explainerPoster]: poster,
-      [settingKeys.explainerAbout]: about,
-      [settingKeys.explainerYoutube]: youtube,
-    });
-    return c.json({ ok: true });
   });
 
   app.get("/api/hero-bubbles", async (c) => {
