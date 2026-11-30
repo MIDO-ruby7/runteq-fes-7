@@ -52,6 +52,7 @@ export const entries = pgTable("entries", {
   whyMade: text("why_made").notNull().default(""),
   techComposition: text("tech_composition").notNull().default(""),
   craftPoints: text("craft_points").notNull().default(""),
+  youtubeId: text("youtube_id").notNull().default(""),
   createdAt: ts("created_at").notNull(),
   updatedAt: ts("updated_at").notNull(),
 });

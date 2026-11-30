@@ -27,4 +27,10 @@ describe("youtube explainer urls", () => {
     );
     expect(youtubePoster("jNQXAC9IVRw")).toBe("https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg");
   });
+
+  it("can build a nocookie embed without autoplay", () => {
+    expect(youtubeEmbedSrc("jNQXAC9IVRw", { autoplay: false })).toBe(
+      "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?autoplay=0&rel=0&playsinline=1",
+    );
+  });
 });

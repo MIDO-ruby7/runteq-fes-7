@@ -8,7 +8,7 @@ import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles"
 import { applicationsOpenNote, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { renderMarkdown } from "../../src/lib/markdown";
-import { youtubeEmbedSrc } from "../../src/lib/youtube";
+import { isYoutubeVideoId, youtubeEmbedSrc, youtubeIdFromUrl, youtubeWatchUrl } from "../../src/lib/youtube";
 import { squareIconFile } from "./icon-file";
 import { ReactionFilters } from "./reaction-filters";
 import { compressShotFile } from "./shot-file";
@@ -616,6 +616,18 @@ function OwnerMenu({ id }: { id: string }) {
   );
 }
 
+function YoutubeFrame({ id, title }: { id: string; title: string }) {
+  if (!isYoutubeVideoId(id)) return null;
+  return (
+    <iframe
+      src={youtubeEmbedSrc(id, { autoplay: false })}
+      title={title}
+      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen
+    />
+  );
+}
+
 function DetailStory({ title, text }: { title: string; text?: string }) {
   const value = text?.trim() ?? "";
   if (!value) return null;
@@ -631,7 +643,7 @@ function Detail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useSession();
-  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
+  const [entry, setEntry] = useState<{ name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; youtubeId?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
@@ -639,7 +651,7 @@ function Detail() {
   const [video, setVideo] = useState<{ src: string | null; pending: boolean; failed: boolean } | null>(null);
   useEffect(() => {
     api<{
-      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
+      entry: { name: string; description: string; displayName: string; devStyle?: string; iconUrl?: string; authorIcon?: string; createdAt?: number; imageUrl?: string | null; highlights: string; whyMade?: string; techComposition?: string; craftPoints?: string; youtubeId?: string; ownerId: string; repoUrl?: string | null; appUrl?: string | null };
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
@@ -701,6 +713,11 @@ function Detail() {
       <DetailStory title="なぜ作ったか" text={entry.whyMade} />
       <DetailStory title="技術構成" text={entry.techComposition} />
       <DetailStory title="工夫した点" text={entry.craftPoints} />
+      {entry.youtubeId && isYoutubeVideoId(entry.youtubeId) ? (
+        <figure className="entry-youtube">
+          <YoutubeFrame id={entry.youtubeId} title={`${entry.name}のYouTube動画`} />
+        </figure>
+      ) : null}
       {repoHref ? (
         <p className="detail-meta">
           <a href={repoHref} target="_blank" rel="noreferrer">リポジトリ</a>
@@ -909,6 +926,7 @@ type ApplyDraft = {
   whyMade: string;
   techComposition: string;
   craftPoints: string;
+  youtubeUrl: string;
   appUrl: string;
   repoUrl: string;
   displayName: string;
@@ -929,6 +947,7 @@ const emptyDraft: ApplyDraft = {
   whyMade: "",
   techComposition: "",
   craftPoints: "",
+  youtubeUrl: "",
   appUrl: "",
   repoUrl: "",
   displayName: "",
@@ -962,7 +981,7 @@ function Apply() {
       return;
     }
     api<{
-      entry: ApplyDraft | null;
+      entry: (ApplyDraft & { youtubeId?: string }) | null;
       contact: { realName: string; contact: string; cohort: string } | null;
       shots: Shot[];
     }>(`/api/me/entry?id=${encodeURIComponent(editId)}`)
@@ -978,6 +997,7 @@ function Apply() {
             repoUrl: data.entry.repoUrl ?? "",
             iconSource: data.entry.iconSource === "upload" ? "upload" : "github",
             devStyle: data.entry.devStyle === "team" ? "team" : data.entry.devStyle === "solo" ? "solo" : "",
+            youtubeUrl: isYoutubeVideoId(data.entry.youtubeId ?? "") ? youtubeWatchUrl(data.entry.youtubeId ?? "") : "",
           });
           setShots(data.shots);
         }
@@ -1014,6 +1034,7 @@ function Apply() {
     ? (draft.iconPath.startsWith("/") ? draft.iconPath : `/api/media/${draft.iconPath}`)
     : githubIcon;
   if (!ready) return <p className="px-6 py-16">読み込んでいます。</p>;
+  const youtubePreviewId = youtubeIdFromUrl(draft.youtubeUrl);
   return (
     <div className="page">
       <h1 className="paper-sign">{editing ? "応募を更新する" : "応募する"}</h1>
@@ -1049,6 +1070,14 @@ function Apply() {
         <label>アプリのURL
           <input name="appUrl" required type="url" value={draft.appUrl} onChange={(event) => set("appUrl", event.target.value)} placeholder="https://" />
         </label>
+        <label>YouTube動画のURL（任意）
+          <input name="youtubeUrl" type="url" inputMode="url" maxLength={300} value={draft.youtubeUrl} onChange={(event) => set("youtubeUrl", event.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
+        </label>
+        {youtubePreviewId ? (
+          <div className="apply-youtube-preview">
+            <YoutubeFrame id={youtubePreviewId} title="YouTube動画のプレビュー" />
+          </div>
+        ) : null}
         <label>GitHubリポジトリ（任意）
           <input name="repoUrl" type="url" inputMode="url" maxLength={300} value={draft.repoUrl} onChange={(event) => set("repoUrl", event.target.value)} placeholder="https://github.com/…" />
         </label>
@@ -1359,7 +1388,7 @@ function Privacy() {
       <p className="mt-4">ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
-      <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、なぜ作ったか、技術構成、工夫した点、スクリーンショット、アプリのURL、読みがな。一覧・作品ページと紹介動画に出ます。</p>
+      <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、なぜ作ったか、技術構成、工夫した点、スクリーンショット、アプリのURL、YouTube動画、読みがな。一覧・作品ページと紹介動画に出ます。</p>
       <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>

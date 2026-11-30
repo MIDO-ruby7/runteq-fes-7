@@ -2,6 +2,7 @@ import { z } from "zod";
 import { parseContactFields, type ContactInput } from "./contacts";
 import { ENTRY_CATEGORIES } from "./entry-categories";
 import { normalizeHttpUrl, normalizeRepoUrl, parseGithubLogins } from "./urls";
+import { youtubeIdFromUrl } from "./youtube";
 
 export { ENTRY_CATEGORIES };
 
@@ -39,6 +40,7 @@ export const entryFields = z.object({
   whyMade: z.string().trim().max(1000, "なぜ作ったかは1000字までです。").default(""),
   techComposition: z.string().trim().max(1000, "技術構成は1000字までです。").default(""),
   craftPoints: z.string().trim().max(1000, "工夫した点は1000字までです。").default(""),
+  youtubeUrl: z.string().trim().max(300).default(""),
   organizerNote: z.string().trim().max(1000).default(""),
   acknowledged: z.string().default(""),
   deployed: z.string().default(""),
@@ -78,6 +80,7 @@ export type ParsedEntry = {
   whyMade: string;
   techComposition: string;
   craftPoints: string;
+  youtubeId: string;
   organizerNote: string;
   clipId: string;
 };
@@ -135,6 +138,13 @@ export function parseEntryForm(
   const times = optionalHttp(data.timesUrl, "TimesのURL");
   if (!times.ok) return times;
 
+  let youtubeId = "";
+  if (data.youtubeUrl) {
+    const extracted = youtubeIdFromUrl(data.youtubeUrl);
+    if (!extracted) return { ok: false, error: "YouTube動画のURLを確認してください。" };
+    youtubeId = extracted;
+  }
+
   let imageUrl: string | null = null;
   let imageProvided = false;
   if (data.imageData) {
@@ -170,6 +180,7 @@ export function parseEntryForm(
     whyMade: data.whyMade,
     techComposition: data.techComposition,
     craftPoints: data.craftPoints,
+    youtubeId,
     organizerNote: data.organizerNote,
     clipId: data.clipId,
     displayName: data.displayName,

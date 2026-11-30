@@ -29,6 +29,7 @@ export type PublicEntry = {
   whyMade: string;
   techComposition: string;
   craftPoints: string;
+  youtubeId: string;
   teamName: string;
   memberLine: string;
   repName: string;
@@ -96,4 +97,5 @@ export type EntryDraft = {
   whyMade: string;
   techComposition: string;
   craftPoints: string;
+  youtubeId: string;
 };

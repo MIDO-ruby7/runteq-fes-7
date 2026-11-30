@@ -59,6 +59,7 @@ type EntryRow = {
   whyMade: string;
   techComposition: string;
   craftPoints: string;
+  youtubeId: string;
   createdAt: number;
   ownerGithubId: string;
   ownerIconKey: string | null;
@@ -113,6 +114,7 @@ function toPublic(row: EntryRow): PublicEntry {
     whyMade: row.whyMade,
     techComposition: row.techComposition,
     craftPoints: row.craftPoints,
+    youtubeId: row.youtubeId,
     teamName: row.teamName,
     memberLine: row.memberLine,
     repName: row.repName,
@@ -178,6 +180,7 @@ const entryColumns = {
   whyMade: entries.whyMade,
   techComposition: entries.techComposition,
   craftPoints: entries.craftPoints,
+  youtubeId: entries.youtubeId,
   clipPath: entries.clipPath,
   clipMime: entries.clipMime,
   createdAt: entries.createdAt,
@@ -377,6 +380,7 @@ export function toDraft(entry: EntryDetail): EntryDraft {
     whyMade: entry.whyMade,
     techComposition: entry.techComposition,
     craftPoints: entry.craftPoints,
+    youtubeId: entry.youtubeId,
   };
 }
 
@@ -456,6 +460,7 @@ export async function saveEntry(
     whyMade: parsed.value.whyMade,
     techComposition: parsed.value.techComposition,
     craftPoints: parsed.value.craftPoints,
+    youtubeId: parsed.value.youtubeId,
     acknowledged: 1,
     updatedAt: now,
   };
