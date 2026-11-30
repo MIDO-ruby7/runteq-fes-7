@@ -1059,6 +1059,7 @@ function Apply() {
           <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
         </fieldset>
         <fieldset className="consent">
+          <legend>応募要件</legend>
           <label className="choice">
             <input type="checkbox" name="deployed" value="1" checked={deployed} onChange={(event) => setDeployed(event.target.checked)} />
             アプリはデプロイされていますか？
