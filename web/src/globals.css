@@ -294,6 +294,28 @@
 .ops-only, .access-gate { border-radius: 16px; }
 .contact-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .contact-table th, .contact-table td { border-top: 1px solid #e6e6e6; padding: 0.55rem 0.4rem; text-align: left; vertical-align: top; }
+
+.ops-lede { margin: 0.6rem 0 0; font-size: 0.92rem; line-height: 1.7; color: #5c564e; }
+.ops-stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.ops-stat { border: 1px solid #eee; border-radius: 12px; padding: 0.55rem 0.85rem; min-width: 6.5rem; }
+.ops-stat b { display: block; font-size: 1.15rem; }
+.ops-stat span { font-size: 0.78rem; color: #5c564e; }
+.ops-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 1.4rem; border-bottom: 1px solid #eee; padding-bottom: 0.15rem; }
+.ops-tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 999px 999px 0 0; background: transparent; color: #1c1c1c; font: inherit; font-weight: 700; font-size: 0.92rem; cursor: pointer; }
+.ops-tab-on { color: #c2410c; box-shadow: inset 0 -3px 0 #ea580c; }
+.ops-table-wrap { margin-top: 0.7rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ops-table-wrap .contact-table { min-width: 36rem; }
+.ops-table-wrap .contact-table th,
+.ops-table-wrap .contact-table td { white-space: nowrap; }
+.ops-allow { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #eee; }
+.ops-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+.ops-danger { margin-top: 1.2rem; }
+.ops-danger-open { border: 0; background: transparent; padding: 0; min-height: 44px; font-size: 0.8rem; color: #5c564e; text-decoration: underline; cursor: pointer; }
+.ops-danger-box { margin-top: 0.4rem; padding: 0.9rem 1rem; background: #fff1e6; border-radius: 12px; }
+.ops-danger-box p { margin: 0; font-size: 0.88rem; line-height: 1.7; }
+.ops-danger-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.7rem; }
+.ops-danger-confirm { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px; background: #b11b3d; color: #fff; font-weight: 700; cursor: pointer; }
+.ops-danger-cancel { border: 0; background: transparent; min-height: 44px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .update-note {
   margin-top: 1rem;
   padding: 0.9rem 1rem;
@@ -1110,6 +1132,10 @@
 .vote-ops-app { margin-top: 0.85rem; }
 .vote-ops-app h3 { font-size: 0.95rem; font-weight: 700; }
 .vote-ops-app p { margin-top: 0.2rem; line-height: 1.6; }
+.vote-ops-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; }
+.vote-ops-count { margin-left: 0.4rem; font-size: 0.88rem; font-weight: 500; color: #5c564e; }
+.vote-ops-author { margin: 0.15rem 0 0.45rem; font-size: 0.85rem; color: #5c564e; }
+.vote-ops-copy { border: 0; background: transparent; padding: 0; min-height: 44px; font-size: 0.88rem; font-weight: 700; color: #c2410c; text-decoration: underline; cursor: pointer; }
 @media (max-width: 799px) {
   .vote-note-actions { flex-direction: column; }
   .vote-note-actions button, .vote-note .vote-with { width: 100%; }

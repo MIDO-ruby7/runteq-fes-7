@@ -155,7 +155,7 @@ describe("vote storage", () => {
     expect(mine.entries.find((entry) => entry.id === "app")).toMatchObject({ votedByMe: true, myComment: "朝の当番が偏らない。" });
     const stranger = await listForVoting(database, { id: "other", githubId: "203" });
     expect(stranger.entries.find((entry) => entry.id === "app")).toMatchObject({ votedByMe: false, myComment: null });
-    expect(await listVoteNotes(database)).toEqual([{ entryId: "app", entryName: "テストアプリ", voter: "みお", comment: "朝の当番が偏らない。" }]);
+    expect(await listVoteNotes(database)).toEqual([{ entryId: "app", entryName: "テストアプリ", author: "", voter: "みお", comment: "朝の当番が偏らない。" }]);
     expect(await withdrawVote(database, { now: during, voterId: "guest", entryId: "app" })).toEqual({ ok: true });
     expect(await listVoteNotes(database)).toEqual([]);
   });

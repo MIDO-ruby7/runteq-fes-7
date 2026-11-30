@@ -21,16 +21,27 @@ export function parseContactFields(raw: {
     return { ok: false, error: "公開についての確認にチェックを入れてください。" };
   }
   if (!checked(raw.contactConsent)) {
-    return { ok: false, error: "連絡先の使い方についての確認にチェックを入れてください。" };
+    return { ok: false, error: "メールアドレスの使い方についての確認にチェックを入れてください。" };
   }
   const realName = (raw.realName ?? "").trim();
   const contact = (raw.contact ?? "").trim();
   const cohort = (raw.cohort ?? "").trim();
   if (realName.length > 40) return { ok: false, error: "お名前は40字までです。" };
-  if (!contact) return { ok: false, error: "連絡先を書いてください。" };
-  if (contact.length > 200) return { ok: false, error: "連絡先は200字までです。" };
+  if (!contact) return { ok: false, error: "メールアドレスを書いてください。" };
+  if (contact.length > 200) return { ok: false, error: "メールアドレスは200字までです。" };
+  if (!isEmailAddress(contact)) return { ok: false, error: "メールアドレスの形を確認してください。" };
   if (cohort.length > 20) return { ok: false, error: "RUNTEQ期は20字までです。" };
   return { ok: true, value: { realName, contact, cohort } };
+}
+
+/** New submissions must be an email. Older rows may still hold other contact text. */
+export function isEmailAddress(value: string): boolean {
+  if (value.includes(" ") || value.includes("\n") || value.includes("\t")) return false;
+  const at = value.indexOf("@");
+  if (at <= 0 || at !== value.lastIndexOf("@")) return false;
+  const domain = value.slice(at + 1);
+  if (!domain.includes(".") || domain.startsWith(".") || domain.endsWith(".")) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export async function saveContact(database: FestivalDb, entryId: string, value: ContactInput, consentedAt: number) {
@@ -94,7 +105,7 @@ export async function listContactsForOps(database: FestivalDb) {
 }
 
 export function contactsCsv(rows: Awaited<ReturnType<typeof listContactsForOps>>): string {
-  const header = ["作品ID", "アプリ名", "作成者名またはチーム名", "開発スタイル", "お名前", "連絡先", "RUNTEQ期", "同意時刻"];
+  const header = ["作品ID", "アプリ名", "作成者名またはチーム名", "開発スタイル", "お名前", "メールアドレス", "RUNTEQ期", "同意時刻"];
   const lines = rows.map((row) =>
     [row.entryId, row.name, row.displayName, row.devStyle === "team" ? "チーム" : "個人", row.realName, row.contact, row.cohort, new Date(row.consentedAt).toISOString()]
       .map(csvCell)

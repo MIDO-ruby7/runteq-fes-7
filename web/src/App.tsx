@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
@@ -1047,17 +1047,17 @@ function Apply() {
           <label>お名前（任意）
             <input name="realName" maxLength={40} value={draft.realName} onChange={(event) => set("realName", event.target.value)} />
           </label>
-          <label>連絡先
-            <input name="contact" required maxLength={200} value={draft.contact} onChange={(event) => set("contact", event.target.value)} placeholder="メールアドレス、Mattermost IDなど" />
+          <label>メールアドレス
+            <input name="contact" type="email" required maxLength={200} autoComplete="email" value={draft.contact} onChange={(event) => set("contact", event.target.value)} placeholder="hana@example.com" />
           </label>
           <label>RUNTEQ期（任意）
             <input name="cohort" maxLength={20} value={draft.cohort} onChange={(event) => set("cohort", event.target.value)} placeholder="52" />
           </label>
         </fieldset>
         <fieldset id="consent" className="consent">
-          <legend>公開と連絡先</legend>
+          <legend>公開とメールアドレス</legend>
           <label className="choice"><input type="checkbox" name="publicConsent" value="1" required /> 作成者名またはチーム名・アイコン・アプリ情報は一覧ページや紹介動画で公開されます</label>
-          <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> 連絡先は運営からの連絡にだけ使います</label>
+          <label className="choice"><input type="checkbox" name="contactConsent" value="1" required /> メールアドレスは運営からの連絡にだけ使います</label>
         </fieldset>
         <fieldset className="consent">
           <legend>応募要件</legend>
@@ -1266,7 +1266,7 @@ function Login() {
         <aside className="soft-card">
           <p>ログインできるのは、RUNTEQのGitHub組織に所属を公開しているメンバーと、運営が承認した人だけです。</p>
           <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
-          <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・連絡先を自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。連絡先は運営からの連絡にだけ使い、1/31を過ぎたら消します。</p>
+          <p className="mt-3">応募フォームでは、作成者名またはチーム名・アイコン・メールアドレスを自分で入力します。作成者名またはチーム名とアイコンは作品ページに出ます。メールアドレスは運営からの連絡にだけ使い、1/31を過ぎたら消します。</p>
           <p className="mt-3"><Link className="font-bold underline" to="/privacy">個人情報の扱いを見る</Link></p>
         </aside>
         {denied === "not-member" ? <AccessGate /> : denied ? <p className="soft-card text-sm leading-7 font-bold text-[#ea580c]">{accessDeniedMessage(denied)}</p> : null}
@@ -1331,7 +1331,7 @@ function Privacy() {
       <p className="mt-3">ログインのために保存するのはGitHub IDだけです。名前・メールアドレス・アイコン画像は、ログインのためには保存しません。</p>
       <p className="mt-3">応募するときに自分で入れるものは、公開されるものと、運営だけが見るものに分かれます。</p>
       <p className="mt-3">公開されるもの: 作成者名またはチーム名、開発スタイル、アイコン、アプリ名、キャッチコピー、説明、スクリーンショット、アプリのURL、読みがな。一覧ページと紹介動画に出ます。</p>
-      <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、Mattermost ID、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
+      <p className="mt-3">運営だけが見るもの: お名前、メールアドレス、RUNTEQ期。連絡にだけ使い、1/31を過ぎたら消します。公開のAPIには出しません。</p>
       <p className="mt-3">ログインで保存するのはGitHub IDだけです。マイページの表示名と、自分でアップロードしたアイコンだけを追加で保存します。未設定のときはGitHubのログイン名とアイコンをその場で表示します。OAuthのトークンは保存しません。</p>
       <p className="mt-6"><Link className="underline" to="/login">ログインへ戻る</Link></p>
     </div>
@@ -1447,56 +1447,112 @@ function AuthorNotes() {
   );
 }
 
-function ScriptView({ script }: { script: string }) {
-  try {
-    const data = JSON.parse(script) as { narration?: string[]; credit?: string; note?: string };
-    if (!data.narration?.length) throw new Error("empty");
-    return (
-      <div className="mt-3 text-sm leading-7">
-        <p className="font-bold">台本</p>
-        {data.narration.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-        {data.credit ? <p className="mt-2">{data.credit}</p> : null}
-        {data.note ? <p className="text-[#5c564e]">{data.note}</p> : null}
-      </div>
-    );
-  } catch {
-    return <pre className="mt-3 whitespace-pre-wrap text-sm">{script}</pre>;
+const OPS_TABS = [
+  { id: "apply", label: "応募" },
+  { id: "works", label: "作品" },
+  { id: "vote", label: "投票" },
+  { id: "site", label: "サイトの設定" },
+] as const;
+
+type OpsTab = (typeof OPS_TABS)[number]["id"];
+
+function opsTabFromSearch(value: string | null): OpsTab {
+  return OPS_TABS.some((tab) => tab.id === value) ? (value as OpsTab) : "apply";
+}
+
+function OpsHome() {
+  const [params, setParams] = useSearchParams();
+  const tab = opsTabFromSearch(params.get("tab"));
+  const [summary, setSummary] = useState<{ submissions: number; voters: number } | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [votingOpen, setVotingOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    api<{ submissions: number; voters: number }>("/api/ops/summary")
+      .then((data) => setSummary({ submissions: data.submissions, voters: data.voters }))
+      .catch(() => setSummary(null));
+    api<{ pending: unknown[] }>("/api/ops/approvals")
+      .then((data) => setPendingCount(data.pending.length))
+      .catch(() => setPendingCount(null));
+    api<{ open: boolean }>("/api/ops/voting")
+      .then((data) => setVotingOpen(data.open))
+      .catch(() => setVotingOpen(null));
+  }, []);
+  function openTab(next: OpsTab) {
+    const fresh = new URLSearchParams(params);
+    if (next === "apply") fresh.delete("tab");
+    else fresh.set("tab", next);
+    setParams(fresh, { replace: true });
   }
+  return (
+    <div className="page page-wide">
+      <h1 className="paper-sign">運営</h1>
+      <p className="ops-lede">{votingOpen === null ? "読み込んでいます。" : votingOpen ? "いまは投票を受け付けています。" : "いまは投票を受け付けていません。"}</p>
+      {summary || pendingCount !== null ? (
+        <div className="ops-stats">
+          {summary ? <div className="ops-stat"><b>{summary.submissions}</b><span>応募された作品</span></div> : null}
+          {summary ? <div className="ops-stat"><b>{summary.voters}</b><span>投票した人</span></div> : null}
+          {pendingCount !== null ? <div className="ops-stat"><b>{pendingCount}</b><span>確認待ちのログイン</span></div> : null}
+        </div>
+      ) : null}
+      <nav className="ops-tabs" aria-label="運営メニュー">
+        {OPS_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={item.id === tab ? "ops-tab ops-tab-on" : "ops-tab"}
+            aria-current={item.id === tab ? "page" : undefined}
+            onClick={() => openTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      {tab === "apply" ? <OpsApply /> : null}
+      {tab === "works" ? <OpsStamps /> : null}
+      {tab === "vote" ? <><OpsVoting onChange={setVotingOpen} /><OpsVoteNotes /></> : null}
+      {tab === "site" ? <ExplainerForm /> : null}
+    </div>
+  );
+}
+
+function OpsApply() {
+  return (
+    <>
+      <OpsApprovals />
+      <OpsContacts />
+    </>
+  );
 }
 
 function OpsContacts() {
   const [rows, setRows] = useState<{ entryId: string; name: string; displayName: string; devStyle: string; realName: string; contact: string; cohort: string }[]>([]);
   const [note, setNote] = useState("");
+  const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     api<{ contacts: typeof rows }>("/api/ops/contacts").then((data) => setRows(data.contacts)).catch(() => setRows([]));
   }, []);
+  function removeAll() {
+    api<{ removed: number }>("/api/ops/contacts/delete", { method: "POST", body: "{}" }).then((data) => {
+      setRows([]);
+      setConfirming(false);
+      setNote(`${data.removed}件を削除しました。`);
+    }).catch(() => {
+      setConfirming(false);
+      setNote("削除できませんでした。");
+    });
+  }
   return (
     <section className="soft-card">
       <h2 className="section-title">応募者の連絡先</h2>
-      <p className="mt-2 text-sm leading-7">お名前、連絡先、RUNTEQ期はここだけです。1/31を過ぎると、毎日の処理で消えます。</p>
-      <p className="mt-3 flex flex-wrap gap-3">
-        <a className="underline" href="/api/ops/contacts.csv">CSVを書き出す</a>
-        <button
-          className="text-sm underline"
-          type="button"
-          onClick={() => {
-            if (!window.confirm("連絡先を今すぐ全部消します。")) return;
-            api<{ removed: number }>("/api/ops/contacts/delete", { method: "POST", body: "{}" }).then((data) => {
-              setRows([]);
-              setNote(`${data.removed}件を削除しました。`);
-            }).catch(() => setNote("削除できませんでした。"));
-          }}
-        >
-          連絡先を今すぐ削除
-        </button>
+      <p className="mt-2 text-sm leading-7">運営からの連絡にだけ使います。2027年1月31日を過ぎると、自動で消えます。</p>
+      <p className="mt-3">
+        <a className="underline" href="/api/ops/contacts.csv">表をファイルに書き出す</a>
       </p>
       {note ? <p className="mt-2 text-sm">{note}</p> : null}
-      <div className="mt-4 overflow-x-auto">
+      <div className="ops-table-wrap">
         <table className="contact-table">
           <thead>
-            <tr><th>アプリ</th><th>作成者名またはチーム名</th><th>開発スタイル</th><th>お名前</th><th>連絡先</th><th>期</th></tr>
+            <tr><th>アプリ</th><th>作成者名またはチーム名</th><th>開発スタイル</th><th>お名前</th><th>メールアドレス</th><th>期</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (
@@ -1512,22 +1568,35 @@ function OpsContacts() {
           </tbody>
         </table>
       </div>
+      <div className="ops-danger">
+        {confirming ? (
+          <div className="ops-danger-box">
+            <p>応募者の連絡先を、今すぐ全部消します。いったん消すと、元には戻せません。</p>
+            <div className="ops-danger-actions">
+              <button className="ops-danger-confirm" type="button" onClick={removeAll}>本当に全部消す</button>
+              <button className="ops-danger-cancel" type="button" onClick={() => setConfirming(false)}>やめる</button>
+            </div>
+          </div>
+        ) : (
+          <button className="ops-danger-open" type="button" onClick={() => setConfirming(true)}>連絡先を全部消す</button>
+        )}
+      </div>
     </section>
   );
 }
 
 function ExplainerForm() {
-  const [video, setVideo] = useState("");
   const [youtube, setYoutube] = useState("");
-  const [poster, setPoster] = useState("");
   const [about, setAbout] = useState(DEFAULT_EXPLAINER_ABOUT);
+  const [video, setVideo] = useState("");
+  const [poster, setPoster] = useState("");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     api<{ video: string; poster: string; about: string; youtube?: string }>("/api/ops/explainer")
       .then((data) => {
-        setVideo(data.video);
         setYoutube(data.youtube ?? "");
+        setVideo(data.video);
         setPoster(data.poster);
         if (data.about.trim()) setAbout(data.about);
       })
@@ -1546,28 +1615,22 @@ function ExplainerForm() {
   }
   return (
     <form className="soft-card grid gap-2" onSubmit={submit}>
-      <p className="font-bold">トップと一覧の紹介動画</p>
-      <p className="text-sm">URL（http または https）か、R2 に置いたオブジェクトのキー。空にするとポスターだけになります。</p>
+      <h2 className="section-title">トップページの紹介動画</h2>
+      <p className="text-sm leading-7">トップと、応募がまだないときの一覧に出ます。</p>
       <label className="text-sm">YouTubeのURL
-        <input className="line-input mt-1 h-11 w-full" value={youtube} onChange={(event) => setYoutube(event.target.value)} placeholder="https://www.youtube.com/watch?v=… または youtu.be、shorts" />
+        <input className="line-input mt-1 h-11 w-full" value={youtube} onChange={(event) => setYoutube(event.target.value)} placeholder="https://www.youtube.com/watch?v=…" />
       </label>
-      <label className="text-sm">ファイルの動画（YouTubeが空のとき）
-        <input className="line-input mt-1 h-11 w-full" value={video} onChange={(event) => setVideo(event.target.value)} placeholder="https://… または videos/fes.mp4" />
-      </label>
-      <label className="text-sm">ポスター
-        <input className="line-input mt-1 h-11 w-full" value={poster} onChange={(event) => setPoster(event.target.value)} placeholder="空なら用意したポスター" />
-      </label>
-      <label className="text-sm">RUNTEQ祭とは？の本文
+      <label className="text-sm">「RUNTEQ祭とは？」の本文
         <textarea className="line-input mt-1 min-h-32 w-full py-2" value={about} onChange={(event) => setAbout(event.target.value)} />
       </label>
-      <button className={tones.red} type="submit">紹介動画を保存</button>
+      <button className={tones.red} type="submit">紹介動画を保存する</button>
       {saved ? <p className="text-sm">{saved}</p> : null}
       {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
     </form>
   );
 }
 
-function OpsVoting() {
+function OpsVoting({ onChange }: { onChange?: (open: boolean) => void }) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1580,14 +1643,15 @@ function OpsVoting() {
     try {
       const saved = await api<{ open: boolean }>("/api/ops/voting", { method: "POST", body: JSON.stringify({ open: next }) });
       setOpen(saved.open);
+      onChange?.(saved.open);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "保存できませんでした。");
     }
   }
   return (
     <section className="soft-card">
-      <h2 className="section-title">投票</h2>
-      <p className="mt-2 text-sm leading-7">{open === null ? "読み込んでいます。" : open ? "投票は受け付けています。" : "投票は止まっています。"}</p>
+      <h2 className="section-title">投票を受け付ける</h2>
+      <p className="mt-2 text-sm leading-7">{open === null ? "読み込んでいます。" : open ? "いまは投票を受け付けています。締切もここからです。" : "いまは止まっています。開始すると、投票ページで票を入れられるようになります。"}</p>
       {open === false ? <button className={`${tones.red} mt-3`} type="button" onClick={() => toggle(true)}>投票を開始する</button> : null}
       {open === true ? <button className="mt-3 text-sm font-bold text-[#ea580c] underline" type="button" onClick={() => toggle(false)}>投票を締め切る</button> : null}
       {error ? <p className="mt-2 text-sm font-bold text-[#ea580c]">{error}</p> : null}
@@ -1596,53 +1660,55 @@ function OpsVoting() {
 }
 
 function OpsVoteNotes() {
-  const [notes, setNotes] = useState<{ entryName: string; voter: string; comment: string }[]>([]);
+  type Note = { entryId: string; entryName: string; author: string; voter: string; comment: string };
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [copied, setCopied] = useState("");
   useEffect(() => {
-    api<{ notes: { entryName: string; voter: string; comment: string }[] }>("/api/ops/vote-notes")
+    api<{ notes: Note[] }>("/api/ops/vote-notes")
       .then((data) => setNotes(data.notes))
       .catch(() => setNotes([]));
   }, []);
-  const names = [...new Set(notes.map((note) => note.entryName))];
+  const apps: { id: string; name: string; author: string; comments: Note[] }[] = [];
+  for (const note of notes) {
+    const current = apps.find((app) => app.id === note.entryId);
+    if (current) current.comments.push(note);
+    else apps.push({ id: note.entryId, name: note.entryName, author: note.author, comments: [note] });
+  }
+  async function copyApp(app: (typeof apps)[number]) {
+    const lines = [
+      `${app.name}（${app.comments.length}件）`,
+      ...(app.author ? [`作成者：${app.author}`, ""] : [""]),
+      ...app.comments.map((note) => note.comment),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n").trim() + "\n");
+      setCopied(app.id);
+    } catch {
+      setCopied("");
+    }
+  }
   return (
     <section className="soft-card">
-      <h2 className="section-title">推しポイント</h2>
-      <p className="mt-2 text-sm leading-7">投票した人の自分の分と、運営だけが見ます。</p>
-      {notes.length === 0 ? <p className="mt-3 text-sm">まだありません。</p> : names.map((name) => (
-        <div key={name} className="vote-ops-app">
-          <h3>{name}</h3>
-          {notes.filter((note) => note.entryName === name).map((note) => (
+      <h2 className="section-title">投票のひとこと</h2>
+      <p className="mt-2 text-sm leading-7">作品ごとにまとめています。発表の日まで、作者には出ません。</p>
+      {notes.length > 0 ? (
+        <p className="mt-3">
+          <a className="underline" href="/api/ops/vote-notes.csv">表をファイルに書き出す</a>
+        </p>
+      ) : null}
+      {notes.length === 0 ? <p className="mt-3 text-sm">まだありません。</p> : apps.map((app) => (
+        <div key={app.id} className="vote-ops-app">
+          <div className="vote-ops-head">
+            <h3>{app.name}<span className="vote-ops-count">{app.comments.length}件</span></h3>
+            <button className="vote-ops-copy" type="button" onClick={() => copyApp(app)}>{copied === app.id ? "コピーしました" : "この作品のひとことをコピー"}</button>
+          </div>
+          {app.author ? <p className="vote-ops-author">作成者：{app.author}</p> : null}
+          {app.comments.map((note) => (
             <p key={`${note.voter}-${note.comment}`}><strong>{note.voter}</strong> {note.comment}</p>
           ))}
         </div>
       ))}
     </section>
-  );
-}
-
-function OpsVideos() {
-  const [jobs, setJobs] = useState<{ id: string; name: string; status: string; approved: number; script: string | null }[]>([]);
-  useEffect(() => {
-    api<{ jobs: typeof jobs }>("/api/ops/videos").then((data) => setJobs(data.jobs)).catch(() => setJobs([]));
-  }, []);
-  return (
-    <div className="page page-wide">
-      <h1 className="paper-sign">運営</h1>
-      <OpsVoting />
-      <OpsApprovals />
-      <OpsVoteNotes />
-      <OpsContacts />
-      <h2 className="section-title">紹介動画</h2>
-      <ExplainerForm />
-      <p className="mt-3 text-sm"><Link to="/ops/stamps">スタンプを編集する</Link></p>
-      <p className="mt-3 text-sm">承認するまで作品ページには出ません。ナレーションは VOICEVOX:ずんだもん。立ち絵はありません。</p>
-      {jobs.map((job) => (
-        <article key={job.id} className="soft-card">
-          <p className="font-bold">{job.name} ／ {job.status}{job.approved ? " ／ 承認" : " ／ 未承認"}</p>
-          {job.script ? <ScriptView script={job.script} /> : null}
-          <button className="mt-2 text-sm underline" type="button" onClick={() => api(`/api/ops/videos/${job.id}`, { method: "POST", body: JSON.stringify({ event: "approve" }) })}>承認</button>
-        </article>
-      ))}
-    </div>
   );
 }
 
@@ -1676,45 +1742,50 @@ function OpsApprovals() {
   }
   return (
     <section className="soft-card">
-      <h2 className="section-title">ログイン申請</h2>
-      <p className="mt-2 text-sm leading-7">保存するのは GitHub ID だけです。ユーザー名は表示のたびに GitHub から取ります。</p>
-      {pending.length === 0 ? <p className="mt-3 text-sm">保留中の申請はありません。</p> : null}
+      <h2 className="section-title">ログインの申請</h2>
+      <p className="mt-2 text-sm leading-7">GitHubの所属を公開していない人から届いた申請です。卒業生は、下の欄にユーザー名を入れると入れます。</p>
+      {pending.length === 0 ? <p className="mt-3 text-sm">いま確認待ちの申請はありません。</p> : null}
       <ul>
         {pending.map((person) => row(person, <>
-          <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "approve")}>承認</button>
+          <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "approve")}>承認する</button>
           <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "reject")}>見送り</button>
         </>))}
       </ul>
-      {approved.length > 0 ? <h3 className="section-title">承認済み</h3> : null}
+      {approved.length > 0 ? <h3 className="section-title">承認した人</h3> : null}
       <ul>
         {approved.map((person) => row(person, <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "revoke")}>承認を取り消す</button>))}
       </ul>
+      <AllowForm onAdded={load} />
     </section>
   );
 }
 
-function AllowForm() {
+function AllowForm({ onAdded }: { onAdded?: () => void }) {
   const [login, setLogin] = useState("");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      const data = await api<{ githubId: string }>("/api/ops/allowlist", { method: "POST", body: JSON.stringify({ login }) });
-      setSaved(data.githubId);
+      await api<{ githubId: string }>("/api/ops/allowlist", { method: "POST", body: JSON.stringify({ login }) });
+      setSaved("この人を入れました。");
       setLogin("");
       setError("");
+      onAdded?.();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "追加できませんでした。");
+      const message = reason instanceof Error ? reason.message : "";
+      setSaved("");
+      setError(message.includes("取れません") || message.includes("数値ID") ? "そのユーザー名は見つかりませんでした。" : (message || "追加できませんでした。"));
     }
   }
   return (
-    <form className="soft-card grid gap-2" onSubmit={submit}>
-      <p className="text-sm">卒業生の GitHub ユーザー名。数値IDだけを保存します。</p>
-      <input className="line-input h-11" placeholder="GitHubユーザー名" value={login} onChange={(event) => setLogin(event.target.value)} />
-      <button className={tones.green} type="submit">許可リストに追加</button>
-      {saved ? <p className="text-sm">保存したID: {saved}</p> : null}
-      {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
+    <form className="ops-allow" onSubmit={submit}>
+      <label className="text-sm">卒業生の GitHub ユーザー名
+        <input className="line-input mt-1 h-11" placeholder="例：hanako-runteq" value={login} onChange={(event) => setLogin(event.target.value)} />
+      </label>
+      <button className={`${tones.green} mt-3`} type="submit">この人を入れる</button>
+      {saved ? <p className="mt-2 text-sm">{saved}</p> : null}
+      {error ? <p className="mt-2 text-sm font-bold text-[#ea580c]">{error}</p> : null}
     </form>
   );
 }
@@ -1724,13 +1795,17 @@ function OpsStamps() {
   const [label, setLabel] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   function load() {
     api<{ stamps: typeof rows }>("/api/stamps").then((data) => setRows(data.stamps)).catch(() => setRows([]));
   }
   useEffect(load, []);
   async function add(event: FormEvent) {
     event.preventDefault();
-    if (!file) return;
+    if (!file) {
+      setError("画像を選んでください。");
+      return;
+    }
     const body = new FormData();
     body.set("label", label);
     body.set("file", file);
@@ -1753,13 +1828,26 @@ function OpsStamps() {
     await api("/api/ops/stamps/reorder", { method: "POST", body: JSON.stringify({ ids: next.map((row) => row.id) }) });
   }
   return (
-    <div className="page page-wide">
-      <h1 className="paper-sign">スタンプ</h1>
-      <p className="mt-3 text-sm"><Link to="/ops">紹介動画へ</Link></p>
-      <AllowForm />
+    <>
       <form className="soft-card grid gap-3" onSubmit={add}>
+        <h2 className="section-title">スタンプ</h2>
+        <p className="text-sm leading-7">作品ページで押せる反応です。画像を追加したり、順番を変えたり、一時的に隠せます。</p>
         <input className="line-input h-11" placeholder="表示名" value={label} onChange={(event) => setLabel(event.target.value)} required />
-        <input aria-label="スタンプ画像" type="file" accept="image/png,image/gif,image/webp,image/svg+xml" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <div className="ops-file">
+          <button className="file-pick" type="button" onClick={() => fileInput.current?.click()}>画像を選ぶ</button>
+          <input
+            ref={fileInput}
+            aria-label="スタンプ画像"
+            type="file"
+            accept="image/png,image/gif,image/webp,image/svg+xml"
+            hidden
+            onChange={(event) => {
+              setFile(event.target.files?.[0] ?? null);
+              event.currentTarget.value = "";
+            }}
+          />
+          <span className="text-sm">{file ? `${file.name} を選びました` : "まだ選んでいません"}</span>
+        </div>
         {error ? <p className="text-sm font-bold text-[#ea580c]">{error}</p> : null}
         <button className={tones.red} type="submit">スタンプを追加</button>
       </form>
@@ -1774,7 +1862,7 @@ function OpsStamps() {
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
@@ -1791,9 +1879,9 @@ export function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/me" element={<Me />} />
-        <Route path="/ops" element={<OpsVideos />} />
-        <Route path="/ops/videos" element={<OpsVideos />} />
-        <Route path="/ops/stamps" element={<OpsStamps />} />
+        <Route path="/ops" element={<OpsHome />} />
+        <Route path="/ops/videos" element={<Navigate to="/ops" replace />} />
+        <Route path="/ops/stamps" element={<Navigate to="/ops?tab=works" replace />} />
       </Routes>
     </Shell>
     </StampCatalogProvider>

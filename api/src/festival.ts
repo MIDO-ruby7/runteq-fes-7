@@ -21,6 +21,7 @@ import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
 import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, saveSettings, setVotingOpen, settingKeys } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
+import { voteNotesCsv } from "../../src/lib/vote-notes";
 import { publicEntry } from "../../src/lib/public-entry";
 import { iconPayload } from "#image-fit";
 import { coverPaths, galleryPaths, listShots, replaceShots } from "../../src/lib/shot-store";
@@ -539,6 +540,16 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
     return c.json({ notes: await listVoteNotes(await db()) });
+  });
+
+  app.get("/api/ops/vote-notes.csv", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    const csv = voteNotesCsv(await listVoteNotes(await db()));
+    return c.body(csv, 200, {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": "attachment; filename=\"runteq-fes-vote-notes.csv\"",
+    });
   });
 
   app.get("/api/me/entries", async (c) => {

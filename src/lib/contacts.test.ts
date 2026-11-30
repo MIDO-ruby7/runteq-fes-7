@@ -34,16 +34,19 @@ function form(extra: Record<string, string> = {}): Record<string, string> {
 }
 
 describe("applicant contacts", () => {
-  it("requires consent, a contact line, and an app-name reading", () => {
-    expect(parseContactFields({ publicConsent: "", contactConsent: "1", contact: "yui" }).ok).toBe(false);
+  it("requires consent, an email address, and an app-name reading", () => {
+    expect(parseContactFields({ publicConsent: "", contactConsent: "1", contact: "yui@example.com" }).ok).toBe(false);
     expect(parseContactFields({ publicConsent: "1", contactConsent: "1" }).ok).toBe(false);
+    const missingShape = parseContactFields({ publicConsent: "1", contactConsent: "1", contact: "yui" });
+    expect(missingShape.ok).toBe(false);
+    if (!missingShape.ok) expect(missingShape.error).toBe("メールアドレスの形を確認してください。");
     const ok = parseContactFields({ publicConsent: "1", contactConsent: "1", contact: "  yui@example.com  " });
     expect(ok.ok && ok.value.contact).toBe("yui@example.com");
     const missing = parseEntryForm(form({ appReading: "" }));
     expect(missing.ok).toBe(false);
   });
 
-  it("keeps real name, email, Mattermost, and cohort out of the public entry payloads", async () => {
+  it("keeps real name, email, and cohort out of the public entry payloads", async () => {
     const opened = await openDatabase(":memory:");
     await migrate(opened.client);
     await opened.db.insert(users).values({ id: "owner", githubId: "424242", role: "user", createdAt: 1 });
@@ -52,7 +55,7 @@ describe("applicant contacts", () => {
       now: during,
       raw: form({
         realName: "本名シークレット",
-        contact: "leak-me@example.com / mm-secret",
+        contact: "leak-me@example.com",
         cohort: "期シークレット",
       }),
     });
@@ -68,8 +71,6 @@ describe("applicant contacts", () => {
     });
     expect(body).not.toContain("本名シークレット");
     expect(body).not.toContain("leak-me@example.com");
-    expect(body).not.toContain("mm-secret");
-    expect(body).not.toContain("leak-me@example.com / mm-secret");
     expect(body).not.toContain("期シークレット");
     expect(listed[0]).not.toHaveProperty("email");
     expect(listed[0]).not.toHaveProperty("contact");
@@ -81,7 +82,7 @@ describe("applicant contacts", () => {
     expect(detail?.cohort).toBe("");
     expect(listed[0]?.displayName).toBe("ゆい");
     const stored = await opened.db.select().from(entryContacts).where(eq(entryContacts.entryId, saved.id));
-    expect(stored[0]?.contact).toBe("leak-me@example.com / mm-secret");
+    expect(stored[0]?.contact).toBe("leak-me@example.com");
     expect(stored[0]?.email).toBe("");
     expect(stored[0]?.mattermostId).toBe("");
     expect(stored[0]?.cohort).toBe("期シークレット");

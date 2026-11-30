@@ -551,7 +551,7 @@ export async function withdrawVote(
   return { ok: true };
 }
 
-export type VoteNote = { entryId: string; entryName: string; voter: string; comment: string };
+export type VoteNote = { entryId: string; entryName: string; author: string; voter: string; comment: string };
 
 /** 推しポイント for admins, or for one app when the author view is explicitly enabled. */
 export async function listVoteNotes(database: FestivalDb, entryId?: string): Promise<VoteNote[]> {
@@ -561,6 +561,7 @@ export async function listVoteNotes(database: FestivalDb, entryId?: string): Pro
     .select({
       entryId: entries.id,
       entryName: entries.name,
+      author: entries.displayName,
       comment: votes.comment,
       nickname: users.nickname,
       githubId: users.githubId,
@@ -575,7 +576,7 @@ export async function listVoteNotes(database: FestivalDb, entryId?: string): Pro
   for (const row of rows) {
     if (!row.comment) continue;
     const login = row.nickname?.trim() ? null : await loginFor(row.githubId);
-    notes.push({ entryId: row.entryId, entryName: row.entryName, voter: userLabel(row.nickname, login), comment: row.comment });
+    notes.push({ entryId: row.entryId, entryName: row.entryName, author: row.author.trim(), voter: userLabel(row.nickname, login), comment: row.comment });
   }
   return notes;
 }
