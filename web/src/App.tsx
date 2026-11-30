@@ -343,7 +343,8 @@ function HowToSteps({ steps }: { steps: readonly (readonly [string, string])[] }
 function HowTo() {
   return (
     <section className="story-block">
-      <div className="story-inner" data-reveal>
+      {/* No data-reveal here: this block is taller than 5 screens, so the 18% visibility threshold is never reached and it would stay at opacity 0. */}
+      <div className="story-inner">
         <p className="story-no">05</p>
         <h2>使い方</h2>
         <h3 className="howto-group">応募するとき</h3>
