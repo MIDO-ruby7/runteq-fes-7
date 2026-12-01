@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
+import { approvalCountLine, approvedToggleLabel } from "../../src/lib/login-approvals";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
@@ -1788,6 +1789,7 @@ function OpsApprovals() {
     <section className="soft-card">
       <h2 className="section-title">ログインの申請</h2>
       <p className="mt-2 text-sm leading-7">GitHubの所属を公開していない人から届いた申請です。卒業生は、下の欄にユーザー名を入れると入れます。</p>
+      <p className="mt-3 text-sm">{approvalCountLine(pending.length, approved.length)}</p>
       {pending.length === 0 ? <p className="mt-3 text-sm">いま確認待ちの申請はありません。</p> : null}
       <ul>
         {pending.map((person) => row(person, <>
@@ -1795,10 +1797,14 @@ function OpsApprovals() {
           <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "reject")}>見送り</button>
         </>))}
       </ul>
-      {approved.length > 0 ? <h3 className="section-title">承認した人</h3> : null}
-      <ul>
-        {approved.map((person) => row(person, <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "revoke")}>承認を取り消す</button>))}
-      </ul>
+      {approved.length > 0 ? (
+        <details className="approval-approved">
+          <summary>{approvedToggleLabel(approved.length)}</summary>
+          <ul>
+            {approved.map((person) => row(person, <button className="text-sm underline" type="button" onClick={() => act(person.githubId, "revoke")}>承認を取り消す</button>))}
+          </ul>
+        </details>
+      ) : null}
       <AllowForm onAdded={load} />
     </section>
   );
