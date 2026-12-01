@@ -336,14 +336,21 @@ export async function reactionGroups(database: FestivalDb, targetType: "entry" |
 }
 
 export async function dashboardCounts(database: FestivalDb) {
-  const [userRows, submissionRows, voteRows, answerRows, voterVote, voterAnswer, commentRows] = await Promise.all([
+  const visibleComment = and(eq(comments.hidden, 0), isNull(comments.deletedAt));
+  const [userRows, submissionRows, voteRows, answerRows, voterVote, voterAnswer, commentRows, entryStampRows, commentStampRows] = await Promise.all([
     database.select({ total: sql<number>`count(*)` }).from(users),
     database.select({ total: sql<number>`count(*)` }).from(entries),
     database.select({ total: sql<number>`count(*)` }).from(votes),
     database.select({ total: sql<number>`count(*)` }).from(answers),
     database.select({ id: votes.userId }).from(votes).groupBy(votes.userId),
     database.select({ id: answers.userId }).from(answers).groupBy(answers.userId),
-    database.select({ total: sql<number>`count(*)` }).from(comments),
+    database.select({ total: sql<number>`count(*)` }).from(comments).where(visibleComment),
+    database.select({ total: sql<number>`count(*)` }).from(reactions).where(eq(reactions.targetType, "entry")),
+    database
+      .select({ total: sql<number>`count(*)` })
+      .from(reactions)
+      .innerJoin(comments, and(eq(reactions.targetType, "comment"), eq(reactions.targetId, comments.id)))
+      .where(visibleComment),
   ]);
   const voters = new Set([...voterVote.map((row) => row.id), ...voterAnswer.map((row) => row.id)]);
   return {
@@ -352,6 +359,7 @@ export async function dashboardCounts(database: FestivalDb) {
     voters: voters.size,
     votes: Number(voteRows[0]?.total ?? 0) + Number(answerRows[0]?.total ?? 0),
     comments: Number(commentRows[0]?.total ?? 0),
+    stamps: Number(entryStampRows[0]?.total ?? 0) + Number(commentStampRows[0]?.total ?? 0),
   };
 }
 

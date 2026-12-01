@@ -40,9 +40,11 @@ describe("ops summary", () => {
     const admin = `runteq_fes_session=${encodeURIComponent(await sealSession({ userId: "ops_summary_admin", githubId: "1999000099" }))}`;
     const listed = await app.request("http://127.0.0.1:43123/api/ops/summary", { headers: { cookie: admin } });
     expect(listed.status).toBe(200);
-    const body = await listed.json() as { users: number; submissions: number; voters: number };
+    const body = await listed.json() as { users: number; submissions: number; voters: number; comments: number; stamps: number };
     expect(body.users).toBe(total);
     expect(typeof body.submissions).toBe("number");
     expect(typeof body.voters).toBe("number");
+    expect(typeof body.comments).toBe("number");
+    expect(typeof body.stamps).toBe("number");
   });
 });

@@ -1552,12 +1552,12 @@ function opsTabFromSearch(value: string | null): OpsTab {
 function OpsHome() {
   const [params, setParams] = useSearchParams();
   const tab = opsTabFromSearch(params.get("tab"));
-  const [summary, setSummary] = useState<{ users: number; submissions: number; voters: number } | null>(null);
+  const [summary, setSummary] = useState<{ users: number; submissions: number; voters: number; comments: number; stamps: number } | null>(null);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [votingOpen, setVotingOpen] = useState<boolean | null>(null);
   useEffect(() => {
-    api<{ users: number; submissions: number; voters: number }>("/api/ops/summary")
-      .then((data) => setSummary({ users: data.users, submissions: data.submissions, voters: data.voters }))
+    api<{ users: number; submissions: number; voters: number; comments: number; stamps: number }>("/api/ops/summary")
+      .then((data) => setSummary({ users: data.users, submissions: data.submissions, voters: data.voters, comments: data.comments, stamps: data.stamps }))
       .catch(() => setSummary(null));
     api<{ pending: unknown[] }>("/api/ops/approvals")
       .then((data) => setPendingCount(data.pending.length))
@@ -1582,6 +1582,8 @@ function OpsHome() {
           {summary ? <div className="ops-stat"><b>{summary.submissions}</b><span>応募された作品</span></div> : null}
           {summary ? <div className="ops-stat"><b>{summary.voters}</b><span>投票した人</span></div> : null}
           {pendingCount !== null ? <div className="ops-stat"><b>{pendingCount}</b><span>確認待ちのログイン</span></div> : null}
+          {summary ? <div className="ops-stat"><b>{summary.comments}</b><span>コメント</span></div> : null}
+          {summary ? <div className="ops-stat"><b>{summary.stamps}</b><span>スタンプ</span></div> : null}
         </div>
       ) : null}
       <nav className="ops-tabs" aria-label="運営メニュー">
