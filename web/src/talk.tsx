@@ -332,18 +332,20 @@ function mediaSrc(path: string): string {
   return `/api/media/${path}`;
 }
 
-function ListCover({
+export function ListCover({
   entryId,
   name,
   description,
   youtubeId,
   imageUrl,
+  alt = "",
 }: {
   entryId: string;
   name: string;
   description: string;
   youtubeId?: string;
   imageUrl?: string | null;
+  alt?: string;
 }) {
   const media = listCardMedia({ youtubeId, imageUrl });
   const [playing, setPlaying] = useState(false);
@@ -374,7 +376,7 @@ function ListCover({
         ) : (
           <>
             <Link to={`/apps/${entryId}`} aria-label={`${name}の詳細`}>
-              <img src={media.poster} alt="" />
+              <img src={media.poster} alt={alt} loading="lazy" decoding="async" />
             </Link>
             <button type="button" className="photo-cover-play" aria-label="動画を再生" onClick={start} />
           </>
@@ -386,7 +388,7 @@ function ListCover({
   return (
     <Link to={`/apps/${entryId}`} className={className} aria-label={`${name}の詳細`}>
       {media.kind === "image" ? (
-        <img src={mediaSrc(media.src)} alt="" />
+        <img src={mediaSrc(media.src)} alt={alt} loading="lazy" decoding="async" />
       ) : (
         <OgCover name={name} line={description} />
       )}

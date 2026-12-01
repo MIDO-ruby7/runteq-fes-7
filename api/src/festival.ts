@@ -212,7 +212,15 @@ export function createApp() {
     const user = await userFrom(c);
     const database = await db();
     const { entries, used } = await listForVoting(database, user ? { id: user.id, githubId: user.githubId } : null);
-    return c.json({ entries: entries.map((entry) => publicEntry(entry)), used, open: await loadVotingOpen(database) });
+    const covers = await coverPaths(database, entries.map((entry) => entry.id));
+    return c.json({
+      entries: entries.map((entry) => publicEntry({
+        ...entry,
+        imageUrl: covers.get(entry.id) ?? entry.imageUrl,
+      })),
+      used,
+      open: await loadVotingOpen(database),
+    });
   });
 
   app.get("/api/ops/voting", async (c) => {

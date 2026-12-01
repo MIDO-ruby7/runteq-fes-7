@@ -18,7 +18,7 @@ import { ShotGallery } from "./shot-gallery";
 import { entryShareText, xPostIntent } from "../../src/lib/x-share";
 import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
-import { CommentSection, PhotoPost, StampCatalogProvider, StampRow, useSession, type StampCount, type TalkComment } from "./talk";
+import { CommentSection, ListCover, PhotoPost, StampCatalogProvider, StampRow, useSession, type StampCount, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
 
 const tones: Record<string, string> = {
@@ -1209,6 +1209,7 @@ type VoteCard = {
   iconUrl: string;
   authorIcon?: string;
   imageUrl: string | null;
+  youtubeId?: string;
   votedByMe?: boolean;
   myComment?: string | null;
   block?: Extract<VoteDenial, "self" | "team"> | null;
@@ -1268,7 +1269,6 @@ function Vote() {
       {error ? <p className="mt-4 text-sm font-bold text-[#ea580c]">{error}</p> : null}
       <div className="vote-list">
         {entries.map((entry) => {
-          const shot = entry.imageUrl ? mediaSrc(entry.imageUrl) : "";
           const draft = drafts[entry.id] ?? "";
           const writing = openId === entry.id;
           return (
@@ -1280,7 +1280,14 @@ function Vote() {
                   <span className="photo-style">{entry.devStyle === "team" ? "チーム" : "個人"}</span>
                 </div>
               </header>
-              {shot ? <div className="vote-shot"><img src={shot} alt="" /></div> : null}
+              <ListCover
+                entryId={entry.id}
+                name={entry.name}
+                description={entry.description}
+                youtubeId={entry.youtubeId}
+                imageUrl={entry.imageUrl}
+                alt={`${entry.name}のサムネイル`}
+              />
               <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
               <p className="photo-desc">{entry.description}</p>
               {!votingOpen ? null : entry.block ? (
