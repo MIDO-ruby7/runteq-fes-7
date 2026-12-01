@@ -12,7 +12,7 @@
 - 公開ドメイン: `https://runteq-fes.kanzen-ni-rikaishita.com`。ゾーン `kanzen-ni-rikaishita.com` は同じ Cloudflare アカウント。Worker のカスタムドメインにする。
 - 運営画面は同じドメインの `/ops`。別ホストには分けない。
 - GitHub のコールバックは `https://runteq-fes.kanzen-ni-rikaishita.com/api/auth/callback`。
-- ログインできる組織は `runteq`。運営の GitHub 数値 ID は `111557292`。
+- ログインできる組織は `runteq`。運営の GitHub 数値 ID は `111557292` と `94298144`。
 
 D1 は SQLite 互換で安く、今のローカルスキーマに近い。ただし紹介動画のワーカーや複数箇所からの接続、バックアップは Neon の方が楽なので、応募と投票の本体は Neon を推奨する。D1 は読み取りの多い公開一覧だけに分けるなら検討できる。
 
@@ -72,7 +72,7 @@ bash deploy/deploy.sh
 - `APP_URL` は `https://runteq-fes.kanzen-ni-rikaishita.com`
 - `GITHUB_CLIENT_ID` は `Ov23li6c2YYax3Qb5ZPD`
 - `ALLOWED_GITHUB_ORG` は `runteq`
-- `ADMIN_GITHUB_IDS` は `111557292`
+- `ADMIN_GITHUB_IDS` は `111557292,94298144`
 
 ## 5a. 環境変数
 
