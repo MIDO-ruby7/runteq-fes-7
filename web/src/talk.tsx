@@ -200,6 +200,12 @@ function OgCover({ name, line }: { name: string; line: string }) {
   );
 }
 
+/** Color-only stand-in for small list thumbs so the title is not repeated. */
+function QuietCover({ name }: { name: string }) {
+  const look = coverLook(name);
+  return <div className="og-cover og-cover-quiet" style={{ background: look.background }} aria-hidden="true" />;
+}
+
 function Face({ src, name }: { src?: string | null; name: string }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken) return <span className="photo-fallback">{name.slice(0, 1) || "?"}</span>;
@@ -339,6 +345,9 @@ export function ListCover({
   youtubeId,
   imageUrl,
   alt = "",
+  loading,
+  quietFallback = false,
+  className = "",
 }: {
   entryId: string;
   name: string;
@@ -346,6 +355,9 @@ export function ListCover({
   youtubeId?: string;
   imageUrl?: string | null;
   alt?: string;
+  loading?: "eager" | "lazy";
+  quietFallback?: boolean;
+  className?: string;
 }) {
   const media = listCardMedia({ youtubeId, imageUrl });
   const [playing, setPlaying] = useState(false);
@@ -362,11 +374,13 @@ export function ListCover({
     if (playingRef.current) releaseCardPlayer(entryId);
   }, [entryId]);
 
-  const className = media.kind === "image" ? "photo-cover photo-cover-shot" : "photo-cover";
+  const frame = ["photo-cover", media.kind === "image" ? "photo-cover-shot" : "", className].filter(Boolean).join(" ");
+  const imageProps = loading ? { loading, decoding: "async" as const } : {};
+  const fallback = quietFallback ? <QuietCover name={name} /> : <OgCover name={name} line={description} />;
 
   if (media.kind === "youtube") {
     return (
-      <div className="photo-cover">
+      <div className={["photo-cover", className].filter(Boolean).join(" ")}>
         {playing ? (
           <iframe
             src={youtubeEmbedSrc(media.id)}
@@ -376,7 +390,7 @@ export function ListCover({
         ) : (
           <>
             <Link to={`/apps/${entryId}`} aria-label={`${name}の詳細`}>
-              <img src={media.poster} alt={alt} loading="lazy" decoding="async" />
+              <img src={media.poster} alt={alt} {...imageProps} />
             </Link>
             <button type="button" className="photo-cover-play" aria-label="動画を再生" onClick={start} />
           </>
@@ -386,11 +400,11 @@ export function ListCover({
   }
 
   return (
-    <Link to={`/apps/${entryId}`} className={className} aria-label={`${name}の詳細`}>
+    <Link to={`/apps/${entryId}`} className={frame} aria-label={`${name}の詳細`}>
       {media.kind === "image" ? (
-        <img src={mediaSrc(media.src)} alt={alt} loading="lazy" decoding="async" />
+        <img src={mediaSrc(media.src)} alt={alt} {...imageProps} />
       ) : (
-        <OgCover name={name} line={description} />
+        fallback
       )}
     </Link>
   );

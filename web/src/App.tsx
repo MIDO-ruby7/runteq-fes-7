@@ -1280,16 +1280,23 @@ function Vote() {
                   <span className="photo-style">{entry.devStyle === "team" ? "チーム" : "個人"}</span>
                 </div>
               </header>
-              <ListCover
-                entryId={entry.id}
-                name={entry.name}
-                description={entry.description}
-                youtubeId={entry.youtubeId}
-                imageUrl={entry.imageUrl}
-                alt={`${entry.name}のサムネイル`}
-              />
-              <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
-              <p className="photo-desc">{entry.description}</p>
+              <div className="vote-main">
+                <ListCover
+                  entryId={entry.id}
+                  name={entry.name}
+                  description={entry.description}
+                  youtubeId={entry.youtubeId}
+                  imageUrl={entry.imageUrl}
+                  alt={`${entry.name}のサムネイル`}
+                  loading="lazy"
+                  quietFallback
+                  className="vote-thumb"
+                />
+                <div className="vote-copy">
+                  <h2><Link to={`/apps/${entry.id}`}>{entry.name}</Link></h2>
+                  <p className="photo-desc">{entry.description}</p>
+                </div>
+              </div>
               {!votingOpen ? null : entry.block ? (
                 <p className="vote-block">{voteDenialMessage(entry.block)}</p>
               ) : entry.votedByMe ? (
