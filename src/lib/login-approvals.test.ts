@@ -8,7 +8,6 @@ import {
   clearApprovalPersonalFields,
   decideApproval,
   listApprovalRows,
-  approvalCountLine,
   approvedToggleLabel,
   parseApprovalRequest,
   requestApproval,
@@ -109,10 +108,7 @@ describe("login approvals", () => {
 });
 
 describe("approval roster counts", () => {
-  it("writes the ops count line from pending and approved totals", () => {
-    expect(approvalCountLine(2, 3)).toBe("登録 5人（承認済み 3・未承認 2）");
-    expect(approvalCountLine(0, 0)).toBe("登録 0人（承認済み 0・未承認 0）");
-    expect(approvalCountLine(1, 0)).toBe("登録 1人（承認済み 0・未承認 1）");
+  it("labels the approved toggle with the approved total", () => {
     expect(approvedToggleLabel(3)).toBe("承認済み（3人）");
     expect(approvedToggleLabel(1)).toBe("承認済み（1人）");
   });

@@ -133,11 +133,6 @@ export async function clearApprovalPersonalFields(database: FestivalDb, githubId
   return rows.length;
 }
 
-/** Counts shown on the ops approval list. Rejected requests are not included. */
-export function approvalCountLine(pending: number, approved: number): string {
-  return `登録 ${pending + approved}人（承認済み ${approved}・未承認 ${pending}）`;
-}
-
 export function approvedToggleLabel(approved: number): string {
   return `承認済み（${approved}人）`;
 }

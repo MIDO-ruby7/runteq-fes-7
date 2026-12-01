@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
-import { approvalCountLine, approvedToggleLabel } from "../../src/lib/login-approvals";
+import { approvedToggleLabel } from "../../src/lib/login-approvals";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
@@ -1552,12 +1552,12 @@ function opsTabFromSearch(value: string | null): OpsTab {
 function OpsHome() {
   const [params, setParams] = useSearchParams();
   const tab = opsTabFromSearch(params.get("tab"));
-  const [summary, setSummary] = useState<{ submissions: number; voters: number } | null>(null);
+  const [summary, setSummary] = useState<{ users: number; submissions: number; voters: number } | null>(null);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [votingOpen, setVotingOpen] = useState<boolean | null>(null);
   useEffect(() => {
-    api<{ submissions: number; voters: number }>("/api/ops/summary")
-      .then((data) => setSummary({ submissions: data.submissions, voters: data.voters }))
+    api<{ users: number; submissions: number; voters: number }>("/api/ops/summary")
+      .then((data) => setSummary({ users: data.users, submissions: data.submissions, voters: data.voters }))
       .catch(() => setSummary(null));
     api<{ pending: unknown[] }>("/api/ops/approvals")
       .then((data) => setPendingCount(data.pending.length))
@@ -1578,6 +1578,7 @@ function OpsHome() {
       <p className="ops-lede">{votingOpen === null ? "読み込んでいます。" : votingOpen ? "いまは投票を受け付けています。" : "いまは投票を受け付けていません。"}</p>
       {summary || pendingCount !== null ? (
         <div className="ops-stats">
+          {summary ? <div className="ops-stat"><b>{summary.users}</b><span>登録した人</span></div> : null}
           {summary ? <div className="ops-stat"><b>{summary.submissions}</b><span>応募された作品</span></div> : null}
           {summary ? <div className="ops-stat"><b>{summary.voters}</b><span>投票した人</span></div> : null}
           {pendingCount !== null ? <div className="ops-stat"><b>{pendingCount}</b><span>確認待ちのログイン</span></div> : null}
@@ -1789,7 +1790,6 @@ function OpsApprovals() {
     <section className="soft-card">
       <h2 className="section-title">ログインの申請</h2>
       <p className="mt-2 text-sm leading-7">GitHubの所属を公開していない人から届いた申請です。卒業生は、下の欄にユーザー名を入れると入れます。</p>
-      <p className="mt-3 text-sm">{approvalCountLine(pending.length, approved.length)}</p>
       {pending.length === 0 ? <p className="mt-3 text-sm">いま確認待ちの申請はありません。</p> : null}
       <ul>
         {pending.map((person) => row(person, <>

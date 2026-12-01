@@ -336,7 +336,8 @@ export async function reactionGroups(database: FestivalDb, targetType: "entry" |
 }
 
 export async function dashboardCounts(database: FestivalDb) {
-  const [submissionRows, voteRows, answerRows, voterVote, voterAnswer, commentRows] = await Promise.all([
+  const [userRows, submissionRows, voteRows, answerRows, voterVote, voterAnswer, commentRows] = await Promise.all([
+    database.select({ total: sql<number>`count(*)` }).from(users),
     database.select({ total: sql<number>`count(*)` }).from(entries),
     database.select({ total: sql<number>`count(*)` }).from(votes),
     database.select({ total: sql<number>`count(*)` }).from(answers),
@@ -346,6 +347,7 @@ export async function dashboardCounts(database: FestivalDb) {
   ]);
   const voters = new Set([...voterVote.map((row) => row.id), ...voterAnswer.map((row) => row.id)]);
   return {
+    users: Number(userRows[0]?.total ?? 0),
     submissions: Number(submissionRows[0]?.total ?? 0),
     voters: voters.size,
     votes: Number(voteRows[0]?.total ?? 0) + Number(answerRows[0]?.total ?? 0),
