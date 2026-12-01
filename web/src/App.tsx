@@ -1541,6 +1541,7 @@ function AuthorNotes() {
 const OPS_TABS = [
   { id: "apply", label: "応募" },
   { id: "works", label: "作品" },
+  { id: "stamps", label: "スタンプ" },
   { id: "vote", label: "投票" },
 ] as const;
 
@@ -1602,7 +1603,8 @@ function OpsHome() {
         ))}
       </nav>
       {tab === "apply" ? <OpsApply /> : null}
-      {tab === "works" ? <OpsStamps /> : null}
+      {tab === "works" ? <OpsWorks /> : null}
+      {tab === "stamps" ? <OpsStamps /> : null}
       {tab === "vote" ? <><OpsVoting onChange={setVotingOpen} /><OpsVoteNotes /></> : null}
     </div>
   );
@@ -1844,6 +1846,45 @@ function AllowForm({ onAdded }: { onAdded?: () => void }) {
   );
 }
 
+
+function OpsWorks() {
+  const [rows, setRows] = useState<{ id: string; name: string; displayName: string; submittedOn: string }[] | null>(null);
+  useEffect(() => {
+    api<{ works: { id: string; name: string; displayName: string; submittedOn: string }[] }>("/api/ops/works")
+      .then((data) => setRows(data.works))
+      .catch(() => setRows([]));
+  }, []);
+  return (
+    <section className="soft-card">
+      <h2 className="section-title">作品</h2>
+      {rows === null ? <p className="mt-3 text-sm">読み込んでいます。</p> : null}
+      {rows && rows.length === 0 ? <p className="mt-3 text-sm">まだありません。</p> : null}
+      {rows && rows.length > 0 ? (
+        <div className="ops-table-wrap">
+          <table className="contact-table ops-works-table">
+            <thead>
+              <tr>
+                <th>アプリ</th>
+                <th>作成者名またはチーム名</th>
+                <th>応募日</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td><Link className="underline" to={`/apps/${row.id}`}>{row.name}</Link></td>
+                  <td>{row.displayName}</td>
+                  <td>{row.submittedOn}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function OpsStamps() {
   const [rows, setRows] = useState<{ id: string; label: string; src: string; hidden: boolean }[]>([]);
   const [label, setLabel] = useState("");
@@ -1935,7 +1976,7 @@ export function App() {
         <Route path="/me" element={<Me />} />
         <Route path="/ops" element={<OpsHome />} />
         <Route path="/ops/videos" element={<Navigate to="/ops" replace />} />
-        <Route path="/ops/stamps" element={<Navigate to="/ops?tab=works" replace />} />
+        <Route path="/ops/stamps" element={<Navigate to="/ops?tab=stamps" replace />} />
       </Routes>
     </Shell>
     </StampCatalogProvider>

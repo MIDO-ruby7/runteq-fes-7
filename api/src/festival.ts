@@ -22,6 +22,7 @@ import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
 import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, setVotingOpen } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
 import { contactsCsv, deleteContacts, listContactsForOps, loadContact } from "../../src/lib/contacts";
+import { listOpsWorks } from "../../src/lib/ops-works";
 import { voteNotesCsv } from "../../src/lib/vote-notes";
 import { publicEntry } from "../../src/lib/public-entry";
 import { iconPayload } from "#image-fit";
@@ -594,6 +595,12 @@ export function createApp() {
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
     const [counts, pageViews] = await Promise.all([dashboardCounts(await db()), fetchHostPageViews()]);
     return c.json({ ...counts, pageViews });
+  });
+
+  app.get("/api/ops/works", async (c) => {
+    const user = await userFrom(c);
+    if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
+    return c.json({ works: await listOpsWorks(await db()) });
   });
 
   app.get("/api/ops/contacts", async (c) => {
