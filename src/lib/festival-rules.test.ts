@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { adminAccess } from "./admin-access";
 import { festivalCalendar } from "./phase";
 import { toggleStamp } from "./stamps";
@@ -108,9 +108,18 @@ describe("reactions", () => {
 });
 
 describe("admin access", () => {
+  const previousIds = process.env.ADMIN_GITHUB_IDS;
+  afterEach(() => {
+    if (previousIds === undefined) delete process.env.ADMIN_GITHUB_IDS;
+    else process.env.ADMIN_GITHUB_IDS = previousIds;
+  });
+
   it("allows only the admin allowlist", () => {
+    delete process.env.ADMIN_GITHUB_IDS;
     expect(adminAccess(null)).toBe("anonymous");
-    expect(adminAccess({ role: "user" })).toBe("forbidden");
-    expect(adminAccess({ role: "admin" })).toBe("ok");
+    expect(adminAccess({ githubId: "1" })).toBe("forbidden");
+    process.env.ADMIN_GITHUB_IDS = "1";
+    expect(adminAccess({ githubId: "1" })).toBe("ok");
+    expect(adminAccess({ githubId: "2" })).toBe("forbidden");
   });
 });

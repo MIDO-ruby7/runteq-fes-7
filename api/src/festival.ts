@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Hono } from "hono";
-import { appUrl, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
+import { appUrl, isAdminGithubId, isDevLoginEnabled, isGithubOAuthConfigured, isPhasePreviewEnabled, isProduction, revealVotesToAuthors } from "../../src/lib/config";
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, parseApprovalRequest, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, commentCounts, dashboardCounts, deleteOwnComment, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction, updateOwnComment } from "../../src/lib/db/community";
@@ -57,7 +57,7 @@ async function userFrom(c: { req: { header: (name: string) => string | undefined
     avatarUrl: userIcon(row.iconKey, row.githubId),
     nickname: row.nickname,
     iconKey: row.iconKey,
-    isAdmin: row.role === "admin",
+    isAdmin: isAdminGithubId(row.githubId),
   };
 }
 

@@ -5,7 +5,6 @@ import { loadVotingOpen } from "../settings";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
 import { isGithubLogin } from "../urls";
-import { getAdminIds, getAdminLogins } from "../config";
 import { avatarFor, devGithubId, loginFor, rememberLogin, userIcon, userLabel } from "../github-identity";
 import { evaluateVote, ownershipBlock, type VoteDecision } from "../vote-rules";
 import { withTransaction, type FestivalDb } from "./client";
@@ -195,15 +194,14 @@ export async function findUserById(database: FestivalDb, id: string): Promise<Db
   return {
     id: row.id,
     githubId: row.githubId,
-    role: row.role === "admin" ? "admin" : "user",
+    role: storedRole(row.role),
     nickname: row.nickname,
     iconKey: row.iconKey,
   };
 }
 
-function roleFor(login: string, githubId: string): "admin" | "user" {
-  if (getAdminIds().includes(githubId.trim())) return "admin";
-  return getAdminLogins().includes(login.trim().toLowerCase()) ? "admin" : "user";
+function storedRole(role: string | null | undefined): "admin" | "user" {
+  return role === "admin" ? "admin" : "user";
 }
 
 export async function upsertDevUser(
@@ -217,16 +215,12 @@ export async function upsertDevUser(
   const githubId = devGithubId(login);
   rememberLogin(githubId, login);
   const found = await database.select().from(users).where(eq(users.githubId, githubId)).limit(1);
-  const role = roleFor(login, githubId);
   if (found[0]) {
-    if (found[0].role !== role) {
-      await database.update(users).set({ role }).where(eq(users.id, found[0].id));
-    }
-    return { ok: true, user: { id: found[0].id, githubId, role, nickname: found[0].nickname, iconKey: found[0].iconKey } };
+    return { ok: true, user: { id: found[0].id, githubId, role: storedRole(found[0].role), nickname: found[0].nickname, iconKey: found[0].iconKey } };
   }
   const id = crypto.randomUUID();
-  await database.insert(users).values({ id, githubId, role, createdAt: Date.now() });
-  return { ok: true, user: { id, githubId, role, nickname: null, iconKey: null } };
+  await database.insert(users).values({ id, githubId, createdAt: Date.now() });
+  return { ok: true, user: { id, githubId, role: "user", nickname: null, iconKey: null } };
 }
 
 export async function upsertGithubUser(
@@ -235,17 +229,13 @@ export async function upsertGithubUser(
 ): Promise<DbUser> {
   const login = profile.login.trim().toLowerCase();
   rememberLogin(profile.githubId, login);
-  const role = roleFor(login, profile.githubId);
   const byGithub = await database.select().from(users).where(eq(users.githubId, profile.githubId)).limit(1);
   if (byGithub[0]) {
-    if (byGithub[0].role !== role) {
-      await database.update(users).set({ role }).where(eq(users.id, byGithub[0].id));
-    }
-    return { id: byGithub[0].id, githubId: profile.githubId, role, nickname: byGithub[0].nickname, iconKey: byGithub[0].iconKey };
+    return { id: byGithub[0].id, githubId: profile.githubId, role: storedRole(byGithub[0].role), nickname: byGithub[0].nickname, iconKey: byGithub[0].iconKey };
   }
   const id = crypto.randomUUID();
-  await database.insert(users).values({ id, githubId: profile.githubId, role, createdAt: Date.now() });
-  return { id, githubId: profile.githubId, role, nickname: null, iconKey: null };
+  await database.insert(users).values({ id, githubId: profile.githubId, createdAt: Date.now() });
+  return { id, githubId: profile.githubId, role: "user", nickname: null, iconKey: null };
 }
 
 export async function saveUserProfile(

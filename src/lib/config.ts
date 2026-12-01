@@ -78,6 +78,10 @@ export function getAdminIds(): string[] {
     .filter((id) => /^\d+$/.test(id));
 }
 
+export function isAdminGithubId(githubId: string): boolean {
+  return getAdminIds().includes(githubId.trim());
+}
+
 export function getAdminLogins(): string[] {
   return (process.env.ADMIN_GITHUB_LOGINS ?? "")
     .split(",")

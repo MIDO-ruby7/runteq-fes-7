@@ -1,6 +1,8 @@
+import { isAdminGithubId } from "./config";
+
 export type AdminAccess = "anonymous" | "forbidden" | "ok";
 
-export function adminAccess(user: { role: string } | null): AdminAccess {
+export function adminAccess(user: { githubId: string } | null): AdminAccess {
   if (!user) return "anonymous";
-  return user.role === "admin" ? "ok" : "forbidden";
+  return isAdminGithubId(user.githubId) ? "ok" : "forbidden";
 }

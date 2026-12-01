@@ -63,8 +63,15 @@ describe("personal data deletion", () => {
       role: "admin",
       createdAt: now,
     });
-    const removed = await purgePersonalData(opened.db);
-    expect(removed).toBe(0);
+    const previousIds = process.env.ADMIN_GITHUB_IDS;
+    process.env.ADMIN_GITHUB_IDS = "2";
+    try {
+      const removed = await purgePersonalData(opened.db);
+      expect(removed).toBe(0);
+    } finally {
+      if (previousIds === undefined) delete process.env.ADMIN_GITHUB_IDS;
+      else process.env.ADMIN_GITHUB_IDS = previousIds;
+    }
   });
 
   it("clears login approval names when a person or all personal data is deleted", async () => {

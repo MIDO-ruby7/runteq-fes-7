@@ -3,6 +3,7 @@ import { deleteContactsForEntries } from "./contacts";
 import type { FestivalDb } from "./db/client";
 import { answers, comments, entries, loginAllowlist, reactions, users, votes } from "./db/schema";
 import { clearApprovalPersonalFields } from "./login-approvals";
+import { isAdminGithubId } from "./config";
 
 export const TOMBSTONE_USER_ID = "user_deleted";
 
@@ -72,10 +73,10 @@ export async function deleteUserData(database: FestivalDb, userId: string): Prom
 }
 
 export async function purgePersonalData(database: FestivalDb): Promise<number> {
-  const people = await database.select({ id: users.id, role: users.role }).from(users);
+  const people = await database.select({ id: users.id, githubId: users.githubId }).from(users);
   let removed = 0;
   for (const person of people) {
-    if (person.id === TOMBSTONE_USER_ID || person.role === "admin") continue;
+    if (person.id === TOMBSTONE_USER_ID || isAdminGithubId(person.githubId)) continue;
     await deleteUserData(database, person.id);
     removed += 1;
   }

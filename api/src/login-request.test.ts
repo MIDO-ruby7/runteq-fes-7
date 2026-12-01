@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { db } from "../../src/lib/db/client";
 import { users } from "../../src/lib/db/schema";
 import { createApp } from "./festival";
@@ -13,7 +13,14 @@ const originHeaders = {
 };
 
 describe("login approval request fields", () => {
+  const previousIds = process.env.ADMIN_GITHUB_IDS;
+  afterEach(() => {
+    if (previousIds === undefined) delete process.env.ADMIN_GITHUB_IDS;
+    else process.env.ADMIN_GITHUB_IDS = previousIds;
+  });
+
   it("requires name and cohort, hides them from the gate, and shows them only to admins", async () => {
+    process.env.ADMIN_GITHUB_IDS = "96001";
     const database = await db();
     const existing = await database.select({ id: users.id }).from(users);
     if (!existing.some((row) => row.id === "login_request_admin")) {

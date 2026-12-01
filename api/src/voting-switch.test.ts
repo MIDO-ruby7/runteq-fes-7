@@ -19,12 +19,16 @@ async function cookieFor(id: string, githubId: string) {
 }
 
 describe("voting switch", () => {
+  const previousIds = process.env.ADMIN_GITHUB_IDS;
   afterEach(() => {
     delete process.env.ENABLE_PHASE_PREVIEW;
+    if (previousIds === undefined) delete process.env.ADMIN_GITHUB_IDS;
+    else process.env.ADMIN_GITHUB_IDS = previousIds;
   });
 
   it("stays closed until an admin opens it, and a member cannot toggle it", async () => {
     process.env.ENABLE_PHASE_PREVIEW = "1";
+    process.env.ADMIN_GITHUB_IDS = "91002";
     const database = await db();
     const now = Date.now();
     await database.delete(votes).where(eq(votes.entryId, entryId));
