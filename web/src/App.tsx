@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { accessDeniedMessage } from "../../src/lib/github-access";
 import { approvedToggleLabel } from "../../src/lib/login-approvals";
+import { PAGE_VIEWS_LABEL } from "../../src/lib/web-analytics";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
@@ -1552,12 +1553,12 @@ function opsTabFromSearch(value: string | null): OpsTab {
 function OpsHome() {
   const [params, setParams] = useSearchParams();
   const tab = opsTabFromSearch(params.get("tab"));
-  const [summary, setSummary] = useState<{ users: number; submissions: number; voters: number; comments: number; stamps: number } | null>(null);
+  const [summary, setSummary] = useState<{ users: number; submissions: number; voters: number; comments: number; stamps: number; pageViews: number | null } | null>(null);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [votingOpen, setVotingOpen] = useState<boolean | null>(null);
   useEffect(() => {
-    api<{ users: number; submissions: number; voters: number; comments: number; stamps: number }>("/api/ops/summary")
-      .then((data) => setSummary({ users: data.users, submissions: data.submissions, voters: data.voters, comments: data.comments, stamps: data.stamps }))
+    api<{ users: number; submissions: number; voters: number; comments: number; stamps: number; pageViews: number | null }>("/api/ops/summary")
+      .then((data) => setSummary({ users: data.users, submissions: data.submissions, voters: data.voters, comments: data.comments, stamps: data.stamps, pageViews: data.pageViews }))
       .catch(() => setSummary(null));
     api<{ pending: unknown[] }>("/api/ops/approvals")
       .then((data) => setPendingCount(data.pending.length))
@@ -1584,6 +1585,7 @@ function OpsHome() {
           {pendingCount !== null ? <div className="ops-stat"><b>{pendingCount}</b><span>確認待ちのログイン</span></div> : null}
           {summary ? <div className="ops-stat"><b>{summary.comments}</b><span>コメント</span></div> : null}
           {summary ? <div className="ops-stat"><b>{summary.stamps}</b><span>スタンプ</span></div> : null}
+          {summary ? <div className="ops-stat"><b>{summary.pageViews ?? "—"}</b><span>{PAGE_VIEWS_LABEL}</span></div> : null}
         </div>
       ) : null}
       <nav className="ops-tabs" aria-label="運営メニュー">

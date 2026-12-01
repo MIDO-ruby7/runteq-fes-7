@@ -15,7 +15,8 @@
     "APP_URL": "https://runteq-fes.kanzen-ni-rikaishita.com",
     "ALLOWED_GITHUB_ORG": "runteq",
     "GITHUB_CLIENT_ID": "Ov23li6c2YYax3Qb5ZPD",
-    "ADMIN_GITHUB_IDS": "111557292,94298144"
+    "ADMIN_GITHUB_IDS": "111557292,94298144",
+    "CF_ACCOUNT_TAG": "9d7c8fa7e1b2dc05b33995bda5f6b64f"
   },
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "runteq-fes-media" }

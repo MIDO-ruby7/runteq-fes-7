@@ -35,6 +35,8 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # local sqlite
 /data/*.db

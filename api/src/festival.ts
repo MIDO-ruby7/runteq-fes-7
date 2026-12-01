@@ -5,6 +5,7 @@ import { appUrl, isAdminGithubId, isDevLoginEnabled, isGithubOAuthConfigured, is
 import { displayFor, githubIdForLogin, loginFor, sanitizeNickname, userIcon, userLabel } from "../../src/lib/github-identity";
 import { approvalStatus, approvalView, decideApproval, listApprovalRows, parseApprovalRequest, requestApproval } from "../../src/lib/login-approvals";
 import { addComment, commentCounts, dashboardCounts, deleteOwnComment, listComments, listLiveFeed, listHeroBubbles, listVideoJobs, reactionCounts, reactionMine, toggleReaction, updateOwnComment } from "../../src/lib/db/community";
+import { fetchHostPageViews } from "../../src/lib/web-analytics";
 import { db } from "../../src/lib/db/client";
 import { deleteOwnEntry, findOwnedEntry, findUserById, getEntryDetail, listForVoting, listOwnedEntries, listPublicEntries, listVoteNotes, saveEntry, saveUserProfile, upsertDevUser, upsertGithubUser, castVote, withdrawVote } from "../../src/lib/db/queries";
 import { stamps, users, videoJobs } from "../../src/lib/db/schema";
@@ -591,7 +592,8 @@ export function createApp() {
   app.get("/api/ops/summary", async (c) => {
     const user = await userFrom(c);
     if (!user?.isAdmin) return c.json({ error: "運営だけが開けます。" }, 403);
-    return c.json(await dashboardCounts(await db()));
+    const [counts, pageViews] = await Promise.all([dashboardCounts(await db()), fetchHostPageViews()]);
+    return c.json({ ...counts, pageViews });
   });
 
   app.get("/api/ops/contacts", async (c) => {
