@@ -24,6 +24,14 @@ const tones: Record<string, string> = {
   green: "inline-flex h-12 items-center rounded-full bg-[#168a45] px-6 text-sm font-bold text-white",
 };
 
+async function logout() {
+  try {
+    await api("/api/auth/logout", { method: "POST", body: "{}" });
+  } finally {
+    window.location.assign("/");
+  }
+}
+
 function Shell({ children }: { children: ReactNode }) {
   const { user } = useSession();
   const { pathname } = useLocation();
@@ -44,7 +52,13 @@ function Shell({ children }: { children: ReactNode }) {
             <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
           ))}
         </nav>
-        {user ? <span className="inline-flex items-center gap-2 text-sm">{user.avatarUrl ? <img className="entry-icon" src={user.avatarUrl} alt="" width={28} height={28} /> : null}{user.name}</span> : <Link to="/login" className={tones.red}>ログイン</Link>}
+        {user ? (
+          <span className="site-user">
+            {user.avatarUrl ? <img className="entry-icon" src={user.avatarUrl} alt="" width={28} height={28} /> : null}
+            {user.name}
+            <button className="site-logout" type="button" onClick={() => void logout()}>ログアウト</button>
+          </span>
+        ) : <Link to="/login" className={tones.red}>ログイン</Link>}
       </header>
       <main className="site-main flex-1">{children}</main>
       <nav className="bottom-nav" aria-label="モバイル">
