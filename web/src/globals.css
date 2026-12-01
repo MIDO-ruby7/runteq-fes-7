@@ -1164,6 +1164,34 @@
 .photo-cover img, .photo-cover iframe { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
 .photo-cover-shot img { object-position: top; }
 .photo-cover iframe { position: absolute; inset: 0; }
+.photo-cover > a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
+.photo-cover-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #f00;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.photo-cover-play::before {
+  content: "";
+  display: block;
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 11px 0 11px 18px;
+  border-color: transparent transparent transparent #fff;
+}
+.photo-cover-play:hover,
+.photo-cover-play:focus-visible { background: #e00; }
+.photo-cover-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .photo-feed .photo-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .og-cover { height: 100%; display: flex; flex-direction: column; justify-content: flex-start; gap: 0.35rem; padding: 0.85rem 0.9rem; box-sizing: border-box; overflow: hidden; }
 .og-mark { font-size: 1.1rem; line-height: 1; flex: none; }

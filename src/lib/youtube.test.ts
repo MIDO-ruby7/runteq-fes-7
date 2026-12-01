@@ -34,9 +34,4 @@ describe("youtube explainer urls", () => {
     );
   });
 
-  it("can build a muted looping embed for list hover", () => {
-    expect(youtubeEmbedSrc("jNQXAC9IVRw", { autoplay: true, muted: true, loop: true })).toBe(
-      "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?autoplay=1&rel=0&playsinline=1&mute=1&loop=1&playlist=jNQXAC9IVRw",
-    );
-  });
 });

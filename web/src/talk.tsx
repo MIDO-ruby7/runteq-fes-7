@@ -1,4 +1,5 @@
-import { createContext, FormEvent, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { EntryXShare, type XShareVariant } from "./x-share";
 import { listCardMedia } from "../../src/lib/list-card-media";
@@ -331,14 +332,6 @@ function mediaSrc(path: string): string {
   return `/api/media/${path}`;
 }
 
-function fineHover(): boolean {
-  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-}
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 function ListCover({
   entryId,
   name,
@@ -359,51 +352,40 @@ function ListCover({
 
   function start() {
     if (media.kind !== "youtube") return;
-    setPlaying(true);
     claimCardPlayer(entryId, { stop: () => setPlaying(false) });
-  }
-
-  function stop() {
-    setPlaying(false);
-    releaseCardPlayer(entryId);
+    flushSync(() => setPlaying(true));
   }
 
   useEffect(() => () => {
     if (playingRef.current) releaseCardPlayer(entryId);
   }, [entryId]);
 
-  function onMouseEnter() {
-    if (media.kind !== "youtube") return;
-    if (!fineHover() || prefersReducedMotion()) return;
-    start();
-  }
+  const className = media.kind === "image" ? "photo-cover photo-cover-shot" : "photo-cover";
 
-  function onClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (media.kind !== "youtube") return;
-    if (fineHover()) return;
-    event.preventDefault();
-    if (playing) stop();
-    else start();
+  if (media.kind === "youtube") {
+    return (
+      <div className="photo-cover">
+        {playing ? (
+          <iframe
+            src={youtubeEmbedSrc(media.id)}
+            title={`${name}のYouTube動画`}
+            allow="autoplay; encrypted-media; picture-in-picture"
+          />
+        ) : (
+          <>
+            <Link to={`/apps/${entryId}`} aria-label={`${name}の詳細`}>
+              <img src={media.poster} alt="" />
+            </Link>
+            <button type="button" className="photo-cover-play" aria-label="動画を再生" onClick={start} />
+          </>
+        )}
+      </div>
+    );
   }
 
   return (
-    <Link
-      to={`/apps/${entryId}`}
-      className={media.kind === "image" ? "photo-cover photo-cover-shot" : "photo-cover"}
-      aria-label={`${name}の詳細`}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={() => { if (media.kind === "youtube") stop(); }}
-      onClick={onClick}
-    >
-      {media.kind === "youtube" && playing ? (
-        <iframe
-          src={youtubeEmbedSrc(media.id, { autoplay: true, muted: true, loop: true })}
-          title={`${name}のYouTube動画`}
-          allow="autoplay; encrypted-media; picture-in-picture"
-        />
-      ) : media.kind === "youtube" ? (
-        <img src={media.poster} alt="" />
-      ) : media.kind === "image" ? (
+    <Link to={`/apps/${entryId}`} className={className} aria-label={`${name}の詳細`}>
+      {media.kind === "image" ? (
         <img src={mediaSrc(media.src)} alt="" />
       ) : (
         <OgCover name={name} line={description} />
