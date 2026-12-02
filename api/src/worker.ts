@@ -4,6 +4,7 @@ import { db } from "../../src/lib/db/client";
 import { markRenderWaiting } from "../../src/lib/video/queue";
 import { deleteContacts } from "../../src/lib/contacts";
 import { serveRangedVideo, videoKeyFromPath, type VideoBucket } from "../../src/lib/video/r2-range";
+import { APP_OGP_CACHE_CONTROL, appDetailIdFromPath, applyAppOgp, pageOriginFromRequest, resolveAppOgp } from "../../src/lib/app-ogp";
 
 const app = createApp();
 
@@ -45,7 +46,26 @@ export default {
         "Content-Security-Policy",
         "frame-src https://www.youtube-nocookie.com; img-src 'self' data: blob: https://i.ytimg.com https://avatars.githubusercontent.com",
       );
-      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+      const entryId = appDetailIdFromPath(url.pathname);
+      if (!entryId) {
+        return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+      }
+      const html = await asset.text();
+      try {
+        const ogp = await resolveAppOgp({
+          database: await db(),
+          entryId,
+          origin: pageOriginFromRequest(request.url),
+        });
+        if (!ogp) {
+          return new Response(html, { status: asset.status, statusText: asset.statusText, headers });
+        }
+        headers.set("Cache-Control", APP_OGP_CACHE_CONTROL);
+        headers.set("Content-Type", "text/html; charset=utf-8");
+        return new Response(applyAppOgp(html, ogp), { status: asset.status, statusText: asset.statusText, headers });
+      } catch {
+        return new Response(html, { status: asset.status, statusText: asset.statusText, headers });
+      }
     }
     return new Response("not found", { status: 404 });
   },
