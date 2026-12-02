@@ -12,6 +12,7 @@ import { stamps, users, videoJobs } from "../../src/lib/db/schema";
 import { threadComments, type CommentRow } from "../../src/lib/comments";
 import { matchesOwnReactions, parseStampParam } from "../../src/lib/list-search";
 import { HEART_STAMP, EMOJI_STAMPS } from "../../src/lib/stamps";
+import { listStampReactors } from "../../src/lib/stamp-reactors";
 import { ensureStampCatalog, listStampRows, reactionCountForStamp, stampPublicSrc, visibleStampIds } from "../../src/lib/stamp-catalog";
 import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/stamp-files";
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
@@ -174,11 +175,12 @@ export function createApp() {
     const shots = await listShots(database, entry.id);
     const viewer = await userFrom(c);
     const rows = await listComments(database, entry.id, false);
-    const [counts, mine, entryCounts, entryMine] = await Promise.all([
+    const [counts, mine, entryCounts, entryMine, reactors] = await Promise.all([
       reactionCounts(database, "comment", rows.map((row) => row.id)),
       reactionMine(database, viewer?.id ?? "", "comment", rows.map((row) => row.id)),
       reactionCounts(database, "entry", [entry.id]),
       reactionMine(database, viewer?.id ?? "", "entry", [entry.id]),
+      listStampReactors(database, "entry", entry.id),
     ]);
     const shaped: CommentRow[] = [];
     for (const row of rows) {
@@ -205,6 +207,7 @@ export function createApp() {
       shots,
       stamps: entryCounts.get(entry.id) ?? [],
       mine: entryMine.get(entry.id) ?? [],
+      reactors,
       comments: threadComments(shaped),
     });
   });

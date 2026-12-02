@@ -18,8 +18,9 @@ import { ShotGallery } from "./shot-gallery";
 import { entryShareText, xPostIntent } from "../../src/lib/x-share";
 import { SiteXShare, xShareVariant } from "./x-share";
 import { api, type SessionUser, type Shot } from "./api";
-import { CommentSection, ListCover, PhotoPost, StampCatalogProvider, StampRow, useSession, type StampCount, type TalkComment } from "./talk";
+import { CommentSection, ListCover, PhotoPost, StampCatalogProvider, StampRow, useSession, type StampCount, type StampReactorList, type TalkComment } from "./talk";
 import { Wordmark } from "./wordmark";
+import { adjustStampReactors, publicReactorName } from "../../src/lib/stamp-reactors";
 
 const tones: Record<string, string> = {
   red: "tone-red inline-flex h-12 items-center rounded-full px-6 text-sm font-bold text-white",
@@ -665,6 +666,7 @@ function Detail() {
   const [shots, setShots] = useState<Shot[]>([]);
   const [stamps, setStamps] = useState<StampCount[]>([]);
   const [mine, setMine] = useState<string[]>([]);
+  const [reactors, setReactors] = useState<StampReactorList[]>([]);
   const [comments, setComments] = useState<TalkComment[]>([]);
   const [video, setVideo] = useState<{ src: string | null; pending: boolean; failed: boolean } | null>(null);
   useEffect(() => {
@@ -673,6 +675,7 @@ function Detail() {
       shots: Shot[];
       stamps: StampCount[];
       mine: string[];
+      reactors?: StampReactorList[];
       comments: TalkComment[];
       video?: { src: string | null; pending: boolean; failed: boolean };
     }>(`/api/entries/${id}`)
@@ -681,6 +684,7 @@ function Detail() {
         setShots(data.shots);
         setStamps(data.stamps);
         setMine(data.mine);
+        setReactors(data.reactors ?? []);
         setComments(data.comments);
         setVideo(data.video ?? null);
       })
@@ -697,8 +701,9 @@ function Detail() {
       return;
     }
     const added = !mine.includes(stamp);
-    const previous = { stamps, mine };
+    const previous = { stamps, mine, reactors };
     setMine(added ? [...mine, stamp] : mine.filter((item) => item !== stamp));
+    setReactors((current) => adjustStampReactors(current, stamp, publicReactorName(user.nickname, user.login), added));
     setStamps((current) => {
       const found = current.find((item) => item.stamp === stamp);
       if (added) return found ? current.map((item) => item.stamp === stamp ? { ...item, count: item.count + 1 } : item) : [...current, { stamp, count: 1 }];
@@ -709,6 +714,7 @@ function Detail() {
     } catch {
       setStamps(previous.stamps);
       setMine(previous.mine);
+      setReactors(previous.reactors);
     }
   }
   return (
@@ -745,7 +751,7 @@ function Detail() {
       {user?.id === entry.ownerId && video?.pending ? <p className="entry-video-note">動画を作成中</p> : null}
       {user?.id === entry.ownerId && video?.failed ? <p className="entry-video-note">動画を作れませんでした</p> : null}
       <div className="detail-react">
-        <StampRow counts={stamps} mine={mine} onToggle={(stamp) => void press(stamp)} user={user} leadHeart />
+        <StampRow counts={stamps} mine={mine} reactors={reactors} onToggle={(stamp) => void press(stamp)} user={user} leadHeart />
         <a className="detail-x" href={xPostIntent(entryShareText(entry.name), shareUrl)} target="_blank" rel="noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
           シェアする

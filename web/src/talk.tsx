@@ -5,11 +5,13 @@ import { EntryXShare, type XShareVariant } from "./x-share";
 import { listCardMedia } from "../../src/lib/list-card-media";
 import { stripMarkdown } from "../../src/lib/markdown";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
+import { formatStampReactors, type StampReactorList } from "../../src/lib/stamp-reactors";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { api, type SessionUser } from "./api";
 import { claimCardPlayer, releaseCardPlayer } from "./card-player";
 
 export type StampCount = { stamp: string; count: number };
+export type { StampReactorList };
 
 export type TalkComment = {
   id: string;
@@ -266,12 +268,110 @@ function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClo
   );
 }
 
+function reactorTip(reactors: StampReactorList[] | undefined, stamp: string): string {
+  const row = reactors?.find((item) => item.stamp === stamp);
+  return row ? formatStampReactors(row.names, row.more) : "";
+}
+
+function StampChip({
+  stamp,
+  label,
+  pressed,
+  count,
+  tip,
+  onToggle,
+  children,
+}: {
+  stamp: string;
+  label: string;
+  pressed: boolean;
+  count: number;
+  tip: string;
+  onToggle: (stamp: string) => void;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const hold = useRef<number>(0);
+  const held = useRef(false);
+  const root = useRef<HTMLSpanElement>(null);
+  const canTip = tip.length > 0;
+  const shown = open && canTip;
+
+  function show() {
+    if (canTip) setOpen(true);
+  }
+  function hide() {
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!shown) return;
+    function onDoc(event: PointerEvent) {
+      if (root.current && !root.current.contains(event.target as Node)) hide();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") hide();
+    }
+    document.addEventListener("pointerdown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [shown]);
+
+  useEffect(() => () => window.clearTimeout(hold.current), []);
+
+  const tipId = `stamp-tip-${stamp}`;
+  return (
+    <span className="stamp-chip" ref={root}>
+      <button
+        type="button"
+        className={pressed ? "stamp-circle on" : "stamp-circle"}
+        aria-label={label}
+        aria-pressed={pressed}
+        aria-describedby={shown ? tipId : undefined}
+        title={canTip ? undefined : label}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={(event) => {
+          if (!root.current?.contains(event.relatedTarget as Node)) hide();
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+          held.current = false;
+          window.clearTimeout(hold.current);
+          hold.current = window.setTimeout(() => {
+            held.current = true;
+            show();
+          }, 450);
+        }}
+        onPointerUp={() => window.clearTimeout(hold.current)}
+        onPointerCancel={() => window.clearTimeout(hold.current)}
+        onClick={() => {
+          if (held.current) {
+            held.current = false;
+            return;
+          }
+          onToggle(stamp);
+        }}
+      >
+        {children}
+        {count > 0 ? <span className="stamp-badge">{count}</span> : null}
+      </button>
+      {shown ? <span className="stamp-tip" id={tipId} role="tooltip">{tip}</span> : null}
+    </span>
+  );
+}
+
 export function StampRow({
   counts,
   mine,
   onToggle,
   user,
   leadHeart = false,
+  reactors,
 }: {
   counts: StampCount[];
   mine: string[];
@@ -279,6 +379,7 @@ export function StampRow({
   user: SessionUser;
   /** Heart is the first stamp. Same stored reaction as the old いいね button. */
   leadHeart?: boolean;
+  reactors?: StampReactorList[];
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -288,29 +389,33 @@ export function StampRow({
   return (
     <div className="stamp-row">
       {leadHeart ? (
-        <button
-          type="button"
-          className={liked ? "stamp-circle on" : "stamp-circle"}
-          aria-label="いいね"
-          aria-pressed={liked}
-          onClick={() => onToggle(HEART_STAMP)}
+        <StampChip
+          stamp={HEART_STAMP}
+          label="いいね"
+          pressed={liked}
+          count={hearts}
+          tip={reactorTip(reactors, HEART_STAMP)}
+          onToggle={onToggle}
         >
           <HeartIcon on={liked} />
-          {hearts > 0 ? <span className="stamp-badge">{hearts}</span> : null}
-        </button>
+        </StampChip>
       ) : null}
-      {used.map((item) => (
-        <button
-          key={item.stamp}
-          type="button"
-          className={mine.includes(item.stamp) ? "stamp-circle on" : "stamp-circle"}
-          title={stampById(item.stamp)?.label ?? item.stamp}
-          onClick={() => onToggle(item.stamp)}
-        >
-          <StampArt id={item.stamp} size={28} />
-          <span className="stamp-badge">{item.count}</span>
-        </button>
-      ))}
+      {used.map((item) => {
+        const label = stampById(item.stamp)?.label ?? item.stamp;
+        return (
+          <StampChip
+            key={item.stamp}
+            stamp={item.stamp}
+            label={label}
+            pressed={mine.includes(item.stamp)}
+            count={item.count}
+            tip={reactorTip(reactors, item.stamp)}
+            onToggle={onToggle}
+          >
+            <StampArt id={item.stamp} size={28} />
+          </StampChip>
+        );
+      })}
       <span className="stamp-anchor">
         <button
           type="button"

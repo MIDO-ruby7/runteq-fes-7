@@ -1379,6 +1379,37 @@ a.x-share-icon:hover { color: #ea580c; }
 .detail-react .stamp-plus,
 .talk-tools .stamp-plus { border-radius: 999px; background: #f3f3f3; }
 .stamp-plus:hover, .stamp-circle:hover { filter: brightness(0.96); }
+/* Reactors tooltip (app detail stamp chips only). */
+.stamp-chip { position: relative; display: inline-flex; }
+.stamp-tip {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 24px));
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  background: #1c1c1c;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  white-space: normal;
+}
+.stamp-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: #1c1c1c;
+}
 .stamp-plus:active, .stamp-circle:active { transform: scale(0.96); }
 .stamp-sheet-back { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
 .stamp-sheet { width: min(520px, 100%); max-height: 72vh; overflow: auto; background: #fff; border-radius: 16px 16px 0 0; padding: 16px 16px 28px; }
