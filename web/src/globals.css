@@ -1367,10 +1367,10 @@ a.x-share-icon:hover { color: #ea580c; }
 .stamp-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
 .stamp-anchor { position: relative; display: inline-flex; }
 .stamp-circle, .stamp-plus { position: relative; width: 36px; height: 36px; border: 0; padding: 0; }
-.stamp-circle { border-radius: 999px; background: #f3f3f3; display: grid; place-items: center; }
+.stamp-circle { border-radius: 999px; background: #f3f3f3; display: grid; place-items: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .stamp-circle.on { box-shadow: 0 0 0 2px #ea580c; color: #ea580c; }
-.stamp-circle img { width: 28px; height: 28px; object-fit: contain; }
-.stamp-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(240px, calc(100vw - 24px)); max-height: 220px; overflow: auto; background: #fff; border: 1px solid #e6e6e6; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 8px; }
+.stamp-circle img { width: 28px; height: 28px; object-fit: contain; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+.stamp-pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(240px, calc(100vw - 24px)); max-height: 220px; overflow: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #e6e6e6; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 8px; }
 .stamp-pop-grid { display: grid; grid-template-columns: repeat(5, 36px); gap: 6px; }
 .stamp-pop-grid button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: #f4f4f4; display: grid; place-items: center; padding: 0; }
 .stamp-pop-grid img { width: 28px; height: 28px; object-fit: contain; }
@@ -1383,7 +1383,7 @@ a.x-share-icon:hover { color: #ea580c; }
 .stamp-chip { position: relative; display: inline-flex; }
 .stamp-tip {
   position: absolute;
-  z-index: 20;
+  z-index: 45;
   left: 50%;
   bottom: calc(100% + 8px);
   transform: translateX(-50%);
@@ -1409,6 +1409,22 @@ a.x-share-icon:hover { color: #ea580c; }
   margin-left: -6px;
   border: 6px solid transparent;
   border-top-color: #1c1c1c;
+}
+.stamp-tip.floating {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  z-index: 70;
+  display: block;
+}
+.stamp-tip.floating[data-side="below"]::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: #1c1c1c;
 }
 .stamp-plus:active, .stamp-circle:active { transform: scale(0.96); }
 .stamp-sheet-back { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
