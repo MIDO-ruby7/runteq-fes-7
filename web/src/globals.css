@@ -346,6 +346,9 @@
 .ops-table-wrap .contact-table { min-width: 36rem; }
 .ops-table-wrap .contact-table th,
 .ops-table-wrap .contact-table td { white-space: nowrap; }
+.ops-table-wrap .ops-works-table { min-width: 0; }
+.ops-table-wrap .ops-works-table th,
+.ops-table-wrap .ops-works-table td { white-space: normal; }
 .ops-allow { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #eee; }
 .ops-file { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
 .ops-danger { margin-top: 1.2rem; }
