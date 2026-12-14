@@ -116,6 +116,33 @@ RUNTEQ Mattermost のカスタム絵文字 54点。表示名はファイル名�
 `public/stamps/zissitumuryou.png`  
 `public/stamps/zosu.gif`
 
+RUNTEQ Mattermost のカスタム絵文字、さらに 24点。表示名はファイル名（拡張子なし）。GIFはそのまま動く。
+
+`public/stamps/62_ki_0.png`  
+`public/stamps/anatanihabagudagawatasinihasiyou.png`  
+`public/stamps/benkyou_ni_naru.png`  
+`public/stamps/catjam.gif`  
+`public/stamps/cool_dog.gif`  
+`public/stamps/eigaka.png`  
+`public/stamps/givenesan.png`  
+`public/stamps/hanashikikoka.png`  
+`public/stamps/hmm_parrot.gif`  
+`public/stamps/hyakkokueru.png`  
+`public/stamps/jimu.png`  
+`public/stamps/kotoyoro.gif`  
+`public/stamps/mild_panic.gif`  
+`public/stamps/minnnaatumare.png`  
+`public/stamps/nakamagairuyo.png`  
+`public/stamps/nishinaridane.png`  
+`public/stamps/numa_2.gif`  
+`public/stamps/oshitemairu.gif`  
+`public/stamps/otumattyo.png`  
+`public/stamps/pien.png`  
+`public/stamps/raiyoro.png`  
+`public/stamps/sankou.png`  
+`public/stamps/semarikuru_runtekun.gif`  
+`public/stamps/soukin.png`
+
 価値観の文字スタンプ、LGTM の猫、ゴリラ、センス鬼、びっくり猫、パイセン、神、パーティーパロット、酒、ビジュ良は、祭の運営から渡された画像です。運営画面で後から足したスタンプも同じ置き場です。動きを減らす設定では、GIFは最初のコマで止めます。
 
 いらすとや、ICOOON MONO、Pixabay、Openverse では、手描きで平たい提灯や、文化祭の密集したコマ絵に合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。

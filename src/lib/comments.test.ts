@@ -79,7 +79,37 @@ describe("festival stamps", () => {
       "sake",
       "bijuyoi",
     ]);
-    expect(FESTIVAL_STAMPS).toHaveLength(76);
+    expect(FESTIVAL_STAMPS).toHaveLength(100);
+    expect(FESTIVAL_STAMPS[75]?.id).toBe("zosu");
+    expect(FESTIVAL_STAMPS.slice(76).map((stamp) => stamp.id)).toEqual([
+      "62_ki_0",
+      "anatanihabagudagawatasinihasiyou",
+      "benkyou_ni_naru",
+      "catjam",
+      "cool_dog",
+      "eigaka",
+      "givenesan",
+      "hanashikikoka",
+      "hmm_parrot",
+      "hyakkokueru",
+      "jimu",
+      "kotoyoro",
+      "mild_panic",
+      "minnnaatumare",
+      "nakamagairuyo",
+      "nishinaridane",
+      "numa_2",
+      "oshitemairu",
+      "otumattyo",
+      "pien",
+      "raiyoro",
+      "sankou",
+      "semarikuru_runtekun",
+      "soukin",
+    ]);
+    expect(stampLabel("catjam")).toBe("catjam");
+    expect(isStamp("catjam")).toBe(true);
+    expect(stampLabel("62_ki_0")).toBe("62_ki_0");
     const usagi = FESTIVAL_STAMPS.find((stamp) => stamp.label === "usagi_iyaaaaaaaah+haa-");
     expect(usagi?.id).toBe("usagi_iyaaaaaaaah_plus_haa-");
     expect(usagi?.src).toBe("/stamps/usagi_iyaaaaaaaah_plus_haa-.png");
