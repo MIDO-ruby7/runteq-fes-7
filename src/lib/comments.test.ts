@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { replyParentAllowed, threadComments, type CommentRow } from "./comments";
-import { isStamp, stampLabel } from "./stamps";
+import { FESTIVAL_STAMPS, isStamp, stampLabel } from "./stamps";
 
 const row = (id: string, parentId: string | null, createdAt: number): CommentRow => ({
   id,
@@ -51,5 +52,47 @@ describe("festival stamps", () => {
     expect(stampLabel("sake")).toBe("酒");
     expect(stampLabel("bijuyoi")).toBe("ビジュ良");
     expect(isStamp("bijuyoi")).toBe(true);
+  });
+
+  it("keeps the original 22 stamps and adds the Mattermost set with safe paths", () => {
+    expect(FESTIVAL_STAMPS.slice(0, 22).map((stamp) => stamp.id)).toEqual([
+      "sai",
+      "thanks",
+      "sugoi",
+      "use",
+      "wakari",
+      "kusa",
+      "tensai-arawaru",
+      "be-open",
+      "nice-active",
+      "give-first",
+      "geek-out",
+      "take-ownership",
+      "lgtm",
+      "move-fast",
+      "gorilla",
+      "sense-oni",
+      "odoroki-neko",
+      "paisen",
+      "kami",
+      "party-parrot",
+      "sake",
+      "bijuyoi",
+    ]);
+    expect(FESTIVAL_STAMPS).toHaveLength(76);
+    const usagi = FESTIVAL_STAMPS.find((stamp) => stamp.label === "usagi_iyaaaaaaaah+haa-");
+    expect(usagi?.id).toBe("usagi_iyaaaaaaaah_plus_haa-");
+    expect(usagi?.src).toBe("/stamps/usagi_iyaaaaaaaah_plus_haa-.png");
+    expect(isStamp("usagi_iyaaaaaaaah_plus_haa-")).toBe(true);
+    expect(isStamp("usagi_iyaaaaaaaah+haa-")).toBe(false);
+    expect(stampLabel("kansha")).toBe("kansha");
+    expect(isStamp("kansha")).toBe(true);
+    for (const stamp of FESTIVAL_STAMPS) {
+      const name = stamp.src.slice("/stamps/".length);
+      expect(name).toMatch(/^[\w.-]+$/);
+      const bytes = readFileSync(new URL(`../../public/stamps/${name}`, import.meta.url));
+      if (name.endsWith(".gif")) expect(bytes.subarray(0, 4).toString("ascii")).toBe("GIF8");
+      if (name.endsWith(".png")) expect(bytes.subarray(0, 4).toString("hex")).toBe("89504e47");
+    }
   });
 });

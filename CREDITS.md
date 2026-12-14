@@ -59,6 +59,63 @@ http://creativecommons.org/licenses/by/4.0/
 `public/stamps/sake.png`（酒）  
 `public/stamps/bijuyoi.gif`（ビジュ良。動くGIF）
 
+RUNTEQ Mattermost のカスタム絵文字 54点。表示名はファイル名（拡張子なし）。GIFはそのまま動く。`usagi_iyaaaaaaaah+haa-` だけ、パスに使えない `+` を `_plus_` に置き換えて `public/stamps/usagi_iyaaaaaaaah_plus_haa-.png` に置いてある。表示名は元の名前のまま。
+
+`public/stamps/altu.png`  
+`public/stamps/atsui1.gif`  
+`public/stamps/barbellkatuideru.png`  
+`public/stamps/big.png`  
+`public/stamps/blob_fat.gif`  
+`public/stamps/blob_mudamudamuda.png`  
+`public/stamps/dokansya.gif`  
+`public/stamps/dokyuuno.png`  
+`public/stamps/douchouatsuryoku.png`  
+`public/stamps/fishkunn.gif`  
+`public/stamps/friday_dog.gif`  
+`public/stamps/gengokanooni.png`  
+`public/stamps/ha.png`  
+`public/stamps/hiroyuki.png`  
+`public/stamps/hisaju.png`  
+`public/stamps/hitohakokokaraarukidasunoda.gif`  
+`public/stamps/ikite.png`  
+`public/stamps/ippaityuki.png`  
+`public/stamps/kannzennrikai.png`  
+`public/stamps/kansha.gif`  
+`public/stamps/kenkoudaiichi.png`  
+`public/stamps/korehahidoi.png`  
+`public/stamps/kusosiyou.png`  
+`public/stamps/music.png`  
+`public/stamps/nazodesune.png`  
+`public/stamps/oisiitabemono.png`  
+`public/stamps/omoshiroi.gif`  
+`public/stamps/ou.png`  
+`public/stamps/pharaoh1.png`  
+`public/stamps/poepoe.gif`  
+`public/stamps/popuko.png`  
+`public/stamps/runtekun8.gif`  
+`public/stamps/shiba5.png`  
+`public/stamps/shiba6.png`  
+`public/stamps/shin.gif`  
+`public/stamps/shogakusya.png`  
+`public/stamps/sorena_2.png`  
+`public/stamps/tashikani.png`  
+`public/stamps/tsurai2.png`  
+`public/stamps/tyorosou.png`  
+`public/stamps/unko2.gif`  
+`public/stamps/usagi_iyaaaaaaaah_plus_haa-.png`（表示名は `usagi_iyaaaaaaaah+haa-`）  
+`public/stamps/vimhara1.gif`  
+`public/stamps/waiwai.gif`  
+`public/stamps/wwww.gif`  
+`public/stamps/ya.png`  
+`public/stamps/yaharibagunanodesune.png`  
+`public/stamps/yami_2.gif`  
+`public/stamps/yoki.png`  
+`public/stamps/yoshi.png`  
+`public/stamps/zawazawa.png`  
+`public/stamps/zenryoku.png`  
+`public/stamps/zissitumuryou.png`  
+`public/stamps/zosu.gif`
+
 価値観の文字スタンプ、LGTM の猫、ゴリラ、センス鬼、びっくり猫、パイセン、神、パーティーパロット、酒、ビジュ良は、祭の運営から渡された画像です。運営画面で後から足したスタンプも同じ置き場です。動きを減らす設定では、GIFは最初のコマで止めます。
 
 いらすとや、ICOOON MONO、Pixabay、Openverse では、手描きで平たい提灯や、文化祭の密集したコマ絵に合う、商用利用できる素材が見つかりませんでした。ドット絵の CC0 はありましたが、ページの雰囲気に合わなかったため使っていません。
