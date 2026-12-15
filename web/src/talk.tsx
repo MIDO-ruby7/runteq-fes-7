@@ -1,4 +1,5 @@
-import { createContext, FormEvent, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, FormEvent, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { EntryXShare, type XShareVariant } from "./x-share";
@@ -6,6 +7,7 @@ import { listCardMedia } from "../../src/lib/list-card-media";
 import { stripMarkdown } from "../../src/lib/markdown";
 import { FESTIVAL_STAMPS, HEART_STAMP, stampById } from "../../src/lib/stamps";
 import { formatStampReactors, type StampReactorList } from "../../src/lib/stamp-reactors";
+import { decideStampHold, placePeopleTip, placeStampPopover, STAMP_HOLD_MS } from "../../src/lib/stamp-popover";
 import { youtubeEmbedSrc } from "../../src/lib/youtube";
 import { api, type SessionUser } from "./api";
 import { claimCardPlayer, releaseCardPlayer } from "./card-player";
@@ -78,7 +80,7 @@ export function usePickerStamps() {
   return catalog.filter((stamp) => !stamp.hidden);
 }
 
-export function StampArt({ id, size }: { id: string; size: number }) {
+export function StampArt({ id, size, labelled = true }: { id: string; size: number; labelled?: boolean }) {
   const stamp = useStamp(id);
   const [still, setStill] = useState<string | null>(null);
   const animated = Boolean(stamp?.src.endsWith(".gif"));
@@ -113,8 +115,8 @@ export function StampArt({ id, size }: { id: string; size: number }) {
   return (
     <img
       src={still ?? stamp.src}
-      alt={stamp.label}
-      title={stamp.label}
+      alt=""
+      title={labelled ? stamp.label : undefined}
       width={size}
       height={size}
       style={{ width: size, height: size, objectFit: "contain", objectPosition: "center" }}
@@ -231,9 +233,226 @@ export function HeartIcon({ on }: { on: boolean }) {
   );
 }
 
-function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {
+function bottomBarTop(): number | null {
+  const nav = document.querySelector<HTMLElement>(".bottom-nav");
+  if (!nav) return null;
+  const style = getComputedStyle(nav);
+  if (style.display === "none" || style.visibility === "hidden") return null;
+  const box = nav.getBoundingClientRect();
+  return box.height > 0 ? box.top : null;
+}
+
+function popoverHeight(node: HTMLElement): number {
+  const grid = node.querySelector<HTMLElement>(".stamp-pop-grid");
+  const style = getComputedStyle(node);
+  const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+  return (grid?.offsetHeight ?? 0) + chrome;
+}
+
+function placeOpenPopover(node: HTMLElement) {
+  const anchor = node.parentElement;
+  if (!anchor) return;
+  const anchorBox = anchor.getBoundingClientRect();
+  const placed = placeStampPopover({
+    anchor: anchorBox,
+    popWidth: node.offsetWidth,
+    popHeight: popoverHeight(node),
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    barTop: bottomBarTop(),
+  });
+  node.style.position = placed.position;
+  node.style.top = placed.top;
+  node.style.bottom = placed.bottom;
+  node.style.left = placed.left;
+  node.style.right = placed.right;
+  node.style.maxHeight = placed.maxHeight;
+  node.style.zIndex = placed.zIndex;
+}
+
+function PickerStamp({
+  label,
+  tip,
+  onPick,
+  children,
+}: {
+  label: string;
+  tip: string;
+  onPick: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const touchTip = useRef(false);
+  const touchAt = useRef(0);
+  const coarse = useRef(false);
+  const handledTouch = useRef(false);
+  const gesture = useRef<{ pointerId: number; x: number; y: number; t: number; timer: number; moved: boolean; revealed: boolean } | null>(null);
+  const canTip = tip.length > 0;
+  const shown = open && canTip;
+  const tipId = useId();
+
+  function showHover() {
+    if (touchTip.current || performance.now() - touchAt.current < 800) return;
+    if (canTip) setOpen(true);
+  }
+  function hideHover() {
+    if (touchTip.current || performance.now() - touchAt.current < 800) return;
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!shown || !touchTip.current) return;
+    function onDoc(event: PointerEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        touchTip.current = false;
+        setOpen(false);
+      }
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        touchTip.current = false;
+        setOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [shown]);
+
+  useEffect(() => () => {
+    if (gesture.current) window.clearTimeout(gesture.current.timer);
+  }, []);
+
+  function finishTouch(event: ReactPointerEvent<HTMLButtonElement>, source: "up" | "cancel") {
+    const press = gesture.current;
+    if (!press || press.pointerId !== event.pointerId) return;
+    window.clearTimeout(press.timer);
+    gesture.current = null;
+    const moved = press.moved || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12;
+    const decision = decideStampHold({
+      elapsedMs: performance.now() - press.t,
+      moved,
+      hasNames: canTip,
+      revealed: press.revealed,
+    });
+    if (decision === "reveal") {
+      handledTouch.current = true;
+      touchTip.current = true;
+      setOpen(true);
+      return;
+    }
+    if (decision === "toggle" && source === "up") {
+      handledTouch.current = true;
+      onPick();
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        title={canTip ? undefined : label}
+        aria-label={label}
+        aria-describedby={shown ? tipId : undefined}
+        onMouseEnter={showHover}
+        onMouseLeave={hideHover}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) showHover();
+        }}
+        onBlur={() => {
+          if (!touchTip.current) setOpen(false);
+        }}
+        onContextMenu={(event) => {
+          if (!coarse.current) return;
+          event.preventDefault();
+          if (!canTip) return;
+          touchTip.current = true;
+          handledTouch.current = true;
+          setOpen(true);
+        }}
+        onPointerDown={(event) => {
+          coarse.current = event.pointerType === "touch" || event.pointerType === "pen";
+          if (!coarse.current) return;
+          touchAt.current = performance.now();
+          if (gesture.current) window.clearTimeout(gesture.current.timer);
+          const press = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            t: performance.now(),
+            timer: 0,
+            moved: false,
+            revealed: false,
+          };
+          press.timer = window.setTimeout(() => {
+            press.revealed = true;
+            if (!canTip) return;
+            touchTip.current = true;
+            setOpen(true);
+          }, STAMP_HOLD_MS);
+          gesture.current = press;
+          if (event.cancelable) event.preventDefault();
+        }}
+        onPointerMove={(event) => {
+          const press = gesture.current;
+          if (!press || press.pointerId !== event.pointerId) return;
+          if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) {
+            press.moved = true;
+            window.clearTimeout(press.timer);
+          }
+        }}
+        onPointerUp={(event) => finishTouch(event, "up")}
+        onPointerCancel={(event) => finishTouch(event, "cancel")}
+        onClick={() => {
+          if (handledTouch.current) {
+            handledTouch.current = false;
+            return;
+          }
+          onPick();
+        }}
+      >
+        {children}
+      </button>
+      {shown && ref.current ? <PeopleTip text={tip} anchor={ref.current} id={tipId} /> : null}
+    </>
+  );
+}
+
+function StampPopover({
+  reactors,
+  onPick,
+  onClose,
+}: {
+  reactors?: StampReactorList[];
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const stamps = usePickerStamps();
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    function place() {
+      if (ref.current) placeOpenPopover(ref.current);
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place);
+    const view = window.visualViewport;
+    view?.addEventListener("resize", place);
+    view?.addEventListener("scroll", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place);
+      view?.removeEventListener("resize", place);
+      view?.removeEventListener("scroll", place);
+    };
+  }, [stamps.length]);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -242,11 +461,6 @@ function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClo
       const anchor = ref.current?.parentElement;
       if (anchor?.contains(event.target as Node)) return;
       onClose();
-    }
-    const box = ref.current?.getBoundingClientRect();
-    if (box && box.right > window.innerWidth - 8) {
-      ref.current!.style.left = "auto";
-      ref.current!.style.right = "0";
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -259,9 +473,9 @@ function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClo
     <div className="stamp-pop" ref={ref} role="dialog" aria-label="スタンプ">
       <div className="stamp-pop-grid">
         {stamps.map((stamp) => (
-          <button key={stamp.id} type="button" title={stamp.label} aria-label={stamp.label} onClick={() => onPick(stamp.id)}>
-            <StampArt id={stamp.id} size={28} />
-          </button>
+          <PickerStamp key={stamp.id} label={stamp.label} tip={reactorTip(reactors, stamp.id)} onPick={() => onPick(stamp.id)}>
+            <StampArt id={stamp.id} size={28} labelled={reactorTip(reactors, stamp.id).length === 0} />
+          </PickerStamp>
         ))}
       </div>
     </div>
@@ -271,6 +485,43 @@ function StampPopover({ onPick, onClose }: { onPick: (id: string) => void; onClo
 function reactorTip(reactors: StampReactorList[] | undefined, stamp: string): string {
   const row = reactors?.find((item) => item.stamp === stamp);
   return row ? formatStampReactors(row.names, row.more) : "";
+}
+
+function PeopleTip({ text, anchor, id }: { text: string; anchor: HTMLElement; id: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState<{ top: number; left: number; side: "above" | "below" } | null>(null);
+  useLayoutEffect(() => {
+    function place() {
+      const node = ref.current;
+      if (!node) return;
+      const placed = placePeopleTip(
+        anchor.getBoundingClientRect(),
+        { width: node.offsetWidth, height: node.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      setBox(placed);
+    }
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchor, text]);
+  return createPortal(
+    <span
+      ref={ref}
+      id={id}
+      className="stamp-tip floating"
+      data-side={box?.side ?? "above"}
+      role="tooltip"
+      style={box ? { top: box.top, left: box.left } : { top: 0, left: -9999 }}
+    >
+      {text}
+    </span>,
+    document.body,
+  );
 }
 
 function StampChip({
@@ -291,26 +542,38 @@ function StampChip({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const hold = useRef<number>(0);
-  const held = useRef(false);
   const root = useRef<HTMLSpanElement>(null);
+  const touchTip = useRef(false);
+  const touchAt = useRef(0);
+  const coarse = useRef(false);
+  const handledTouch = useRef(false);
+  const gesture = useRef<{ pointerId: number; x: number; y: number; t: number; timer: number; moved: boolean; revealed: boolean } | null>(null);
   const canTip = tip.length > 0;
   const shown = open && canTip;
+  const tipId = useId();
 
-  function show() {
+  function showHover() {
+    if (touchTip.current) return;
+    if (performance.now() - touchAt.current < 800) return;
     if (canTip) setOpen(true);
   }
-  function hide() {
+  function hideHover() {
+    if (touchTip.current) return;
+    if (performance.now() - touchAt.current < 800) return;
+    setOpen(false);
+  }
+  function dismissTouchTip() {
+    touchTip.current = false;
     setOpen(false);
   }
 
   useEffect(() => {
     if (!shown) return;
     function onDoc(event: PointerEvent) {
-      if (root.current && !root.current.contains(event.target as Node)) hide();
+      if (root.current && !root.current.contains(event.target as Node)) dismissTouchTip();
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") hide();
+      if (event.key === "Escape") dismissTouchTip();
     }
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -320,9 +583,34 @@ function StampChip({
     };
   }, [shown]);
 
-  useEffect(() => () => window.clearTimeout(hold.current), []);
+  useEffect(() => () => {
+    if (gesture.current) window.clearTimeout(gesture.current.timer);
+  }, []);
 
-  const tipId = `stamp-tip-${stamp}`;
+  function finishTouch(event: ReactPointerEvent<HTMLButtonElement>, source: "up" | "cancel") {
+    const press = gesture.current;
+    if (!press || press.pointerId !== event.pointerId) return;
+    window.clearTimeout(press.timer);
+    gesture.current = null;
+    const moved = press.moved || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12;
+    const decision = decideStampHold({
+      elapsedMs: performance.now() - press.t,
+      moved,
+      hasNames: canTip,
+      revealed: press.revealed,
+    });
+    if (decision === "reveal") {
+      handledTouch.current = true;
+      touchTip.current = true;
+      setOpen(true);
+      return;
+    }
+    if (decision === "toggle" && source === "up") {
+      handledTouch.current = true;
+      onToggle(stamp);
+    }
+  }
+
   return (
     <span className="stamp-chip" ref={root}>
       <button
@@ -332,26 +620,64 @@ function StampChip({
         aria-pressed={pressed}
         aria-describedby={shown ? tipId : undefined}
         title={canTip ? undefined : label}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
+        onMouseEnter={showHover}
+        onMouseLeave={hideHover}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) showHover();
+        }}
         onBlur={(event) => {
-          if (!root.current?.contains(event.relatedTarget as Node)) hide();
+          if (touchTip.current) return;
+          if (!root.current?.contains(event.relatedTarget as Node)) setOpen(false);
+        }}
+        onContextMenu={(event) => {
+          if (!coarse.current) return;
+          event.preventDefault();
+          if (!canTip) return;
+          touchTip.current = true;
+          handledTouch.current = true;
+          setOpen(true);
         }}
         onPointerDown={(event) => {
-          if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
-          held.current = false;
-          window.clearTimeout(hold.current);
-          hold.current = window.setTimeout(() => {
-            held.current = true;
-            show();
-          }, 450);
+          coarse.current = event.pointerType === "touch" || event.pointerType === "pen";
+          if (coarse.current) touchAt.current = performance.now();
+          if (!coarse.current) return;
+          if (gesture.current) window.clearTimeout(gesture.current.timer);
+          const press = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            t: performance.now(),
+            timer: 0,
+            moved: false,
+            revealed: false,
+          };
+          press.timer = window.setTimeout(() => {
+            press.revealed = true;
+            if (!canTip) return;
+            touchTip.current = true;
+            setOpen(true);
+          }, STAMP_HOLD_MS);
+          gesture.current = press;
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            // The pointer can already be gone. The hold timer still runs.
+          }
+          if (event.cancelable) event.preventDefault();
         }}
-        onPointerUp={() => window.clearTimeout(hold.current)}
-        onPointerCancel={() => window.clearTimeout(hold.current)}
+        onPointerMove={(event) => {
+          const press = gesture.current;
+          if (!press || press.pointerId !== event.pointerId) return;
+          if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) {
+            press.moved = true;
+            window.clearTimeout(press.timer);
+          }
+        }}
+        onPointerUp={(event) => finishTouch(event, "up")}
+        onPointerCancel={(event) => finishTouch(event, "cancel")}
         onClick={() => {
-          if (held.current) {
-            held.current = false;
+          if (handledTouch.current) {
+            handledTouch.current = false;
             return;
           }
           onToggle(stamp);
@@ -360,7 +686,7 @@ function StampChip({
         {children}
         {count > 0 ? <span className="stamp-badge">{count}</span> : null}
       </button>
-      {shown ? <span className="stamp-tip" id={tipId} role="tooltip">{tip}</span> : null}
+      {shown && root.current ? <PeopleTip text={tip} anchor={root.current} id={tipId} /> : null}
     </span>
   );
 }
@@ -412,7 +738,7 @@ export function StampRow({
             tip={reactorTip(reactors, item.stamp)}
             onToggle={onToggle}
           >
-            <StampArt id={item.stamp} size={28} />
+            <StampArt id={item.stamp} size={28} labelled={reactorTip(reactors, item.stamp).length === 0} />
           </StampChip>
         );
       })}
@@ -432,7 +758,7 @@ export function StampRow({
             <path d="M16.2 4.3v4.6M13.9 6.6h4.6" />
           </svg>
         </button>
-        {open ? <StampPopover onClose={() => setOpen(false)} onPick={(id) => { onToggle(id); setOpen(false); }} /> : null}
+        {open ? <StampPopover reactors={reactors} onClose={() => setOpen(false)} onPick={(id) => { onToggle(id); setOpen(false); }} /> : null}
       </span>
     </div>
   );
