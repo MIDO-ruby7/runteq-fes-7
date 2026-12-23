@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { festivalCalendar } from "./phase";
-import { placeHeroBubbles, toHeroBubbles, type HeroBubbleSource } from "./hero-bubbles";
+import { pickRandomAppName, placeHeroBubbles, toHeroBubbles, type HeroBubbleSource } from "./hero-bubbles";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -94,6 +94,43 @@ describe("hero bubbles", () => {
       expect(bubble.text).not.toMatch(/たった今|分前|時間前|日前/);
     }
     expect(new Set(duringVote.bubbles.map((bubble) => bubble.id)).size).toBe(duringVote.bubbles.length);
+  });
+
+  it("puts a random registered app name on vote bubbles instead of the voted app", () => {
+    const voting = new Date("2026-12-30T15:00:00+09:00");
+    const mixed: HeroBubbleSource[] = [
+      {
+        kind: "entry",
+        id: "e-a",
+        appName: "植物のカルテ",
+        createdAt: at("2026-12-03T09:30:00+09:00"),
+      },
+      {
+        kind: "entry",
+        id: "e-b",
+        appName: "部室の鍵当番",
+        createdAt: at("2026-12-04T09:30:00+09:00"),
+      },
+      {
+        kind: "vote",
+        id: "v-real",
+        appName: "植物のカルテ",
+        createdAt: at("2026-12-30T12:00:00+09:00"),
+      },
+    ];
+    const picked = toHeroBubbles(mixed, voting, festivalCalendar, {
+      appNames: ["植物のカルテ", "部室の鍵当番"],
+      rand: () => 0.9,
+    });
+    expect(picked.bubbles.map((bubble) => bubble.text)).toContain("部室の鍵当番に投票しました");
+    expect(picked.bubbles.map((bubble) => bubble.text)).not.toContain("植物のカルテに投票しました");
+    expect(pickRandomAppName([], () => 0)).toBeNull();
+    expect(toHeroBubbles(
+      [{ kind: "vote", id: "solo", appName: "秘密の作品", createdAt: at("2026-12-30T12:00:00+09:00") }],
+      voting,
+      festivalCalendar,
+      { appNames: [], rand: () => 0 },
+    ).bubbles).toEqual([]);
   });
 
   it("staggers each bubble so they do not start together", () => {

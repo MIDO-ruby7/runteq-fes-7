@@ -50,8 +50,21 @@ export function getPhase(now: Date, calendar: FestivalCalendar = festivalCalenda
   return "after";
 }
 
-export function canEditEntry(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
+/** New submissions stay open only while applications are accepted. */
+export function canSubmitEntry(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
   return getPhase(now, calendar) === "applications";
+}
+
+/** Existing entries stay editable after the 12/27 00:00 JST deadline. */
+export function canEditEntry(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
+  return getPhase(now, calendar) !== "before";
+}
+
+/** New-entry submit stays disabled after the deadline; edit forms stay usable. */
+export function applySubmitDisabled(input: { editing: boolean; deployed: boolean; phase: string }): boolean {
+  if (!input.deployed) return true;
+  if (input.editing) return false;
+  return input.phase !== "applications";
 }
 
 export function isVotingOpen(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {

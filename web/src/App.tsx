@@ -7,7 +7,7 @@ import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { renderMarkdown } from "../../src/lib/markdown";
 import { isYoutubeVideoId, youtubeEmbedSrc, youtubeIdFromUrl, youtubeWatchUrl } from "../../src/lib/youtube";
@@ -606,7 +606,8 @@ function OwnerMenu({ id }: { id: string }) {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
-  const editable = phase === "applications";
+  const editable = phase !== "" && phase !== "before";
+  const deletable = phase === "applications";
   async function remove() {
     try {
       await api(`/api/entries/${id}`, { method: "DELETE" });
@@ -621,7 +622,7 @@ function OwnerMenu({ id }: { id: string }) {
       {open ? (
         <div className="owner-pop" role="menu">
           {editable ? <Link to={`/apply?id=${id}`}>編集</Link> : <span>応募期間のあいだだけ編集できます。</span>}
-          {editable ? confirming ? (
+          {deletable ? confirming ? (
             <>
               <span>削除しますか？</span>
               <button type="button" onClick={() => void remove()}>削除する</button>
@@ -997,9 +998,16 @@ function Apply() {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [deployed, setDeployed] = useState(false);
+  const [phase, setPhase] = useState("");
   function set<K extends keyof ApplyDraft>(key: K, value: ApplyDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
   }
+  useEffect(() => {
+    const preview = params.get("preview");
+    api<{ phase: string }>(`/api/phase${preview ? `?preview=${encodeURIComponent(preview)}` : ""}`)
+      .then((data) => setPhase(data.phase))
+      .catch(() => setPhase(""));
+  }, [params]);
   useEffect(() => {
     if (!editId) {
       setReady(true);
@@ -1151,7 +1159,7 @@ function Apply() {
           <p className="field-hint">運営では提出されたアプリの動作確認は行いません。エラーなどがないか、ご自身で確認してから応募してください。応募後も、アプリの修正・改修は自由に行って大丈夫です。</p>
         </fieldset>
         {message ? <p className="text-sm font-bold text-[#ea580c]">{message}</p> : null}
-        <button className={tones.red} type="submit" disabled={!deployed}>{editing ? "更新する" : "応募する"}</button>
+        <button className={tones.red} type="submit" disabled={applySubmitDisabled({ editing, deployed, phase })}>{editing ? "更新する" : "応募する"}</button>
       </form>
       <ReactionFilters />
     </div>

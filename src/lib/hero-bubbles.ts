@@ -51,6 +51,28 @@ export function heroActionText(source: Exclude<HeroBubbleSource, { kind: "commen
   return `${source.stamp}を押しました`;
 }
 
+export function pickRandomAppName(names: string[], rand: () => number = Math.random): string | null {
+  const pool = names.map((name) => name.trim()).filter(Boolean);
+  if (pool.length === 0) return null;
+  const index = Math.min(pool.length - 1, Math.floor(rand() * pool.length));
+  return pool[index] ?? null;
+}
+
+function registeredAppNames(sources: HeroBubbleSource[], extra: string[] = []): string[] {
+  const names = new Set<string>();
+  for (const name of extra) {
+    const trimmed = name.trim();
+    if (trimmed) names.add(trimmed);
+  }
+  for (const source of sources) {
+    if (source.kind === "entry") {
+      const trimmed = source.appName.trim();
+      if (trimmed) names.add(trimmed);
+    }
+  }
+  return [...names];
+}
+
 export function staggerBubbleDelays(count: number, rand: () => number = Math.random, minGap = 0.9, firstMin = 0.45): number[] {
   const delays: number[] = [];
   let cursor = firstMin + rand() * 0.4;
@@ -94,16 +116,25 @@ export function toHeroBubbles(
   sources: HeroBubbleSource[],
   now: Date,
   calendar: FestivalCalendar = festivalCalendar,
+  options: { appNames?: string[]; rand?: () => number } = {},
 ): { bubbles: HeroBubble[] } {
   const time = now.getTime();
   const seen = new Set<string>();
   const bubbles: HeroBubble[] = [];
+  const appNames = registeredAppNames(sources, options.appNames);
+  const rand = options.rand ?? Math.random;
   for (const source of sources) {
     if (source.kind === "comment") continue;
     if (!periodOpened(source, time, calendar)) continue;
     const id = `${source.kind}-${source.id}`;
     if (seen.has(id)) continue;
     seen.add(id);
+    if (source.kind === "vote") {
+      const appName = pickRandomAppName(appNames, rand);
+      if (!appName) continue;
+      bubbles.push({ id, text: heroActionText({ ...source, appName }), createdAt: source.createdAt });
+      continue;
+    }
     bubbles.push({ id, text: heroActionText(source), createdAt: source.createdAt });
   }
   bubbles.sort((a, b) => b.createdAt - a.createdAt);
