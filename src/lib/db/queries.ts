@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { entryMatchesQuery } from "../list-search";
-import { canEditEntry, isVotingOpen, type FestivalCalendar } from "../phase";
+import { canEditEntry, canSubmitEntry, isVotingOpen, type FestivalCalendar } from "../phase";
 import { loadVotingOpen } from "../settings";
 import type { AdminEntry, EntryDetail, EntryDraft, PublicEntry, VotingEntry } from "../types";
 import { parseEntryForm } from "../validators";
@@ -398,13 +398,17 @@ export async function saveEntry(
   database: FestivalDb,
   input: { owner: { id: string }; now: Date; raw: Record<string, string>; calendar?: FestivalCalendar },
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  if (!canEditEntry(input.now, input.calendar)) {
+  const editingId = input.raw.id?.trim() ?? "";
+  if (editingId) {
+    if (!canEditEntry(input.now, input.calendar)) {
+      return { ok: false, error: "応募期間のあいだだけ、出品と編集ができます。" };
+    }
+  } else if (!canSubmitEntry(input.now, input.calendar)) {
     return { ok: false, error: "応募期間のあいだだけ、出品と編集ができます。" };
   }
   const parsed = parseEntryForm(input.raw);
   if (!parsed.ok) return parsed;
 
-  const editingId = input.raw.id?.trim() ?? "";
   const owned = editingId ? await findOwnedEntry(database, input.owner.id, editingId) : null;
   if (editingId && !owned) return { ok: false, error: "この応募は編集できません。" };
   const duplicate = await database
@@ -620,7 +624,7 @@ export async function deleteOwnEntry(
   database: FestivalDb,
   input: { id: string; userId: string; now: Date; calendar?: FestivalCalendar },
 ): Promise<{ ok: true } | { ok: false; status: 403 | 404; error: string }> {
-  if (!canEditEntry(input.now, input.calendar)) {
+  if (!canSubmitEntry(input.now, input.calendar)) {
     return { ok: false, status: 403, error: "応募期間のあいだだけ削除できます。" };
   }
   const rows = await database.select().from(entries).where(eq(entries.id, input.id)).limit(1);

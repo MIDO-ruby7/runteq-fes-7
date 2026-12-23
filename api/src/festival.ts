@@ -18,7 +18,7 @@ import { canDeleteStamp, inspectStampUpload, reorderIds } from "../../src/lib/st
 import { decideGithubAccess, githubAccessFromEnv } from "../../src/lib/github-access";
 import { exchangeGithubCode, githubAuthorizeUrl } from "../../src/lib/github";
 import { addAllowlist, deleteUserData, listAllowlist, purgePersonalData } from "../../src/lib/privacy";
-import { canEditEntry, getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
+import { canSubmitEntry, getPhase, phaseLabel, phaseMessage, isPreviewId, resolveNow, festivalCalendar, scheduleFromCalendar, updateNotice, applicationsOpenNote, emptyListNoticeForPhase, listUpdateNotice } from "../../src/lib/phase";
 import { selfHostedExplainerSrc } from "../../src/lib/explainer-src";
 import { loadCalendar, loadExplainer, loadVotingOpen, mediaSrc, setVotingOpen } from "../../src/lib/settings";
 import { youtubeIdFromUrl, youtubePoster } from "../../src/lib/youtube";
@@ -330,7 +330,7 @@ export function createApp() {
     const user = await userFrom(c);
     if (!user) return c.json({ error: "ログインしてください。" }, 401);
     const { now, calendar } = await clock(null);
-    if (!canEditEntry(now, calendar)) return c.json({ error: "応募期間のあいだだけ削除できます。" }, 403);
+    if (!canSubmitEntry(now, calendar)) return c.json({ error: "応募期間のあいだだけ削除できます。" }, 403);
     const saved = await deleteOwnEntry(await db(), { id: c.req.param("id"), userId: user.id, now, calendar });
     if (!saved.ok) return c.json({ error: saved.error }, saved.status);
     return c.json({ ok: true });

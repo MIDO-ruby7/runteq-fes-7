@@ -2,7 +2,6 @@ import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { FestivalDb } from "./client";
 import { answers, comments, entries, reactions, users, videoJobs, voteQuestions, votes } from "./schema";
 import { isQuestionKind, type QuestionKind } from "../vote-config";
-import { countSince, LIVE_WINDOW_MS } from "../media-rules";
 import { toHeroBubbles, type HeroBubbleSource } from "../hero-bubbles";
 import { festivalCalendar, type FestivalCalendar } from "../phase";
 import { replyParentAllowed } from "../comments";
@@ -364,26 +363,6 @@ export async function dashboardCounts(database: FestivalDb) {
 }
 
 export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit = 40) {
-  const since = now - LIVE_WINDOW_MS;
-  const visible = and(eq(entries.hidden, 0), eq(entries.verified, 1), lte(votes.createdAt, now));
-  const voteRows = await database
-    .select({
-      id: votes.id,
-      createdAt: votes.createdAt,
-      githubId: users.githubId,
-      nickname: users.nickname,
-      iconKey: users.iconKey,
-      appId: entries.id,
-      appName: entries.name,
-      appImage: entries.imageUrl,
-      userId: votes.userId,
-    })
-    .from(votes)
-    .innerJoin(users, eq(votes.userId, users.id))
-    .innerJoin(entries, eq(votes.entryId, entries.id))
-    .where(visible)
-    .orderBy(desc(votes.createdAt))
-    .limit(limit);
   const commentRows = await database
     .select({
       id: comments.id,
@@ -421,25 +400,13 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     .orderBy(desc(reactions.createdAt))
     .limit(limit);
   const people = new Map<string, { name: string; login: string; avatarUrl: string | null }>();
-  for (const row of [...voteRows, ...commentRows, ...stampRows]) {
+  for (const row of [...commentRows, ...stampRows]) {
     if (people.has(row.githubId)) continue;
     const login = row.nickname?.trim() ? null : await loginFor(row.githubId);
     people.set(row.githubId, { name: userLabel(row.nickname, login), login: login ?? "", avatarUrl: userIcon(row.iconKey, row.githubId) });
   }
   const who = (id: string) => people.get(id) ?? { name: "参加者", login: "", avatarUrl: null };
   const bare = [
-    ...voteRows.map((row) => ({
-      id: `vote-${row.id}`,
-      kind: "vote" as const,
-      createdAt: row.createdAt,
-      name: who(row.githubId).name,
-      login: who(row.githubId).login,
-      avatarUrl: who(row.githubId).avatarUrl,
-      text: `${row.appName}に投票しました`,
-      appId: row.appId,
-      appName: row.appName,
-      appImage: row.appImage,
-    })),
     ...commentRows.map((row) => ({
       id: `comment-${row.id}`,
       kind: "comment" as const,
@@ -493,15 +460,7 @@ export async function listLiveFeed(database: FestivalDb, now = Date.now(), limit
     commentCount: commentTotals.get(post.appId) ?? 0,
     reactions: (reactionTotals.get(post.appId) ?? []).sort((a, b) => b.count - a.count).slice(0, 3),
   }));
-  const recentVoters = new Set(voteRows.filter((row) => row.createdAt >= since).map((row) => row.userId));
-  return {
-    posts,
-    votesRecent: countSince(
-      voteRows.map((row) => row.createdAt),
-      now,
-    ),
-    votingNow: recentVoters.size,
-  };
+  return { posts };
 }
 
 export async function listHeroBubbles(
@@ -509,6 +468,7 @@ export async function listHeroBubbles(
   now = Date.now(),
   calendar: FestivalCalendar = festivalCalendar,
   limit = 40,
+  rand: () => number = Math.random,
 ) {
   const visibleEntry = and(eq(entries.hidden, 0), eq(entries.verified, 1));
   const entryRows = await database
@@ -517,10 +477,13 @@ export async function listHeroBubbles(
     .where(and(visibleEntry, lte(entries.createdAt, now)))
     .orderBy(desc(entries.createdAt))
     .limit(limit);
+  const nameRows = await database
+    .select({ appName: entries.name })
+    .from(entries)
+    .where(and(visibleEntry, lte(entries.createdAt, now)));
   const voteRows = await database
     .select({
       id: votes.id,
-      appName: entries.name,
       createdAt: votes.createdAt,
     })
     .from(votes)
@@ -541,10 +504,13 @@ export async function listHeroBubbles(
     .limit(limit);
   const sources: HeroBubbleSource[] = [
     ...entryRows.map((row) => ({ kind: "entry" as const, id: row.id, appName: row.appName, createdAt: row.createdAt })),
-    ...voteRows.map((row) => ({ kind: "vote" as const, id: row.id, appName: row.appName, createdAt: row.createdAt })),
+    ...voteRows.map((row) => ({ kind: "vote" as const, id: row.id, appName: "", createdAt: row.createdAt })),
     ...stampRows.map((row) => ({ kind: "stamp" as const, id: row.id, stamp: row.stamp, createdAt: row.createdAt })),
   ];
-  return toHeroBubbles(sources, new Date(now), calendar);
+  return toHeroBubbles(sources, new Date(now), calendar, {
+    appNames: nameRows.map((row) => row.appName),
+    rand,
+  });
 }
 
 export async function enqueueIntro(database: FestivalDb, entryId: string) {

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   applicationsOpenNote,
+  applySubmitDisabled,
   canEditEntry,
+  canSubmitEntry,
   countdownTarget,
   phaseMessage,
   festivalCalendar,
@@ -36,6 +38,8 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(getPhase(at("2026-11-30T23:59:59+09:00"))).toBe("applications");
     expect(canEditEntry(at("2026-11-28T12:00:00+09:00"))).toBe(false);
     expect(canEditEntry(at("2026-11-30T12:00:00+09:00"))).toBe(true);
+    expect(canSubmitEntry(at("2026-11-28T12:00:00+09:00"))).toBe(false);
+    expect(canSubmitEntry(at("2026-11-30T12:00:00+09:00"))).toBe(true);
     expect(isVotingOpen(at("2026-11-28T12:00:00+09:00"))).toBe(false);
   });
 
@@ -43,13 +47,20 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(getPhase(at("2026-12-01T00:00:00+09:00"))).toBe("applications");
     expect(getPhase(at("2026-12-26T23:59:59+09:00"))).toBe("applications");
     expect(canEditEntry(at("2026-12-10T15:00:00+09:00"))).toBe(true);
+    expect(canSubmitEntry(at("2026-12-10T15:00:00+09:00"))).toBe(true);
+    expect(canSubmitEntry(at("2026-12-26T23:59:59+09:00"))).toBe(true);
     expect(isVotingOpen(at("2026-12-26T12:00:00+09:00"))).toBe(false);
   });
 
   it("closes applications and opens voting at 2026-12-27 00:00", () => {
     expect(getPhase(at("2026-12-27T00:00:00+09:00"))).toBe("voting");
-    expect(canEditEntry(at("2026-12-27T00:00:00+09:00"))).toBe(false);
+    expect(canSubmitEntry(at("2026-12-27T00:00:00+09:00"))).toBe(false);
+    expect(canEditEntry(at("2026-12-27T00:00:00+09:00"))).toBe(true);
     expect(isVotingOpen(at("2026-12-27T00:00:00+09:00"))).toBe(true);
+    expect(applySubmitDisabled({ editing: false, deployed: true, phase: "voting" })).toBe(true);
+    expect(applySubmitDisabled({ editing: true, deployed: true, phase: "voting" })).toBe(false);
+    expect(applySubmitDisabled({ editing: false, deployed: true, phase: "applications" })).toBe(false);
+    expect(applySubmitDisabled({ editing: false, deployed: false, phase: "applications" })).toBe(true);
   });
 
   it("keeps the last minute of voting on 1/6 and stops at the next midnight", () => {
