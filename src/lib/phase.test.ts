@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applicationsOpenNote,
+  APPLY_CLOSED_NOTICE,
   applyNavDisabled,
   applySubmitDisabled,
   canEditEntry,
@@ -13,6 +14,7 @@ import {
   resolveNow,
   emptyListNotice,
   emptyListNoticeForPhase,
+  heroApplyClosedNotice,
   eventHoldLine,
   listUpdateNotice,
   scheduleFromCalendar,
@@ -66,6 +68,10 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(applyNavDisabled("voting")).toBe(true);
     expect(applyNavDisabled("waiting")).toBe(true);
     expect(applyNavDisabled("")).toBe(false);
+    expect(heroApplyClosedNotice("applications")).toBeNull();
+    expect(heroApplyClosedNotice("")).toBeNull();
+    expect(heroApplyClosedNotice("voting")).toBe(APPLY_CLOSED_NOTICE);
+    expect(APPLY_CLOSED_NOTICE).toBe("応募期間は終了しました！応募ありがとうございました！");
   });
 
   it("keeps the last minute of voting on 1/6 and stops at the next midnight", () => {

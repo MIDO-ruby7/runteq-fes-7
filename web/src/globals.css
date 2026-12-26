@@ -497,6 +497,20 @@
   justify-content: center;
   gap: 0.75rem;
 }
+.fv-actions .tone-red[aria-disabled="true"],
+.fv-actions .tone-red[aria-disabled="true"]:hover,
+.fv-actions .tone-red[aria-disabled="true"]:active {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: #ea580c;
+}
+.fv-apply-closed {
+  margin: 0.7rem 0 0;
+  color: #666;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  text-align: center;
+}
 .fv-foot {
   position: relative;
   z-index: 1;

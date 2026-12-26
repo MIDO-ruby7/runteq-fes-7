@@ -7,7 +7,7 @@ import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, heroApplyClosedNotice, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { renderMarkdown } from "../../src/lib/markdown";
 import { isYoutubeVideoId, youtubeEmbedSrc, youtubeIdFromUrl, youtubeWatchUrl } from "../../src/lib/youtube";
@@ -392,12 +392,18 @@ function HowTo() {
 function Home() {
   const guide = useGuide();
   const [bubbles, setBubbles] = useState<PlacedBubble[]>([]);
+  const [phase, setPhase] = useState("");
   useEffect(() => {
     const preview = new URLSearchParams(location.search).get("preview");
     api<{ bubbles: { id: string; text: string }[] }>(`/api/hero-bubbles${preview ? `?preview=${preview}` : ""}`)
       .then((data) => setBubbles(placeHeroBubbles(data.bubbles)))
       .catch(() => setBubbles([]));
+    api<{ phase: string }>(`/api/phase${preview ? `?preview=${encodeURIComponent(preview)}` : ""}`)
+      .then((data) => setPhase(data.phase))
+      .catch(() => setPhase(""));
   }, []);
+  const applyClosed = applyNavDisabled(phase);
+  const closedNotice = heroApplyClosedNotice(phase);
   return (
     <>
       <section className="fv">
@@ -410,9 +416,14 @@ function Home() {
             <span>在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span></span>
           </p>
           <div className="fv-actions">
-            <Link to="/apply" className={tones.red}>アプリを応募する</Link>
+            {applyClosed ? (
+              <span className={tones.red} aria-disabled="true" role="link" tabIndex={0}>アプリを応募する</span>
+            ) : (
+              <Link to="/apply" className={tones.red}>アプリを応募する</Link>
+            )}
             <Link to="/apps" className={tones.green}>アプリを見て投票する</Link>
           </div>
+          {closedNotice ? <p className="fv-apply-closed">{closedNotice}</p> : null}
         </div>
         <div className="fv-foot">
           <p className="fv-meta">{eventHoldLine()}</p>

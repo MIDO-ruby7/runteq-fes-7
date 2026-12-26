@@ -72,6 +72,13 @@ export function applyNavDisabled(phase: string): boolean {
   return phase !== "" && phase !== "applications";
 }
 
+export const APPLY_CLOSED_NOTICE = "応募期間は終了しました！応募ありがとうございました！";
+
+/** Shown near the top-page apply buttons only after applications close. */
+export function heroApplyClosedNotice(phase: string): string | null {
+  return applyNavDisabled(phase) ? APPLY_CLOSED_NOTICE : null;
+}
+
 export function isVotingOpen(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
   return getPhase(now, calendar) === "voting";
 }
