@@ -7,7 +7,7 @@ import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { renderMarkdown } from "../../src/lib/markdown";
 import { isYoutubeVideoId, youtubeEmbedSrc, youtubeIdFromUrl, youtubeWatchUrl } from "../../src/lib/youtube";
@@ -37,14 +37,22 @@ async function logout() {
 
 function Shell({ children }: { children: ReactNode }) {
   const { user } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const ops = pathname.startsWith("/ops");
+  const [phase, setPhase] = useState("");
   const links = [
     ["/apps", "一覧"],
     ["/apply", "応募"],
     ["/vote", "投票"],
     ["/me", "マイページ"],
   ];
+  useEffect(() => {
+    const preview = new URLSearchParams(search).get("preview");
+    api<{ phase: string }>(`/api/phase${preview ? `?preview=${encodeURIComponent(preview)}` : ""}`)
+      .then((data) => setPhase(data.phase))
+      .catch(() => setPhase(""));
+  }, [search]);
+  const applyClosed = applyNavDisabled(phase);
   if (ops) return <main className="min-h-full bg-white">{children}</main>;
   return (
     <div className="flex min-h-full flex-col bg-white">
@@ -52,7 +60,11 @@ function Shell({ children }: { children: ReactNode }) {
         <Link to="/" className="brand"><Wordmark /></Link>
         <nav className="site-nav" aria-label="主要">
           {links.map(([href, label]) => (
-            <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
+            href === "/apply" && applyClosed ? (
+              <span key={href} className="nav-link nav-link-disabled" aria-disabled="true" role="link" tabIndex={0}>{label}</span>
+            ) : (
+              <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "nav-link nav-link-active" : "nav-link")}>{label}</NavLink>
+            )
           ))}
         </nav>
         {user ? (
@@ -66,7 +78,11 @@ function Shell({ children }: { children: ReactNode }) {
       <main className="site-main flex-1">{children}</main>
       <nav className="bottom-nav" aria-label="モバイル">
         {links.map(([href, label]) => (
-          <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "on" : undefined)}>{label}</NavLink>
+          href === "/apply" && applyClosed ? (
+            <span key={href} className="nav-disabled" aria-disabled="true" role="link" tabIndex={0}>{label}</span>
+          ) : (
+            <NavLink key={href} to={href} className={({ isActive }) => (isActive ? "on" : undefined)}>{label}</NavLink>
+          )
         ))}
       </nav>
     </div>

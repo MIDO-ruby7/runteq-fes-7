@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applicationsOpenNote,
+  applyNavDisabled,
   applySubmitDisabled,
   canEditEntry,
   canSubmitEntry,
@@ -61,6 +62,10 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(applySubmitDisabled({ editing: true, deployed: true, phase: "voting" })).toBe(false);
     expect(applySubmitDisabled({ editing: false, deployed: true, phase: "applications" })).toBe(false);
     expect(applySubmitDisabled({ editing: false, deployed: false, phase: "applications" })).toBe(true);
+    expect(applyNavDisabled("applications")).toBe(false);
+    expect(applyNavDisabled("voting")).toBe(true);
+    expect(applyNavDisabled("waiting")).toBe(true);
+    expect(applyNavDisabled("")).toBe(false);
   });
 
   it("keeps the last minute of voting on 1/6 and stops at the next midnight", () => {

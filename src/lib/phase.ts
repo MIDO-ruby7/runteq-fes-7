@@ -67,6 +67,11 @@ export function applySubmitDisabled(input: { editing: boolean; deployed: boolean
   return input.phase !== "applications";
 }
 
+/** The 応募 nav tab is the new-entry entrance, so it closes with applications. */
+export function applyNavDisabled(phase: string): boolean {
+  return phase !== "" && phase !== "applications";
+}
+
 export function isVotingOpen(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
   return getPhase(now, calendar) === "voting";
 }
