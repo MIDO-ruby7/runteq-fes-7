@@ -15,6 +15,8 @@ import {
   emptyListNotice,
   emptyListNoticeForPhase,
   heroApplyClosedNotice,
+  heroApplyVisible,
+  votePageStatus,
   eventHoldLine,
   listUpdateNotice,
   scheduleFromCalendar,
@@ -72,6 +74,12 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(heroApplyClosedNotice("")).toBeNull();
     expect(heroApplyClosedNotice("voting")).toBe(APPLY_CLOSED_NOTICE);
     expect(APPLY_CLOSED_NOTICE).toBe("応募期間は終了しました！応募ありがとうございました！");
+    expect(heroApplyVisible("applications")).toBe(true);
+    expect(heroApplyVisible("")).toBe(true);
+    expect(heroApplyVisible("voting")).toBe(false);
+    expect(votePageStatus(null)).toBe("loading");
+    expect(votePageStatus(true)).toBe("open");
+    expect(votePageStatus(false)).toBe("closed");
   });
 
   it("keeps the last minute of voting on 1/6 and stops at the next midnight", () => {

@@ -7,7 +7,7 @@ import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
-import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, heroApplyClosedNotice, listUpdateNotice, scheduleFromCalendar, updateNotice, type ScheduleRow } from "../../src/lib/phase";
+import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, heroApplyClosedNotice, heroApplyVisible, listUpdateNotice, scheduleFromCalendar, updateNotice, votePageStatus, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
 import { renderMarkdown } from "../../src/lib/markdown";
 import { isYoutubeVideoId, youtubeEmbedSrc, youtubeIdFromUrl, youtubeWatchUrl } from "../../src/lib/youtube";
@@ -259,7 +259,7 @@ function StoryVideo({ guide }: { guide: Guide }) {
   );
 }
 
-function HomeStory({ guide }: { guide: Guide }) {
+function HomeStory({ guide, closedNotice }: { guide: Guide; closedNotice: string | null }) {
   const ref = useReveal<HTMLDivElement>();
   const vote = guide.schedule.find((row) => row.title === "投票");
   return (
@@ -273,6 +273,7 @@ function HomeStory({ guide }: { guide: Guide }) {
             ))}
             <div><dt>開催日</dt><dd>{guide.schedule.find((row) => row.title === "開催日")?.range}</dd></div>
           </dl>
+          {closedNotice ? <p className="schedule-apply-closed">{closedNotice}</p> : null}
         </div>
       </section>
       <section className="story-block">
@@ -402,7 +403,6 @@ function Home() {
       .then((data) => setPhase(data.phase))
       .catch(() => setPhase(""));
   }, []);
-  const applyClosed = applyNavDisabled(phase);
   const closedNotice = heroApplyClosedNotice(phase);
   return (
     <>
@@ -416,14 +416,9 @@ function Home() {
             <span>在校生も、卒業生も、<span className="lead-tail">一緒に参加できるお祭りです。</span></span>
           </p>
           <div className="fv-actions">
-            {applyClosed ? (
-              <span className={tones.red} aria-disabled="true" role="link" tabIndex={0}>アプリを応募する</span>
-            ) : (
-              <Link to="/apply" className={tones.red}>アプリを応募する</Link>
-            )}
+            {heroApplyVisible(phase) ? <Link to="/apply" className={tones.red}>アプリを応募する</Link> : null}
             <Link to="/apps" className={tones.green}>アプリを見て投票する</Link>
           </div>
-          {closedNotice ? <p className="fv-apply-closed">{closedNotice}</p> : null}
         </div>
         <div className="fv-foot">
           <p className="fv-meta">{eventHoldLine()}</p>
@@ -462,7 +457,7 @@ function Home() {
         </div>
       </section>
       <section className="band band-white band-lp">
-        <HomeStory guide={guide} />
+        <HomeStory guide={guide} closedNotice={closedNotice} />
       </section>
     </>
   );
@@ -1266,12 +1261,13 @@ function Vote() {
   const guide = useGuide();
   const voteRange = guide.schedule.find((row) => row.title === "投票")?.range;
   const [entries, setEntries] = useState<VoteCard[]>([]);
-  const [votingOpen, setVotingOpen] = useState(false);
+  const [votingOpen, setVotingOpen] = useState<boolean | null>(null);
   const [used, setUsed] = useState(0);
   const [thanks, setThanks] = useState(false);
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
   useEffect(() => {
     api<{ entries: VoteCard[]; used: number; open?: boolean }>("/api/vote")
       .then((data) => {
@@ -1279,10 +1275,14 @@ function Vote() {
         setUsed(data.used);
         setVotingOpen(data.open === true);
       })
-      .catch(() => setEntries([]));
+      .catch(() => {
+        setEntries([]);
+        setVotingOpen(false);
+      });
   }, []);
   async function vote(entryId: string, comment: string | null, editing: boolean) {
     setError("");
+    setSubmitting(true);
     const preview = new URLSearchParams(location.search).get("preview");
     try {
       const saved = await api<{ updated?: boolean }>("/api/votes", { method: "POST", body: JSON.stringify({ entryId, preview, comment }) });
@@ -1292,13 +1292,18 @@ function Vote() {
       setOpenId(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "投票できません。");
+    } finally {
+      setSubmitting(false);
     }
   }
   const left = Math.max(0, DEFAULT_MAX_VOTES_PER_USER - used);
+  const status = votePageStatus(votingOpen);
   return (
     <div className="page vote-page">
       <h1 className="paper-sign">投票する</h1>
-      {votingOpen ? (
+      {status === "loading" || submitting ? (
+        <p className="update-note">読み込んでいます。</p>
+      ) : status === "open" ? (
         <>
           <p className="vote-remain">あと{left}票</p>
           <p className="update-note">{voteRange ? `投票は${voteRange}です。` : "投票の期間はトップページに書いてあります。"}</p>
@@ -1338,7 +1343,7 @@ function Vote() {
                   <p className="photo-desc">{entry.description}</p>
                 </div>
               </div>
-              {!votingOpen ? null : entry.block ? (
+              {status !== "open" || submitting ? null : entry.block ? (
                 <p className="vote-block">{voteDenialMessage(entry.block)}</p>
               ) : entry.votedByMe ? (
                 <div className="vote-note">
