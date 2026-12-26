@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   applicationsOpenNote,
+  APPLY_CLOSED_NOTICE,
+  applyNavDisabled,
   applySubmitDisabled,
   canEditEntry,
   canSubmitEntry,
@@ -12,6 +14,9 @@ import {
   resolveNow,
   emptyListNotice,
   emptyListNoticeForPhase,
+  heroApplyClosedNotice,
+  heroApplyVisible,
+  votePageStatus,
   eventHoldLine,
   listUpdateNotice,
   scheduleFromCalendar,
@@ -61,6 +66,20 @@ describe("festival periods in Asia/Tokyo", () => {
     expect(applySubmitDisabled({ editing: true, deployed: true, phase: "voting" })).toBe(false);
     expect(applySubmitDisabled({ editing: false, deployed: true, phase: "applications" })).toBe(false);
     expect(applySubmitDisabled({ editing: false, deployed: false, phase: "applications" })).toBe(true);
+    expect(applyNavDisabled("applications")).toBe(false);
+    expect(applyNavDisabled("voting")).toBe(true);
+    expect(applyNavDisabled("waiting")).toBe(true);
+    expect(applyNavDisabled("")).toBe(false);
+    expect(heroApplyClosedNotice("applications")).toBeNull();
+    expect(heroApplyClosedNotice("")).toBeNull();
+    expect(heroApplyClosedNotice("voting")).toBe(APPLY_CLOSED_NOTICE);
+    expect(APPLY_CLOSED_NOTICE).toBe("応募期間は終了しました！応募ありがとうございました！");
+    expect(heroApplyVisible("applications")).toBe(true);
+    expect(heroApplyVisible("")).toBe(true);
+    expect(heroApplyVisible("voting")).toBe(false);
+    expect(votePageStatus(null)).toBe("loading");
+    expect(votePageStatus(true)).toBe("open");
+    expect(votePageStatus(false)).toBe("closed");
   });
 
   it("keeps the last minute of voting on 1/6 and stops at the next midnight", () => {

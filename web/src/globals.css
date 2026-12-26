@@ -379,6 +379,7 @@
 .nav-link-active { color: #ea580c; }
 .nav-link:hover, .nav-link-active:hover { color: #c2410c; }
 .nav-link:focus-visible { outline: 2px solid #ea580c; outline-offset: 3px; }
+.nav-link-disabled, .nav-link-disabled:hover { color: #222; opacity: 0.45; cursor: not-allowed; }
 
 .fv {
   position: relative;
@@ -495,6 +496,12 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem;
+}
+.schedule-apply-closed {
+  margin: 0.85rem 0 0;
+  color: #666;
+  font-size: 0.82rem;
+  line-height: 1.6;
 }
 .fv-foot {
   position: relative;
@@ -1064,9 +1071,10 @@
 .bottom-nav { display: none; }
 @media (max-width: 799px) {
   .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid #eee; }
-  .bottom-nav a { min-height: 52px; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; text-decoration: none; color: #444; }
+  .bottom-nav a, .bottom-nav .nav-disabled { min-height: 52px; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; text-decoration: none; color: #444; }
   .bottom-nav a.on { color: #ea580c; }
   .bottom-nav a:hover { color: #c2410c; }
+  .bottom-nav .nav-disabled, .bottom-nav .nav-disabled:hover { color: #444; opacity: 0.45; cursor: not-allowed; }
   .site-main { padding-bottom: 4.2rem; }
   .site-nav, .desktop-nav { display: none !important; }
 }

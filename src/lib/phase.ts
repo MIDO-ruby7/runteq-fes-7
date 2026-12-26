@@ -67,6 +67,29 @@ export function applySubmitDisabled(input: { editing: boolean; deployed: boolean
   return input.phase !== "applications";
 }
 
+/** The 応募 nav tab is the new-entry entrance, so it closes with applications. */
+export function applyNavDisabled(phase: string): boolean {
+  return phase !== "" && phase !== "applications";
+}
+
+/** Hide the home 「アプリを応募する」 button after applications close. */
+export function heroApplyVisible(phase: string): boolean {
+  return !applyNavDisabled(phase);
+}
+
+export const APPLY_CLOSED_NOTICE = "応募期間は終了しました！応募ありがとうございました！";
+
+/** Shown on the home schedule only after applications close. */
+export function heroApplyClosedNotice(phase: string): string | null {
+  return applyNavDisabled(phase) ? APPLY_CLOSED_NOTICE : null;
+}
+
+/** Vote page waits for `/api/vote` before choosing open or not-started copy. */
+export function votePageStatus(open: boolean | null): "loading" | "open" | "closed" {
+  if (open === null) return "loading";
+  return open ? "open" : "closed";
+}
+
 export function isVotingOpen(now: Date, calendar: FestivalCalendar = festivalCalendar): boolean {
   return getPhase(now, calendar) === "voting";
 }
