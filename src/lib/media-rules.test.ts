@@ -46,6 +46,12 @@ describe("list stamps and random apps", () => {
     expect(["b", "c"]).toContain(next);
   });
 
+  it("does not pick the same app twice in a row when others remain", () => {
+    for (let i = 0; i < 20; i += 1) {
+      expect(pickRandomApp({ ids: ["a", "b", "c"], seen: ["a", "b", "c"], voted: [], currentId: "b" })).not.toBe("b");
+    }
+  });
+
   it("counts only events inside the live window", () => {
     const now = 1_000_000;
     expect(countSince([now - 1000, now - 20 * 60 * 1000, now + 10], now, 15 * 60 * 1000)).toBe(1);

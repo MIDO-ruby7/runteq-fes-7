@@ -6,6 +6,7 @@ import { PAGE_VIEWS_LABEL } from "../../src/lib/web-analytics";
 import { avatarFor, userIcon } from "../../src/lib/github-identity";
 import { DEFAULT_MAX_VOTES_PER_USER } from "../../src/lib/config";
 import { voteDenialMessage, type VoteDenial } from "../../src/lib/vote-rules";
+import { pickRandomApp } from "../../src/lib/media-rules";
 import { placeHeroBubbles, type PlacedBubble } from "../../src/lib/hero-bubbles";
 import { applicationsOpenNote, applyNavDisabled, applySubmitDisabled, emptyListNoticeForPhase, eventHoldLine, getPhase, heroApplyClosedNotice, heroApplyVisible, listUpdateNotice, scheduleFromCalendar, updateNotice, votePageStatus, type ScheduleRow } from "../../src/lib/phase";
 import { DEFAULT_EXPLAINER_ABOUT } from "../../src/lib/settings";
@@ -486,6 +487,55 @@ function DevBadge({ style }: { style?: string }) {
   return <span className="dev-badge">{style === "team" ? "チーム" : "個人"}</span>;
 }
 
+const RANDOM_SEEN_KEY = "runteq-fes-random-seen";
+const RANDOM_LAST_KEY = "runteq-fes-random-last";
+
+function readRandomSeen(): string[] {
+  try {
+    const raw = sessionStorage.getItem(RANDOM_SEEN_KEY);
+    const parsed = raw ? JSON.parse(raw) as unknown : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberRandomPick(id: string, seen: string[]) {
+  try {
+    sessionStorage.setItem(RANDOM_LAST_KEY, id);
+    sessionStorage.setItem(RANDOM_SEEN_KEY, JSON.stringify([...new Set([...seen, id])]));
+  } catch {
+    /* sessionStorage may be unavailable */
+  }
+}
+
+function RandomOpenButton({ ids, disabled = false }: { ids: string[]; disabled?: boolean }) {
+  const navigate = useNavigate();
+  if (!disabled && ids.length === 0) return null;
+  return (
+    <button
+      className="random-open"
+      type="button"
+      disabled={disabled || ids.length === 0}
+      onClick={() => {
+        const seen = readRandomSeen();
+        let last: string | null = null;
+        try {
+          last = sessionStorage.getItem(RANDOM_LAST_KEY);
+        } catch {
+          last = null;
+        }
+        const picked = pickRandomApp({ ids, seen, voted: [], currentId: last }) ?? (ids.length === 1 ? ids[0] : null);
+        if (!picked) return;
+        rememberRandomPick(picked, seen);
+        navigate(`/apps/${picked}`);
+      }}
+    >
+      ランダムで開く
+    </button>
+  );
+}
+
 function Apps() {
   const guide = useGuide();
   const { user } = useSession();
@@ -546,6 +596,7 @@ function Apps() {
         </div>
         {filtering ? <button className="list-clear" type="button" onClick={() => { setDraft(""); setParams({}, { replace: true }); }}>条件をクリア</button> : null}
       </form>
+      <RandomOpenButton ids={entries?.map((entry) => entry.id) ?? []} disabled={entries === null} />
       {entries === null ? <p className="empty-state">作品を読み込んでいます。</p> : entries.length === 0 && !filtering ? (
         <div>
           <p className="update-note">{guide.emptyNotice}</p>
