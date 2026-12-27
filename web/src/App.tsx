@@ -509,7 +509,7 @@ function rememberRandomPick(id: string, seen: string[]) {
   }
 }
 
-function RandomOpenButton({ ids, voted = [], disabled = false }: { ids: string[]; voted?: string[]; disabled?: boolean }) {
+function RandomOpenButton({ ids, disabled = false }: { ids: string[]; disabled?: boolean }) {
   const navigate = useNavigate();
   if (!disabled && ids.length === 0) return null;
   return (
@@ -525,7 +525,7 @@ function RandomOpenButton({ ids, voted = [], disabled = false }: { ids: string[]
         } catch {
           last = null;
         }
-        const picked = pickRandomApp({ ids, seen, voted, currentId: last }) ?? (ids.length === 1 ? ids[0] : null);
+        const picked = pickRandomApp({ ids, seen, voted: [], currentId: last }) ?? (ids.length === 1 ? ids[0] : null);
         if (!picked) return;
         rememberRandomPick(picked, seen);
         navigate(`/apps/${picked}`);
@@ -1364,11 +1364,6 @@ function Vote() {
         <p className="update-note">投票はまだ始まっていません。</p>
       )}
       {error ? <p className="mt-4 text-sm font-bold text-[#ea580c]">{error}</p> : null}
-      <RandomOpenButton
-        ids={entries.map((entry) => entry.id)}
-        voted={entries.filter((entry) => entry.votedByMe).map((entry) => entry.id)}
-        disabled={votingOpen === null}
-      />
       <div className="vote-list">
         {entries.map((entry) => {
           const draft = drafts[entry.id] ?? "";
